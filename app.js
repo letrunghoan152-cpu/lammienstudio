@@ -1317,8 +1317,8 @@ function albumCoverUrl(album) {
 }
 
 const STATUS_COLORS = {
-  new: 'var(--muted-2)', waiting: 'var(--muted)', choosing: 'var(--amber)', done: 'var(--green)',
-  editing: 'var(--blue)', delivered: 'var(--teal)',
+  new: 'var(--slate)', waiting: 'var(--amber)', choosing: 'var(--blue)', done: 'var(--purple)',
+  editing: 'var(--teal)', delivered: 'var(--green)',
 };
 
 /** Number of selected photos in an album. */
@@ -1428,34 +1428,53 @@ function renderAlbumCard(album) {
   const statusKey = album.status || 'new';
   const canEdit = can('album', 'edit');
 
+  const statusColor = STATUS_COLORS[statusKey] || 'var(--muted)';
+  const target = album.maxCount || total;
+  const pct = albumSelPct(album);
+  const doneSel = target > 0 && sel >= target;
+  const shootRaw = ((album.name || '').match(/(\d{1,2})[.\/](\d{1,2})/) || [])[0] || '';
+  const shootD = parseShootDate(album.name);
+  const footDate = shootD ? fmtDate(shootD) : dateStr;
+  const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+
+  let footLeft;
+  if (statusKey === 'delivered') footLeft = `<span class="card-dl ok">${CLOCK}Đã giao${footDate ? ' · ' + footDate : ''}</span>`;
+  else if (statusKey === 'done')  footLeft = `<span class="card-dl ok">${CLOCK}Đã chốt</span>`;
+  else if (dl) footLeft = `<span class="card-dl ${dl.cls}">${CLOCK}${dl.text}</span>`;
+  else footLeft = `<span class="card-dl muted">${CLOCK}Chưa đặt hạn</span>`;
+
   return `
     <div class="album-card" data-id="${album.id}">
       <div class="card-cover" style="${cover ? `background-image:url('${cover}')` : 'background:var(--panel-3)'}">
         ${uploading ? '<div class="card-uploading"><div class="spin"></div>Đang upload…</div>' : ''}
-        <button class="card-share-pin" data-action="share" title="Link gửi khách">🔗</button>
-        ${canEdit || can('album', 'trash') ? `
-        <div class="card-menu-wrap">
-          <button class="card-menu-btn" data-action="menu" title="Tùy chọn">⋯</button>
-          <div class="card-dropdown">
-            ${canEdit ? '<button class="card-dd-item" data-action="edit">✏ Chỉnh sửa</button>' : ''}
-            ${canEdit ? '<button class="card-dd-item" data-action="cover">🖼 Đổi ảnh bìa</button>' : ''}
-            ${can('album', 'trash') ? '<button class="card-dd-item card-dd-danger" data-action="trash">🗑 Xoá album</button>' : ''}
-          </div>
-        </div>` : ''}
+        <span class="card-status" ${canEdit ? 'data-action="status" title="Đổi trạng thái"' : ''}><span class="dot" style="background:${statusColor}"></span>${STATUS_LABELS[statusKey] || statusKey}</span>
+        <div class="card-cover-acts">
+          <button class="card-glass-btn" data-action="share" title="Link gửi khách">${LINK}</button>
+          ${canEdit || can('album', 'trash') ? `
+          <div class="card-menu-wrap">
+            <button class="card-glass-btn" data-action="menu" title="Tùy chọn">⋯</button>
+            <div class="card-dropdown">
+              ${canEdit ? '<button class="card-dd-item" data-action="edit">✏ Chỉnh sửa</button>' : ''}
+              ${canEdit ? '<button class="card-dd-item" data-action="cover">🖼 Đổi ảnh bìa</button>' : ''}
+              ${can('album', 'trash') ? '<button class="card-dd-item card-dd-danger" data-action="trash">🗑 Xoá album</button>' : ''}
+            </div>
+          </div>` : ''}
+        </div>
       </div>
       <div class="card-body">
-        <div class="card-name">${esc(album.name || 'Album không tên')}</div>
-        <div class="card-meta">
-          ${canEdit
-            ? `<span class="status-pill s-${statusKey}" data-action="status" title="Đổi trạng thái"><span class="dot"></span>${STATUS_LABELS[statusKey] || statusKey}</span>`
-            : albumStatusPill(album)}
-          <span>${sel}/${total} ảnh</span>
-          ${dl ? `<span class="dl-badge ${dl.cls}">${dl.text}</span>` : ''}
-          ${dateStr ? `<span class="card-date">${dateStr}</span>` : ''}
+        <div class="card-head">
+          <div class="card-name">${esc(album.name || 'Album không tên')}</div>
+          <div class="card-sub">${shootRaw ? esc(shootRaw) + ' · ' : ''}${total} ảnh</div>
         </div>
-        ${total ? `<div class="card-prog"><div class="card-prog-fill" style="width:${albumSelPct(album)}%"></div></div>` : ''}
-        ${visibleGals.length ? `<div class="card-chips">${visibleGals.map(g => `<span class="card-chip">${esc(g.name)}</span>`).join('')}${extraGals ? `<span class="card-chip card-chip-more">+${extraGals}</span>` : ''}</div>` : ''}
-        ${album.photoStaff ? `<div class="card-photo-staff">📷 ${esc(album.photoStaff)}</div>` : ''}
+        <div class="card-prog-block">
+          <div class="card-prog-top"><span>Đã chọn ảnh</span><span class="card-prog-count${doneSel ? ' done' : ''}">${sel} / ${target}</span></div>
+          <div class="card-prog"><div class="card-prog-fill${doneSel ? ' done' : ''}" style="width:${pct}%"></div></div>
+        </div>
+        <div class="card-foot">
+          ${footLeft}
+          ${footDate ? `<span class="card-date">${esc(footDate)}</span>` : ''}
+        </div>
       </div>
     </div>`;
 }
