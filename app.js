@@ -2819,9 +2819,9 @@ function hideDownloadModal() {
 }
 
 function updateDownloadVisibility() {
+  // Nút ↓ cũ trên viewbar đã thay bằng khu vực 2 nút (#album-download-container) → ẩn.
   const el = document.getElementById('dl-all');
-  if (!el) return;
-  el.hidden = !S.clientAlbum || S.clientAlbum.allowDownload === false;
+  if (el) el.hidden = true;
 }
 
 async function downloadClientPhotos(mode = 'selected') {
@@ -2842,15 +2842,17 @@ async function downloadClientPhotos(mode = 'selected') {
     if (!selectedIds.size) { toast('⚠ Bạn chưa chọn ảnh nào.'); return; }
     photos = (album.photos || []).filter(p => selectedIds.has(p.id));
   } else {
-    const gId = S.clientGalleryId;
-    photos = (album.photos || []).filter(p => gId ? p.galleryId === gId : !p.galleryId);
+    // 'all' = toàn bộ ảnh trong album (không lọc theo gallery)
+    photos = (album.photos || []);
   }
   if (!photos.length) { toast('⚠ Không có ảnh nào để tải.'); return; }
 
   const total = photos.length;
-  const photoIds = photos.map(p => p.id);
+  // Tải tất cả → không gửi photoIds (copy cả folder + tái dùng cache).
+  // Tải ảnh đã chọn → gửi photoIds để chỉ copy ảnh được chọn.
+  const photoIds = mode === 'selected' ? photos.map(p => p.id) : undefined;
 
-  // Mode 1: Album có folder Drive → copy ảnh đã chọn vào folder tạm, mở Drive
+  // Mode 1: Album có folder Drive → copy ảnh vào folder tạm, mở Drive
   // cho khách bấm "Tải xuống tất cả" (không giới hạn dung lượng, ảnh gốc).
   if (album.folderId) {
     showDownloadModal(0, total, 'Đang tập hợp ảnh vào folder Drive…');
@@ -2977,12 +2979,10 @@ function showClientView(album) {
   // Folder tabs
   renderClientFolders(album);
 
-  // Download section (if album has folderId from Drive paste)
+  // Khu vực tải: 2 nút "Tải tất cả" + "Tải ảnh đã chọn" (đặt dưới tab gallery)
   const dlContainer = document.getElementById('album-download-container');
-  if (dlContainer && album.folderId) {
-    dlContainer.innerHTML = renderDownloadSection(album.id, album.folderId);
-  } else if (dlContainer) {
-    dlContainer.innerHTML = '';
+  if (dlContainer) {
+    dlContainer.innerHTML = renderDownloadSection(album);
   }
 
   renderClientGrid();
@@ -2995,7 +2995,9 @@ function showClientView(album) {
 function renderClientFolders(album) {
   const el = document.getElementById('cfolders');
   if (!el) return;
-  const galleries = album.galleries || [];
+  // Ẩn gallery "Ảnh đã chọn" (autoSelected) — đó là khái niệm phía studio; khách
+  // đã có chip lọc "Ảnh bạn đã chọn" ở thanh trên.
+  const galleries = (album.galleries || []).filter(g => !g.autoSelected);
   // Only show tabs if there are actual galleries
   if (!galleries.length) { el.innerHTML = ''; S.clientGalleryId = null; return; }
 
@@ -3137,6 +3139,10 @@ function updateClientBar() {
   // cc-sel
   const ccSel = document.getElementById('cc-sel');
   if (ccSel) ccSel.textContent = `Đã chọn: ${selCount}`;
+
+  // Cập nhật số trên nút "Tải ảnh đã chọn (N)"
+  const dlContainer = document.getElementById('album-download-container');
+  if (dlContainer && album) dlContainer.innerHTML = renderDownloadSection(album);
 }
 
 async function handleFinishBtn() {
@@ -4085,15 +4091,20 @@ async function prepareDownload(albumId) {
   }
 }
 
-function renderDownloadSection(albumId, folderId) {
-  if (!folderId) return '';
-  window._currentAlbumId = albumId;
+function renderDownloadSection(album) {
+  if (!album || album.allowDownload === false) return '';
+  const total = (album.photos || []).length;
+  const selCount = Object.values(S.clientReview || {}).filter(v => v && v.r === 'selected').length;
+  const selBtn = selCount
+    ? `<button class="btn-download-album btn-zip" onclick="downloadClientPhotos('selected')">⬇ Tải ảnh đã chọn (${selCount})</button>`
+    : '';
   return `
     <div class="download-section">
-      <button class="btn-download-album" onclick="prepareDownload('${albumId}')">
-        ⬇ Tải tất cả ảnh (chất lượng gốc)
-      </button>
-      <p class="download-info">Hệ thống mở folder Google Drive → bấm "Tải xuống tất cả" để lấy toàn bộ ảnh</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+        <button class="btn-download-album" onclick="downloadClientPhotos('all')">⬇ Tải tất cả ảnh (${total})</button>
+        ${selBtn}
+      </div>
+      <p class="download-info">Tải ảnh chất lượng gốc. Với album có Drive, hệ thống mở folder để bấm "Tải xuống tất cả".</p>
     </div>`;
 }
 
