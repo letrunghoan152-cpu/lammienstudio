@@ -400,12 +400,42 @@ const GuestSaveManager = {
    7. LOCAL ALBUM STORE
    ───────────────────────────────────────────── */
 
+// Cache localStorage chỉ để vẽ NHANH danh sách album khi mở lại trang; nguồn
+// dữ liệu thật là Supabase (SyncManager.refresh chạy mỗi lần init). Mảng photos
+// đầy đủ rất nặng (500+ ảnh/album × nhiều album) → tràn quota ~5MB → lỗi
+// "bộ nhớ trình duyệt đầy". Nên với album ĐÃ đồng bộ, ta chỉ lưu STUB ảnh nhẹ
+// (đủ để đếm tổng/đã chọn/gallery), không lưu id/driveId/name/note.
+// LƯU Ý AN TOÀN: album chưa đồng bộ (local-only) hoặc đang upload phải giữ ẢNH
+// ĐẦY ĐỦ, vì bản local là bản duy nhất — nếu stub sẽ mất ảnh khi sync đẩy lên.
+function slimAlbumForCache(a) {
+  const synced = a._serverUpdatedAt && !S.activeUploads.has(a.id);
+  if (!synced || !Array.isArray(a.photos) || a.photos.length === 0) return a;
+  return {
+    ...a,
+    photos: a.photos.map(p => {
+      const stub = { selected: (p.selected || p.review === 'selected') ? 1 : 0 };
+      if (p.galleryId) stub.galleryId = p.galleryId;
+      return stub;
+    }),
+    _cover: albumCoverUrl(a),   // giữ ảnh bìa để vẽ trước khi sync xong
+    _slim: 1,
+  };
+}
+
 function saveAlbumsLocal() {
-  lsSet(ALBUMS_KEY, [...S.albums, ...S.trashedAlbums]);
+  lsSet(ALBUMS_KEY, [...S.albums, ...S.trashedAlbums].map(slimAlbumForCache));
 }
 
 function loadAlbumsLocal() {
   const all = lsGet(ALBUMS_KEY) || [];
+  all.forEach(a => {
+    if (!a._slim) return;
+    // photos là stub hiển thị — chuẩn hoá để hàm đếm chạy đúng, và CHẶN đẩy
+    // ngược lên server (lastActivity=0 → sync luôn ưu tiên bản server đầy đủ).
+    a.photos = (a.photos || []).map(p => ({ selected: !!p.selected, galleryId: p.galleryId }));
+    a.lastActivity = 0;
+    delete a._slim;
+  });
   S.albums = all.filter(a => !a.trashed);
   S.trashedAlbums = all.filter(a => a.trashed);
 }
@@ -1282,7 +1312,8 @@ function albumCoverUrl(album) {
     ? photos.find(x => x.id === album.cover || x.driveId === album.cover || photoDriveId(x) === album.cover)
     : null;
   if (!p) p = photos[0];
-  return p ? photoUrl(p, 's400') : '';
+  // Album stub (cache nhẹ) không có driveId → photoUrl rỗng → dùng _cover đã lưu.
+  return (p && photoUrl(p, 's400')) || album._cover || '';
 }
 
 const STATUS_COLORS = {
