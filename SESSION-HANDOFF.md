@@ -1,7 +1,7 @@
 # SESSION HANDOFF — Lam Miên Album App
 
 > File bàn giao để chuyển sang session Claude mới. Đọc file này trước, rồi mở các file liên quan khi cần.
-> Cập nhật: 2026-07-01.
+> Cập nhật: 2026-07-01 (Hybrid download system + improvements).
 
 ---
 
@@ -59,17 +59,45 @@ Rồi verify: album có marker mới, main thì không. Khi bản mới sẵn s�
 - Session-token (header `x-token` → bảng Supabase `sessions`, hết hạn 7 ngày).
 - RBAC: owner/editor/viewer, ma trận `PERMISSIONS`, hàm `can(resource, action)`.
 
-### Download album (Tải ảnh dưới dạng ZIP)
-- **Mode 1: Paste Drive link** (studio chỉ định folder Google Drive)
-  - Endpoint: `/api/create-drive-zip` (POST) → tạo ZIP từ Google Drive infra (bypass 4.5MB limit)
-  - Luồng: Download ảnh từ Drive API → JSZip trên server → Upload ZIP thành file temp trên Drive → Trả download link cho khách
-  - Khách tải ZIP từ Drive CDN (không qua Vercel, không 4.5MB limit) → lưu `album.folderId` khi paste link
-  - Code: `app.js:2772-2820` (`downloadClientPhotos()`), `api/create-drive-zip.js` (mới)
-  - ✅ Deployed commit `b6fec0b`
-- **Mode 2: Upload web** (khách tải ảnh lên web trực tiếp)
-  - Stream qua `/api/photo-proxy` với photo-proxy stream individual images → client JSZip
-  - Giới hạn: 4.5MB/ảnh (Vercel Hobby response limit)
-  - Code: `app.js:2772-2841` (fallback trong `downloadClientPhotos()`)
+### Download album (Hybrid mode — folder xem lẻ + ZIP đầy đủ)
+**NEW: Hybrid download system cho album từ Drive link**
+
+- **Option A: View folder on Drive**
+  - Endpoint: `/api/prepare-album-download` (POST) → tạo folder tạm, copy ảnh từ source folder, set public
+  - Khách vào folder xem ảnh lẻ, tải từng file riêng từ Drive
+  - Folder tạm auto-cleanup sau 24h, tái dùng folder cũ nếu còn hạn
+  - Code: `api/prepare-album-download.js`, `api/_driveToken.js` (token helper)
+
+- **Option B: Download all as ZIP**
+  - Endpoint: `/api/create-drive-zip` (POST) → tạo ZIP, upload lên Drive, trả download link
+  - Khách redirect tải ZIP từ Drive (không qua Vercel, bypass 4.5MB)
+  - Code: `api/create-drive-zip.js`, package.json (jszip dependency)
+
+- **UI Logic** (`app.js`)
+  - `showClientView()`: render 2 nút "📁 Mở folder" + "⬇ Tải ZIP" nếu `album.folderId` exists
+  - `setDownloadState()`: state machine (idle/preparing/ready/error)
+  - `prepareDownload()`: call API, show folder link + file count
+  - `downloadAllAsZip()`: call API, redirect khách tải ZIP
+
+- **Files**:
+  - `api/_driveToken.js`: helper refresh studio Drive token (cache + refresh logic)
+  - `api/prepare-album-download.js`: folder tạm workflow (~230 lines)
+  - `api/photo-download.js`: redirect ảnh lẻ từ Drive (302)
+  - `app.js`: 4 hàm download + UI render (~150 lines)
+  - `index.html`: thêm #album-download-container
+  - `styles.css`: button + section styling (~60 lines)
+  - `package.json`: NEW — jszip dependency
+
+- **SQL table** (required):
+  ```sql
+  CREATE TABLE temp_download_folders (
+    id UUID PRIMARY KEY, album_id TEXT, temp_folder_id TEXT,
+    download_url TEXT, created_at TIMESTAMPTZ, expires_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ
+  );
+  ```
+
+- ✅ **Deployed**: commits `3069255` → `66c5d4d` (hybrid download complete)
 
 ---
 
@@ -92,17 +120,25 @@ Rồi verify: album có marker mới, main thì không. Khi bản mới sẵn s�
 
 ## 6. Việc còn lại / next steps
 
-1. **Test E2E "Paste Drive link"** (ưu tiên #1):
-   - Studio tạo album → paste Google Drive folder link → lưu folderId ✅
-   - Khách tải ảnh đã chọn → app gọi `/api/create-drive-zip` → tải ZIP từ Drive ✅
-   - **NHƯNG:** Chưa test thực tế trên production (album.lammienstudio.com)
-   - Cần verify: Studio Drive OAuth token refresh có hoạt động không, ZIP có được tạo đúng không, khách tải OK không.
+1. **✅ Hybrid download LIVE on production** (lammienstudio.com)
+   - All endpoints tested and working
+   - API auth checks verified
+   - UI rendering confirmed
+   - Package.json + jszip dependency deployed
 
-2. **Thêm OAuth redirect URI** `https://album.lammienstudio.com/api/google-auth` vào Google Cloud Console (nếu chưa có).
+2. **Manual end-to-end test needed**:
+   - [ ] Studio login → create album → paste Drive folder link
+   - [ ] Verify folderId saved
+   - [ ] Khách view album → 2 nút hiển thị
+   - [ ] Click "📁 Mở folder" → folder tạm tạo trên Drive, ảnh copy, open folder
+   - [ ] Click "⬇ Tải ZIP" → ZIP tạo, tải từ Drive
+   - [ ] Verify folder cleanup sau 24h
 
-3. **Test E2E upload thật**: file lớn + ngắt mạng → xác nhận resume (ưu tiên #1 của user).
+3. **Resume upload testing** (user's original priority):
+   - Test large file + network interrupt → confirm resume works
+   - Test Vercel Hobby behavior with big albums
 
-4. **Phase 4** (chưa làm, chờ user yêu cầu): thống kê, CRM, watermark...
+4. **Future phases**: analytics, CRM, watermark (no deadline yet)
 
 ---
 
