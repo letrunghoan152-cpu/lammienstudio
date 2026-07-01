@@ -4,6 +4,33 @@
 // DELETE ?id=    -> xoá album (phân quyền theo role)
 const { supa, configured, checkAuthFull, can, casUpdateAlbum } = require('./_supa');
 
+// Bản GỌN của album cho DANH SÁCH: bỏ mảng photos nặng (500+ ảnh/album), chỉ giữ
+// metadata + đếm tổng/đã chọn + ảnh bìa. Ảnh chi tiết nạp riêng qua ?id= khi mở album.
+function slimAlbum(data) {
+  const photos = Array.isArray(data.photos) ? data.photos : [];
+  let cover = data.cover
+    ? photos.find(x => x.id === data.cover || x.driveId === data.cover || (x.driveId || x.id) === data.cover)
+    : null;
+  if (!cover) cover = photos[0];
+  const cid = cover ? (cover.driveId || cover.id) : '';
+  const out = Object.assign({}, data);
+  delete out.photos;
+  out.photoCount = photos.length;
+  out.selectedCount = photos.filter(p => p.selected || p.review === 'selected').length;
+  out._cover = cid ? `https://lh3.googleusercontent.com/d/${cid}=s400` : '';
+  out._slim = 1;
+  return out;
+}
+
+// Loại các trường tạm chỉ có ý nghĩa ở client, giữ blob `data` trong DB sạch.
+function stripTransient(a) {
+  const out = Object.assign({}, a);
+  delete out._slim; delete out._full; delete out._cover; delete out._coverId;
+  delete out._hydratedAt; delete out._serverUpdatedAt;
+  delete out.photoCount; delete out.selectedCount;
+  return out;
+}
+
 module.exports = async (req, res) => {
   if (!configured()) return res.status(503).json({ error: 'Chưa cấu hình máy chủ' });
 
@@ -13,9 +40,23 @@ module.exports = async (req, res) => {
     const role = auth.role || 'viewer';
 
     if (req.method === 'GET') {
-      const rows = await supa('albums?select=data,updated_at&order=updated_at.desc');
+      const q = req.query || {};
+      // ?id= → trả 1 album ĐẦY ĐỦ ảnh (hydrate màn chi tiết studio).
+      if (q.id) {
+        const rows = await supa(`albums?id=eq.${encodeURIComponent(q.id)}&select=data,updated_at`);
+        if (!rows || !rows.length) return res.status(404).json({ error: 'Không tìm thấy album' });
+        return res.status(200).json(
+          Object.assign({}, rows[0].data, { _serverUpdatedAt: new Date(rows[0].updated_at).getTime() })
+        );
+      }
+      // Danh sách: bản GỌN + phân trang tuỳ chọn (?limit=&offset=).
+      const limit  = Math.min(Math.max(parseInt(q.limit, 10) || 0, 0), 500);
+      const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
+      let path = 'albums?select=data,updated_at&order=updated_at.desc';
+      if (limit) path += `&limit=${limit}&offset=${offset}`;
+      const rows = await supa(path);
       return res.status(200).json(
-        (rows || []).map(r => ({ ...r.data, _serverUpdatedAt: new Date(r.updated_at).getTime() }))
+        (rows || []).map(r => slimAlbum(Object.assign({}, r.data, { _serverUpdatedAt: new Date(r.updated_at).getTime() })))
       );
     }
 
@@ -38,10 +79,19 @@ module.exports = async (req, res) => {
       // selectedAt) được thực hiện TRÊN bản server mới nhất ngay trước khi ghi,
       // nên không còn cửa sổ TOCTOU làm mất lựa chọn khách khi studio push.
       const result = await casUpdateAlbum(album.id, (sv) => {
+        const incoming = stripTransient(album);
+        const incomingHasPhotos = Array.isArray(incoming.photos) && incoming.photos.some(p => p.id || p.driveId);
+        // LƯỚI AN TOÀN: cập nhật GỌN (đổi trạng thái/deadline… từ danh sách, không kèm
+        // ảnh thật) KHÔNG được phép xoá ảnh — giữ nguyên ảnh bản server.
+        if (!incomingHasPhotos) {
+          incoming.photos = (sv && Array.isArray(sv.photos)) ? sv.photos : (incoming.photos || []);
+          return incoming;
+        }
+        // Có ảnh thật → merge lựa chọn/ghi chú của khách từ bản server mới nhất.
         if (sv && Array.isArray(sv.photos)) {
           const byId = {};
           sv.photos.forEach(p => { byId[p.id] = p; });
-          (album.photos || []).forEach(p => {
+          (incoming.photos || []).forEach(p => {
             const o = byId[p.id];
             if (o && (o.review || o.note)) {
               p.review = o.review || '';
@@ -49,12 +99,12 @@ module.exports = async (req, res) => {
               if (o.note && !p.note) p.note = o.note;
             }
           });
-          if (sv.selectedAt && !album.selectedAt) {
-            album.selectedAt = sv.selectedAt;
-            if (!album.deadline) album.deadline = sv.deadline || '';
+          if (sv.selectedAt && !incoming.selectedAt) {
+            incoming.selectedAt = sv.selectedAt;
+            if (!incoming.deadline) incoming.deadline = sv.deadline || '';
           }
         }
-        return album;
+        return incoming;
       });
       if (!result.ok) return res.status(409).json({ error: 'Không thể lưu album (xung đột đồng bộ)' });
       return res.status(200).json({ ok: true });

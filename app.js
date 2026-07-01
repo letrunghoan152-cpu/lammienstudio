@@ -334,6 +334,14 @@ async function apiPushAlbum(album) {
   });
 }
 
+/** Studio: lấy 1 album ĐẦY ĐỦ ảnh (để hydrate màn chi tiết). Danh sách /api/albums
+ *  trả bản gọn không kèm ảnh, nên khi mở chi tiết ta nạp ảnh riêng qua đây. */
+async function apiGetAlbumFull(id) {
+  const res = await apiFetch(`/api/albums?id=${encodeURIComponent(id)}`);
+  if (!res || !res.ok) return null;
+  return res.json();
+}
+
 async function apiDeleteAlbum(id, permanent = false) {
   const url = `/api/albums?id=${encodeURIComponent(id)}${permanent ? '&permanent=1' : ''}`;
   const res = await apiFetch(url, { method: 'DELETE' });
@@ -507,6 +515,15 @@ const SyncManager = {
         if (lo && (lo.lastActivity || 0) > (sv._serverUpdatedAt || 0) + CLOCK_SKEW_MS) {
           queuePush(lo);
           return lo;
+        }
+        // sv là bản GỌN (không kèm ảnh). Nếu ta đã hydrate ảnh thật cho album này
+        // và server chưa đổi kể từ đó — hoặc album đang mở ở màn chi tiết — thì giữ
+        // lại ảnh thật, chỉ cập nhật metadata gọn từ sv. Tránh làm trống lưới ảnh.
+        const loReal = lo && Array.isArray(lo.photos) && lo.photos.some(p => p.id || p.driveId);
+        const serverUnchanged = (sv._serverUpdatedAt || 0) <= (lo && lo._hydratedAt || 0);
+        if (loReal && (S.detailId === sv.id || (lo._full && serverUnchanged))) {
+          return { ...sv, photos: lo.photos, galleries: lo.galleries || sv.galleries,
+                   _full: 1, _hydratedAt: lo._hydratedAt || Date.now() };
         }
         return sv;
       });
@@ -1321,15 +1338,26 @@ const STATUS_COLORS = {
   editing: 'var(--teal)', delivered: 'var(--green)',
 };
 
+/** Tổng số ảnh của album. Album "gọn" (danh sách, chưa hydrate) không có mảng
+ *  photos đầy đủ → dùng photoCount server gửi. Album đã mở/đang upload có photos
+ *  đầy đủ (hoặc stub cache vẫn đúng độ dài) → đếm trực tiếp cho chính xác. */
+function albumTotal(a) {
+  if (Array.isArray(a.photos) && a.photos.length) return a.photos.length;
+  return Number.isFinite(a.photoCount) ? a.photoCount : (a.photos || []).length;
+}
+
 /** Number of selected photos in an album. */
 function albumSelCount(a) {
-  return (a.photos || []).filter(p => p.selected || p.review === 'selected').length;
+  if (Array.isArray(a.photos) && a.photos.length) {
+    return a.photos.filter(p => p.selected || p.review === 'selected').length;
+  }
+  return Number.isFinite(a.selectedCount) ? a.selectedCount : 0;
 }
 
 /** Selection progress % — dùng maxCount làm mẫu số nếu có, fallback sang total. */
 function albumSelPct(a) {
   const sel   = albumSelCount(a);
-  const denom = a.maxCount || (a.photos || []).length;
+  const denom = a.maxCount || albumTotal(a);
   return denom > 0 ? Math.min(100, Math.round(sel / denom * 100)) : 0;
 }
 
@@ -1408,7 +1436,7 @@ function filteredAlbums() {
     };
     list.sort((a, b) => days(a) - days(b));
   } else if (sort === 'photos') {
-    list.sort((a, b) => (b.photos?.length || 0) - (a.photos?.length || 0));
+    list.sort((a, b) => albumTotal(b) - albumTotal(a));
   } else {
     list.sort((a, b) => (b.lastActivity || b.createdAt || 0) - (a.lastActivity || a.createdAt || 0));
   }
@@ -1417,8 +1445,8 @@ function filteredAlbums() {
 
 function renderAlbumCard(album) {
   const cover = albumCoverUrl(album);
-  const sel = (album.photos || []).filter(p => p.selected || p.review === 'selected').length;
-  const total = (album.photos || []).length;
+  const sel = albumSelCount(album);
+  const total = albumTotal(album);
   const dl = deadlineBadge(album.deadline, album.status);
   const uploading = album.uploading || S.activeUploads.has(album.id);
   const galleries = album.galleries || [];
@@ -1488,7 +1516,7 @@ function openAlbum(id) {
 /** LIST view — detailed table. */
 function renderAlbumListView(list) {
   const rows = list.map(a => {
-    const sel = albumSelCount(a), total = (a.photos || []).length;
+    const sel = albumSelCount(a), total = albumTotal(a);
     const pct = albumSelPct(a);
     const dl = deadlineBadge(a.deadline, a.status);
     const dlHtml = dl ? `<span class="${dl.cls === 'dl-over' ? 'card-dl-over' : dl.cls === 'dl-soon' ? 'card-dl-soon' : 'card-dl-ok'}">${dl.text}</span>` : '—';
@@ -1524,7 +1552,7 @@ function renderAlbumKanban(list) {
     const items = groups[st];
     const color = STATUS_COLORS[st] || 'var(--muted)';
     const cards = items.map(a => {
-      const sel = albumSelCount(a), total = (a.photos || []).length;
+      const sel = albumSelCount(a), total = albumTotal(a);
       const pct = albumSelPct(a);
       const dl  = deadlineBadge(a.deadline, a.status);
       const dlHtml = dl
@@ -1558,7 +1586,7 @@ function renderAlbumKanban(list) {
 function renderAlbumMasonry(list) {
   const cards = list.map(a => {
     const cover = albumCoverUrl(a);
-    const sel = albumSelCount(a), total = (a.photos || []).length;
+    const sel = albumSelCount(a), total = albumTotal(a);
     const dl = deadlineBadge(a.deadline, a.status);
     const dlHtml = dl ? `<div class="${dl.cls === 'dl-over' ? 'card-dl-over' : dl.cls === 'dl-soon' ? 'card-dl-soon' : 'card-dl-ok'}">${dl.text}</div>` : '';
     return `<div class="masonry-card" onclick="openAlbum('${a.id}')">
@@ -1748,7 +1776,7 @@ function renderDashboard() {
   const recent = [...active].sort((a, b) => (b.lastActivity || b.createdAt || 0) - (a.lastActivity || a.createdAt || 0)).slice(0, 6);
   const recEl = document.getElementById('dash-recent');
   if (recEl) recEl.innerHTML = recent.length ? recent.map(a => {
-    const sel = albumSelCount(a), total = (a.photos || []).length;
+    const sel = albumSelCount(a), total = albumTotal(a);
     const pct = albumSelPct(a);
     const quotaLabel = a.maxCount ? `${sel}/${a.maxCount} ảnh đã chọn` : `${sel}/${total} ảnh`;
     return `<div class="dash-row" onclick="openAlbum('${a.id}')">
@@ -1849,7 +1877,7 @@ function renderStaffPage() {
     .sort((a, b) => b[1].albums.length - a[1].albums.length)
     .map(([staffId, data]) => {
       const albums = data.albums;
-      const totalPhotos = albums.reduce((n, a) => n + (a.photos?.length || 0), 0);
+      const totalPhotos = albums.reduce((n, a) => n + albumTotal(a), 0);
       const totalSelected = albums.reduce((n, a) => n + albumSelCount(a), 0);
       const counts = {};
       albums.forEach(a => { const s = a.status || 'new'; counts[s] = (counts[s] || 0) + 1; });
@@ -1864,7 +1892,7 @@ function renderStaffPage() {
       ).join('');
       const albumCards = [...albums].sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0)).map(a => {
         const cover = albumCoverUrl(a);
-        const sel = albumSelCount(a), total = (a.photos?.length || 0);
+        const sel = albumSelCount(a), total = albumTotal(a);
         return `<div class="staff-album-card" onclick="openAlbum('${a.id}')">
           <div class="staff-album-thumb">${cover ? `<img src="${cover}" loading="lazy" decoding="async">` : '📷'}</div>
           <div class="staff-album-body">
@@ -1958,7 +1986,7 @@ function renderProgressPage() {
     list.innerHTML = filtered.map(a => {
       const shoot = parseShootDate(a.name);
       const dl = deadlineBadge(a.deadline, a.status);
-      const sel = (a.photos || []).filter(p => p.selected || p.review === 'selected').length;
+      const sel = albumSelCount(a);
       return `<div class="prog-row" data-id="${a.id}">
         <span class="prog-client">${esc(a.name || '—')}<small>${esc(a.client || '')}</small></span>
         <span>${shoot ? shoot.toLocaleDateString('vi-VN') : '—'}</span>
@@ -2172,7 +2200,29 @@ async function openAlbumDetail(id, skipHash = false) {
   S.detailPicked.clear();
   if (!skipHash) setHash('album/' + id);
   showPage('albumdetail');
-  renderDetailFull(album);
+  await hydrateAlbumPhotos(album);
+  renderDetailFull(getDetailAlbum() || album);
+}
+
+/** Nạp ảnh đầy đủ cho 1 album từ server (danh sách chỉ có bản gọn). Không nạp lại
+ *  nếu đã có ảnh thật, đang upload (bản local mới hơn), hoặc server không đổi kể từ
+ *  lần hydrate trước. Cập nhật tại chỗ để mọi tham chiếu S.albums thấy ảnh mới. */
+async function hydrateAlbumPhotos(album) {
+  if (!album || !S.auth) return;
+  const hasReal = Array.isArray(album.photos) && album.photos.some(p => p.id || p.driveId);
+  if (album._full && hasReal && (album._hydratedAt || 0) >= (album._serverUpdatedAt || 0)) return;
+  if (albumIsUploading(album)) { album._full = 1; return; } // bản local đang có ảnh thật
+  try {
+    const full = await apiGetAlbumFull(album.id);
+    if (full && Array.isArray(full.photos)) {
+      album.photos = full.photos;
+      if (Array.isArray(full.galleries)) album.galleries = full.galleries;
+      album.photoCount = full.photos.length;
+      album.selectedCount = full.photos.filter(p => p.selected || p.review === 'selected').length;
+      album._full = 1;
+      album._hydratedAt = album._serverUpdatedAt || Date.now();
+    }
+  } catch (e) { console.warn('[LMS] hydrate photos:', e && e.message || e); }
 }
 
 function getDetailAlbum() { return S.albums.find(a => a.id === S.detailId); }
