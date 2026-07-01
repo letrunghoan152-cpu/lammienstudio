@@ -44,7 +44,11 @@ async function drivePost(path, token, body) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Drive POST ${path} → ${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    const errText = await res.text();
+    console.error(`[DRIVE POST] ${path} failed:`, res.status, errText);
+    throw new Error(`Drive POST ${path} → ${res.status}: ${errText}`);
+  }
   return res.json();
 }
 
@@ -168,9 +172,11 @@ module.exports = async (req, res) => {
       await drivePost(`/files/${tempFolderId}/permissions`, accessToken, {
         role: 'reader',
         type: 'anyone',
+        allowFileDiscovery: false,
       });
     } catch (e) {
-      console.warn('[prepare-download] Set folder public failed:', e.message);
+      console.error('[prepare-download] Set folder public FAILED:', e.message, e);
+      // Continue anyway - file might still be accessible
     }
 
     // === Copy files theo batch (10 files/batch) ===
