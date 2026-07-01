@@ -1145,10 +1145,14 @@ img.logo { object-fit: contain; background: #efece5; padding: 2px; }
 /* =============================================
    PERFORMANCE: content-visibility for large photo grids
    ============================================= */
-.dthumb { content-visibility: auto; contain-intrinsic-size: 0 120px; }
-.photo-thumb { content-visibility: auto; contain-intrinsic-size: 0 120px; }
-.pcard { content-visibility: auto; contain-intrinsic-size: 0 160px; }
-.photo-item { content-visibility: auto; contain-intrinsic-size: 0 220px; }
+/* Lưới chi tiết admin: KHÔNG dùng content-visibility — nó bỏ dựng ảnh ngoài màn,
+   cuộn nhanh gây "mất hình" (chớp trắng). Ảnh đã lazy + decode async nên vẫn nhẹ. */
+.dthumb { contain: layout paint; }
+.photo-thumb { contain: layout paint; }
+/* Lưới khách: giữ content-visibility nhưng dùng auto để trình duyệt NHỚ kích thước
+   thật đã dựng → không reflow/chớp khi cuộn lại. */
+.pcard { content-visibility: auto; contain-intrinsic-size: auto 160px; }
+.photo-item { content-visibility: auto; contain-intrinsic-size: auto 240px; }
 
 /* Skeleton shimmer for admin detail grid while photos load */
 .dthumb.skel, .photo-thumb.skel {

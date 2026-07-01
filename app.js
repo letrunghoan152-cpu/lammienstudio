@@ -2429,19 +2429,62 @@ function triggerGalleryUpload(album, gallery) {
   fi.click();
 }
 
+/** Gắn 1 handler click DUY NHẤT cho lưới (delegation) thay vì gán onclick cho từng
+ *  ảnh (500+ closure mỗi lần render). Chỉ gắn 1 lần cho phần tử #ad-grid. */
+function bindDetailGridClicks(grid) {
+  if (grid._clickBound) return;
+  grid._clickBound = true;
+  grid.addEventListener('click', e => {
+    const el = e.target.closest('[data-idx]');
+    if (!el || !grid.contains(el)) return;
+    if (S.detailPickMode) {
+      const id = el.dataset.id;
+      const cb = el.querySelector('.pick-cb');
+      if (S.detailPicked.has(id)) { S.detailPicked.delete(id); el.classList.remove('picked'); if (cb) cb.checked = false; }
+      else { S.detailPicked.add(id); el.classList.add('picked'); if (cb) cb.checked = true; }
+      updatePickBar();
+      return;
+    }
+    if (e.target.classList.contains('pick-cb')) return;
+    const cur = detailPhotos(getDetailAlbum());
+    openLightboxDetail(cur, parseInt(el.dataset.idx, 10));
+  });
+}
+
 function renderDetailGrid() {
   const album = getDetailAlbum();
   if (!album) return;
   const photos = detailPhotos(album);
   const grid = document.getElementById('ad-grid');
   if (!grid) return;
+  bindDetailGridClicks(grid);
+
+  const selPill = document.getElementById('ad-sel-count');
 
   if (!photos.length) {
-    grid.innerHTML = `<div class="empty-grid"><div class="ico">📷</div><strong>Chưa có ảnh nào</strong><span>Kéo-thả ảnh vào đây hoặc bấm Thêm ảnh.</span></div>`;
+    if (grid._sig !== '∅') {
+      grid.innerHTML = `<div class="empty-grid"><div class="ico">📷</div><strong>Chưa có ảnh nào</strong><span>Kéo-thả ảnh vào đây hoặc bấm Thêm ảnh.</span></div>`;
+      grid._sig = '∅';
+    }
+    if (selPill) selPill.hidden = true;
     return;
   }
 
   const sel = new Set((album.photos || []).filter(p => p.selected || p.review === 'selected').map(p => p.id));
+
+  // Cập nhật pill (rẻ) mỗi lần; chỉ DỰNG LẠI lưới khi markup thực sự đổi.
+  if (selPill) {
+    if (sel.size > 0) { selPill.textContent = `${sel.size} đã chọn / ${photos.length}`; selPill.hidden = false; }
+    else selPill.hidden = true;
+  }
+
+  // Chữ ký markup: nếu không đổi thì BỎ QUA việc dựng lại 500+ <img> — tránh chớp
+  // ảnh + giật mỗi lần auto-sync 30s gọi renderCurrentPage.
+  const sig = [S.detailView, S.detailSortAsc ? 1 : 0, S.detailSetIdx, S.detailPickMode ? 1 : 0,
+    photos.length, [...sel].sort().join(','), [...S.detailPicked].sort().join(','),
+    photos.map(p => p.id + (p.note ? 'n' : '') + (p.studioNote ? 's' : '')).join('|')].join('~');
+  if (grid._sig === sig) return;
+  grid._sig = sig;
 
   if (S.detailView === 'list') {
     grid.className = 'detail-grid list-view';
@@ -2466,35 +2509,6 @@ function renderDetailGrid() {
         ${sel.has(p.id) ? '<div class="sel-badge">✓</div>' : ''}
       </div>`).join('');
   }
-
-  // Update selected count pill in grid header
-  const selPill = document.getElementById('ad-sel-count');
-  if (selPill) {
-    const selCount = sel.size;
-    const total = photos.length;
-    if (selCount > 0) {
-      selPill.textContent = `${selCount} đã chọn / ${total}`;
-      selPill.hidden = false;
-    } else {
-      selPill.hidden = true;
-    }
-  }
-
-  // Events
-  grid.querySelectorAll('[data-idx]').forEach(el => {
-    el.onclick = e => {
-      if (S.detailPickMode) {
-        const id = el.dataset.id;
-        const cb = el.querySelector('.pick-cb');
-        if (S.detailPicked.has(id)) { S.detailPicked.delete(id); el.classList.remove('picked'); if (cb) cb.checked = false; }
-        else { S.detailPicked.add(id); el.classList.add('picked'); if (cb) cb.checked = true; }
-        updatePickBar();
-        return;
-      }
-      if (e.target.classList.contains('pick-cb')) return;
-      openLightboxDetail(photos, parseInt(el.dataset.idx));
-    };
-  });
 }
 
 function updatePickBar() {
