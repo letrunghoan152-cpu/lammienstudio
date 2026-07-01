@@ -2176,6 +2176,38 @@ function renderDetailFull(album) {
   if (addSetBtn)    addSetBtn.hidden    = !can('gallery', 'create');
   if (pickBtn)      pickBtn.hidden      = !can('album', 'edit');
   if (pickDelBtn)   pickDelBtn.hidden   = !can('album', 'edit');
+
+  // Nút "Folder ảnh đã chọn" — hiện link nếu đã tạo
+  const selFolderBtn = document.getElementById('ad-sel-folder');
+  if (selFolderBtn) {
+    if (album.selectedFolderUrl) {
+      selFolderBtn.hidden = false;
+      selFolderBtn.href = album.selectedFolderUrl;
+      const cnt = album.selectedFolderCount;
+      selFolderBtn.textContent = cnt ? `📁 Folder ảnh đã chọn (${cnt})` : '📁 Folder ảnh đã chọn';
+    } else {
+      selFolderBtn.hidden = true;
+    }
+  }
+
+  // Backfill album cũ: có ảnh đã chọn + có folder Drive nhưng chưa tạo folder ảnh chọn
+  const hasSelected = (album.photos || []).some(p => p.review === 'selected' || p.selected);
+  if (album.folderId && hasSelected && !album.selectedFolderId && !album._selFolderTried) {
+    album._selFolderTried = true; // tránh gọi lặp trong phiên
+    fetch('/api/create-selected-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-token': getToken() },
+      body: JSON.stringify({ albumId: album.id }),
+    }).then(r => r.ok ? r.json() : null).then(d => {
+      if (d && d.folderUrl) {
+        album.selectedFolderId = d.folderId;
+        album.selectedFolderUrl = d.folderUrl;
+        album.selectedFolderCount = d.copied;
+        saveAlbumsLocal();
+        if (S.detailId === album.id) renderDetailFull(album);
+      }
+    }).catch(e => console.warn('[LMS] backfill folder ảnh chọn:', e));
+  }
 }
 
 function renderDetailSets(album) {
@@ -3104,6 +3136,14 @@ async function handleFinishBtn() {
         if (res.ok) {
           document.getElementById('sum-count').textContent = selCount;
           openModal('summary-modal');
+          // Tự tạo folder "Ảnh đã chọn" trên Drive (chạy nền, không chặn UI/không phá bước chốt)
+          if (album.folderId) {
+            fetch('/api/create-selected-folder', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ albumId: album.id, gate: S.clientGate || undefined }),
+            }).catch(e => console.warn('[LMS] tạo folder ảnh chọn:', e));
+          }
           return;
         }
       } catch (err) { console.warn('[LMS] finish submit attempt failed:', err); }
