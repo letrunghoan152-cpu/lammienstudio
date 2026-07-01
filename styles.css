@@ -198,7 +198,7 @@ img.logo { object-fit: contain; background: #efece5; padding: 2px; }
 }
 .sb-nav a svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sb-nav a:hover { background: var(--panel-2); color: var(--text); }
-.sb-nav a.active { background: var(--panel-3); color: var(--text); }
+.sb-nav a.active { background: color-mix(in srgb, var(--brand) 15%, transparent); color: var(--brand-200); font-weight: 700; }
 .sb-nav a .sb-badge { margin-left: auto; font-size: 11px; font-weight: 800; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--red); color: #fff; display: inline-grid; place-items: center; }
 .sb-foot { margin-top: auto; }
 /* Thẻ thùng rác */
