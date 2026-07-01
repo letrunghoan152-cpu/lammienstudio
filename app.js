@@ -1438,7 +1438,17 @@ function filteredAlbums() {
   } else if (sort === 'photos') {
     list.sort((a, b) => albumTotal(b) - albumTotal(a));
   } else {
-    list.sort((a, b) => (b.lastActivity || b.createdAt || 0) - (a.lastActivity || a.createdAt || 0));
+    // Mặc định "Ngày": theo NGÀY CHỤP ghi trong tên album (vd "19.6 Ponny 9H"),
+    // mới nhất trước. Tên không có ngày → xếp cuối, phụ theo hoạt động gần nhất.
+    const key = a => { const d = parseShootDate(a.name); return d ? d.getTime() : null; };
+    const act = a => a.lastActivity || a.createdAt || 0;
+    list.sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      if (ka == null && kb == null) return act(b) - act(a);
+      if (ka == null) return 1;
+      if (kb == null) return -1;
+      return kb !== ka ? kb - ka : act(b) - act(a);
+    });
   }
   return list;
 }
