@@ -2918,6 +2918,15 @@ function showClientView(album) {
 
   // Folder tabs
   renderClientFolders(album);
+
+  // Download section (if album has folderId from Drive paste)
+  const dlContainer = document.getElementById('album-download-container');
+  if (dlContainer && album.folderId) {
+    dlContainer.innerHTML = renderDownloadSection(album.id, album.folderId);
+  } else if (dlContainer) {
+    dlContainer.innerHTML = '';
+  }
+
   renderClientGrid();
   updateClientBar();
 
@@ -3908,6 +3917,145 @@ function wireClientEvents() {
   document.querySelectorAll('.modal').forEach(m => {
     m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
   });
+}
+
+// ─── DOWNLOAD ALBUM — Hybrid Mode (Folder + ZIP) ────────────────────────────
+
+function setDownloadState(state, extra = '', expiresAt = '', totalFiles = 0) {
+  const container = document.getElementById('album-download-container');
+  if (!container) return;
+
+  switch (state) {
+    case 'idle':
+      container.innerHTML = `
+        <div class="download-section">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+            <button class="btn-download-album" onclick="prepareDownload(window._currentAlbumId)">
+              📁 Mở folder trên Drive
+            </button>
+            <button class="btn-download-album btn-zip" onclick="downloadAllAsZip(window._currentAlbumId)">
+              ⬇ Tải ZIP đầy đủ
+            </button>
+          </div>
+          <p class="download-info">Xem ảnh lẻ hoặc tải toàn bộ dưới dạng ZIP</p>
+        </div>`;
+      break;
+    case 'preparing':
+      container.innerHTML = `
+        <div class="download-section">
+          <button class="btn-download-album btn-preparing" disabled>
+            <span class="spinner"></span> Đang chuẩn bị…
+          </button>
+          <p class="download-info">Vui lòng chờ vài giây</p>
+        </div>`;
+      break;
+    case 'ready':
+      const expireText = expiresAt
+        ? `Hết hạn ${new Date(expiresAt).toLocaleString('vi-VN')}`
+        : 'Hết hạn sau 24 giờ';
+      const countText = totalFiles ? ` (${totalFiles} ảnh)` : '';
+      container.innerHTML = `
+        <div class="download-section">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+            <a class="btn-download-album btn-ready" href="${extra}" target="_blank" rel="noopener noreferrer">
+              ✅ Mở folder Drive
+            </a>
+            <button class="btn-download-album btn-zip" onclick="downloadAllAsZip(window._currentAlbumId)">
+              ⬇ Tải ZIP${countText}
+            </button>
+          </div>
+          <p class="download-info">${expireText}</p>
+        </div>`;
+      break;
+    case 'error':
+      container.innerHTML = `
+        <div class="download-section">
+          <button class="btn-download-album btn-error" onclick="prepareDownload(window._currentAlbumId)">
+            ⚠ Lỗi — Thử lại
+          </button>
+          <p class="download-info" style="color:#e74c3c">${extra || 'Có lỗi xảy ra'}</p>
+        </div>`;
+      break;
+  }
+}
+
+async function prepareDownload(albumId) {
+  if (!albumId) return;
+  window._currentAlbumId = albumId;
+  setDownloadState('preparing');
+
+  try {
+    const res = await fetch('/api/prepare-album-download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-token': getToken() },
+      body: JSON.stringify({ albumId }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      const msgs = {
+        drive_disconnected: 'Studio chưa kết nối Drive',
+        no_drive_folder: 'Album chưa có Drive folder',
+        no_files_in_folder: 'Không tìm thấy ảnh trong folder',
+      };
+      const msg = msgs[data.error] || data.message || 'Có lỗi xảy ra';
+      return setDownloadState('error', msg);
+    }
+
+    setDownloadState('ready', data.downloadUrl, data.expiresAt, data.totalFiles);
+  } catch (err) {
+    console.error('[prepareDownload]', err);
+    setDownloadState('error', 'Mất kết nối, thử lại');
+  }
+}
+
+async function downloadAllAsZip(albumId) {
+  if (!albumId) return;
+  const album = S.clientAlbum;
+  if (!album) return;
+
+  setDownloadState('preparing');
+  try {
+    const res = await fetch('/api/create-drive-zip', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ albumId, folderId: album.folderId }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || res.statusText);
+    }
+    const { downloadUrl, failed } = await res.json();
+    setDownloadState('idle');
+    if (failed > 0) {
+      toast(`⚠ Tạo ZIP ${album.photos?.length - failed}/${album.photos?.length} ảnh`);
+    } else {
+      toast('✅ Đã tạo ZIP, tải từ Drive');
+    }
+    window.location = downloadUrl;
+  } catch (e) {
+    console.error('[downloadAllAsZip]', e);
+    setDownloadState('error', 'Tạo ZIP thất bại: ' + e.message);
+  }
+}
+
+function renderDownloadSection(albumId, folderId) {
+  if (!folderId) return '';
+  window._currentAlbumId = albumId;
+  return `
+    <div id="album-download-container" class="album-download-container">
+      <div class="download-section">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+          <button class="btn-download-album" onclick="prepareDownload('${albumId}')">
+            📁 Mở folder trên Drive
+          </button>
+          <button class="btn-download-album btn-zip" onclick="downloadAllAsZip('${albumId}')">
+            ⬇ Tải ZIP đầy đủ
+          </button>
+        </div>
+        <p class="download-info">Xem ảnh lẻ hoặc tải toàn bộ dưới dạng ZIP</p>
+      </div>
+    </div>`;
 }
 
 /* ─────────────────────────────────────────────

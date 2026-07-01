@@ -1385,3 +1385,86 @@ img.logo { object-fit: contain; background: #efece5; padding: 2px; }
   color: var(--brand);
   width: 40px; text-align: right;
 }
+
+/* ── Download album section ── */
+#album-download-container { margin: 20px 0; }
+
+.download-section {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.btn-download-album {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--brand);
+  color: var(--bg);
+}
+
+.btn-download-album:hover:not(:disabled) {
+  background: var(--brand-600);
+  transform: translateY(-1px);
+}
+
+.btn-download-album:disabled,
+.btn-download-album.btn-preparing {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-download-album.btn-zip {
+  background: var(--blue);
+}
+
+.btn-download-album.btn-zip:hover:not(:disabled) {
+  background: #5da9c0;
+}
+
+.btn-download-album.btn-ready {
+  background: var(--teal);
+  text-decoration: none;
+}
+
+.btn-download-album.btn-ready:hover {
+  background: #63b39b;
+}
+
+.btn-download-album.btn-error {
+  background: var(--red);
+}
+
+.btn-download-album.btn-error:hover {
+  background: #c95a4d;
+}
+
+.download-info {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
