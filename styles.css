@@ -521,6 +521,16 @@ img.logo { object-fit: contain; background: #efece5; padding: 2px; }
 .cfolder .fdl:hover { background: var(--brand); color: #fff; }
 .cfolder .fdl svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }
 
+/* Tab thư mục (client) kèm nút tải ↓ bên phải */
+.cfolder-wrap { display: inline-flex; align-items: center; gap: 4px; padding: 8px 6px 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; flex: none; white-space: nowrap; }
+.cfolder-wrap .cfolder-name { color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; transition: color .15s; }
+.cfolder-wrap:hover .cfolder-name { color: var(--text); }
+.cfolder-wrap.active { border-bottom-color: var(--brand); }
+.cfolder-wrap.active .cfolder-name { color: var(--text); }
+.cfolder-dl { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: var(--muted-2); cursor: pointer; transition: background .15s, color .15s; }
+.cfolder-dl:hover:not(:disabled) { background: var(--brand); color: #fff; }
+.cfolder-dl:disabled { opacity: .35; cursor: not-allowed; }
+
 .cinfo { margin: 0 2px 14px; color: var(--muted-2); font-size: 13px; }
 .grid-empty { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 15px; }
 /* fade khi đổi trang/lọc/chế độ xem */

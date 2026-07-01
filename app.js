@@ -71,6 +71,7 @@ const S = {
   clientSortAsc: true,
   clientView: 'masonry',
   clientGalleryId: null,  // currently selected gallery in client view
+  clientAutoSel: false,   // đang xem tab "Ảnh đã chọn" (lọc theo ảnh khách chọn)
   // Lightbox
   lbPhotos: [],
   lbIdx: 0,
@@ -2824,33 +2825,36 @@ function updateDownloadVisibility() {
   if (el) el.hidden = true;
 }
 
-async function downloadClientPhotos(mode = 'selected') {
+// Tải ảnh của MỘT thư mục (tab): gid=null → Ảnh gốc (toàn bộ album); gid set →
+// gallery đó; autoSel=true → tab "Ảnh đã chọn".
+async function downloadClientFolder(gid = null, autoSel = false) {
   const album = S.clientAlbum;
   if (!album) return;
-  if (album.allowDownload === false) {
-    toast('⚠ Album này không cho phép tải về ảnh.');
-    return;
-  }
+  if (album.allowDownload === false) { toast('⚠ Album này không cho phép tải về ảnh.'); return; }
 
-  let photos = [];
-  if (mode === 'selected') {
+  let photos, useSubset;
+  if (autoSel) {
     const selectedIds = new Set(
-      Object.entries(S.clientReview || {})
-        .filter(([, v]) => v && v.r === 'selected')
-        .map(([id]) => id)
+      Object.entries(S.clientReview || {}).filter(([, v]) => v && v.r === 'selected').map(([id]) => id)
     );
-    if (!selectedIds.size) { toast('⚠ Bạn chưa chọn ảnh nào.'); return; }
+    if (!selectedIds.size) { toast('⚠ Chưa có ảnh nào được chọn.'); return; }
     photos = (album.photos || []).filter(p => selectedIds.has(p.id));
+    useSubset = true;
+  } else if (gid) {
+    photos = (album.photos || []).filter(p => p.galleryId === gid);
+    useSubset = true;
   } else {
-    // 'all' = toàn bộ ảnh trong album (không lọc theo gallery)
-    photos = (album.photos || []);
+    photos = (album.photos || []);   // Ảnh gốc = toàn bộ album
+    useSubset = false;               // copy cả folder + tái dùng cache
   }
   if (!photos.length) { toast('⚠ Không có ảnh nào để tải.'); return; }
 
+  await runClientDownload(album, photos, useSubset);
+}
+
+async function runClientDownload(album, photos, useSubset) {
   const total = photos.length;
-  // Tải tất cả → không gửi photoIds (copy cả folder + tái dùng cache).
-  // Tải ảnh đã chọn → gửi photoIds để chỉ copy ảnh được chọn.
-  const photoIds = mode === 'selected' ? photos.map(p => p.id) : undefined;
+  const photoIds = useSubset ? photos.map(p => p.id) : undefined;
 
   // Mode 1: Album có folder Drive → copy ảnh vào folder tạm, mở Drive
   // cho khách bấm "Tải xuống tất cả" (không giới hạn dung lượng, ảnh gốc).
@@ -2979,11 +2983,9 @@ function showClientView(album) {
   // Folder tabs
   renderClientFolders(album);
 
-  // Khu vực tải: 2 nút "Tải tất cả" + "Tải ảnh đã chọn" (đặt dưới tab gallery)
+  // Nút tải nằm ngay trên mỗi tab thư mục (xem renderClientFolders) → container này để trống.
   const dlContainer = document.getElementById('album-download-container');
-  if (dlContainer) {
-    dlContainer.innerHTML = renderDownloadSection(album);
-  }
+  if (dlContainer) dlContainer.innerHTML = '';
 
   renderClientGrid();
   updateClientBar();
@@ -2995,47 +2997,79 @@ function showClientView(album) {
 function renderClientFolders(album) {
   const el = document.getElementById('cfolders');
   if (!el) return;
-  // Ẩn gallery "Ảnh đã chọn" (autoSelected) — đó là khái niệm phía studio; khách
-  // đã có chip lọc "Ảnh bạn đã chọn" ở thanh trên.
-  const galleries = (album.galleries || []).filter(g => !g.autoSelected);
-  // Only show tabs if there are actual galleries
-  if (!galleries.length) { el.innerHTML = ''; S.clientGalleryId = null; return; }
 
-  const defaultCount = (album.photos || []).filter(p => !p.galleryId).length;
-  const tabs = [];
-  if (defaultCount > 0) tabs.push({ id: null, name: `Ảnh gốc (${defaultCount})` });
-  galleries.forEach(g => {
-    const cnt = (album.photos || []).filter(p => p.galleryId === g.id).length;
-    tabs.push({ id: g.id, name: `${g.name} (${cnt})` });
+  const realGals = (album.galleries || []).filter(g => !g.autoSelected);
+  const allPhotos = album.photos || [];
+  const selCount = Object.values(S.clientReview || {}).filter(v => v && v.r === 'selected').length;
+  const rootCount = realGals.length ? allPhotos.filter(p => !p.galleryId).length : allPhotos.length;
+
+  // Danh sách tab: [Ảnh gốc] + gallery con + [Ảnh đã chọn]
+  const tabs = [{ gid: null, autoSel: false, name: `Ảnh gốc (${rootCount})`, count: rootCount }];
+  realGals.forEach(g => {
+    const c = allPhotos.filter(p => p.galleryId === g.id).length;
+    tabs.push({ gid: g.id, autoSel: false, name: `${g.name} (${c})`, count: c });
   });
+  if (selCount > 0) {
+    tabs.push({ gid: null, autoSel: true, name: `Ảnh đã chọn (${selCount})`, count: selCount });
+  }
 
-  el.innerHTML = tabs.map((t, i) =>
-    `<button class="cfolder ${i === 0 ? 'active' : ''}" data-cf="${i}" data-gid="${t.id || ''}">${esc(t.name)}</button>`
-  ).join('');
+  // Chỉ có mỗi "Ảnh gốc" → ẩn thanh tab cho gọn
+  if (tabs.length === 1) {
+    el.innerHTML = '';
+    S.clientGalleryId = null; S.clientAutoSel = false;
+    return;
+  }
 
-  // Default to first tab
-  S.clientGalleryId = tabs[0]?.id || null;
+  // Giữ tab đang active (không reset về đầu khi re-render lúc chọn ảnh)
+  let activeIdx = tabs.findIndex(t =>
+    t.autoSel ? S.clientAutoSel : (!S.clientAutoSel && (t.gid || null) === (S.clientGalleryId || null))
+  );
+  if (activeIdx < 0) activeIdx = 0;
+  S.clientGalleryId = tabs[activeIdx].gid;
+  S.clientAutoSel = tabs[activeIdx].autoSel;
 
-  el.querySelectorAll('[data-cf]').forEach(btn => {
-    btn.onclick = () => {
-      el.querySelectorAll('[data-cf]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      S.clientGalleryId = btn.dataset.gid || null;
-      S.clientPage = 1;
-      renderClientGrid();
-    };
-  });
+  const dlIcon = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>`;
+  el.innerHTML = tabs.map((t, i) => `
+    <div class="cfolder-wrap ${i === activeIdx ? 'active' : ''}" data-cf="${i}">
+      <span class="cfolder-name">${esc(t.name)}</span>
+      <button class="cfolder-dl" data-dl="${i}" title="Tải ${t.autoSel ? 'ảnh đã chọn' : 'ảnh mục này'}"${t.count ? '' : ' disabled'}>${dlIcon}</button>
+    </div>`).join('');
+
+  el.onclick = e => {
+    const dlBtn = e.target.closest('[data-dl]');
+    if (dlBtn) {
+      e.stopPropagation();
+      const t = tabs[+dlBtn.dataset.dl];
+      downloadClientFolder(t.gid, t.autoSel);
+      return;
+    }
+    const wrap = e.target.closest('[data-cf]');
+    if (!wrap) return;
+    const t = tabs[+wrap.dataset.cf];
+    S.clientGalleryId = t.gid;
+    S.clientAutoSel = t.autoSel;
+    S.clientPage = 1;
+    el.querySelectorAll('[data-cf]').forEach(w => w.classList.remove('active'));
+    wrap.classList.add('active');
+    renderClientGrid();
+  };
 }
 
 function clientFilteredPhotos() {
   const album = S.clientAlbum;
   if (!album) return [];
   let photos = album.photos || [];
-  // Gallery filter
-  if (typeof S.clientGalleryId !== 'undefined' && (album.galleries || []).length > 0) {
-    photos = photos.filter(p =>
-      S.clientGalleryId ? (p.galleryId === S.clientGalleryId) : !p.galleryId
-    );
+  // Tab filter
+  if (S.clientAutoSel) {
+    // Tab "Ảnh đã chọn" → chỉ ảnh khách đã chọn
+    photos = photos.filter(p => (S.clientReview[p.id]?.r || '') === 'selected');
+  } else {
+    const realGals = (album.galleries || []).filter(g => !g.autoSelected);
+    if (realGals.length > 0) {
+      photos = photos.filter(p =>
+        S.clientGalleryId ? (p.galleryId === S.clientGalleryId) : !p.galleryId
+      );
+    }
   }
   // Status filter
   const filter = S.clientFilter;
@@ -3140,9 +3174,8 @@ function updateClientBar() {
   const ccSel = document.getElementById('cc-sel');
   if (ccSel) ccSel.textContent = `Đã chọn: ${selCount}`;
 
-  // Cập nhật số trên nút "Tải ảnh đã chọn (N)"
-  const dlContainer = document.getElementById('album-download-container');
-  if (dlContainer && album) dlContainer.innerHTML = renderDownloadSection(album);
+  // Cập nhật số đếm trên tab "Ảnh đã chọn" + tab thư mục
+  if (album) renderClientFolders(album);
 }
 
 async function handleFinishBtn() {
@@ -3857,9 +3890,9 @@ function wireClientEvents() {
     window.scrollTo(0, 0);
   });
 
-  // Download button (khách): tải các ảnh đã chọn thành ZIP qua photo-proxy.
+  // Nút ↓ cũ trên viewbar đã ẩn — tải giờ nằm trên từng tab thư mục (icon ↓).
   document.getElementById('dl-all')?.addEventListener('click', () => {
-    downloadClientPhotos('selected');
+    downloadClientFolder(null, true); // fallback: tải ảnh đã chọn
   });
 
   // Sort toggle
@@ -4001,111 +4034,8 @@ function wireClientEvents() {
   });
 }
 
-// ─── DOWNLOAD ALBUM — Tải tất cả qua folder Drive (Download all) ─────────────
-
 function getToken() {
   return S.auth?.token || '';
-}
-
-function setDownloadState(state, extra = '', expiresAt = '', totalFiles = 0) {
-  const container = document.getElementById('album-download-container');
-  if (!container) return;
-
-  switch (state) {
-    case 'idle':
-      container.innerHTML = `
-        <div class="download-section">
-          <button class="btn-download-album" onclick="prepareDownload(window._currentAlbumId)">
-            ⬇ Tải tất cả ảnh (chất lượng gốc)
-          </button>
-          <p class="download-info">Hệ thống mở folder Google Drive → bấm "Tải xuống tất cả" để lấy toàn bộ ảnh</p>
-        </div>`;
-      break;
-    case 'preparing':
-      container.innerHTML = `
-        <div class="download-section">
-          <button class="btn-download-album btn-preparing" disabled>
-            <span class="spinner"></span> Đang chuẩn bị ảnh…
-          </button>
-          <p class="download-info">Đang tập hợp ảnh vào folder, vui lòng chờ (album lớn có thể mất 10–30 giây)</p>
-        </div>`;
-      break;
-    case 'ready':
-      const expireText = expiresAt
-        ? `Liên kết hết hạn ${new Date(expiresAt).toLocaleString('vi-VN')}`
-        : 'Liên kết hết hạn sau 24 giờ';
-      const countText = totalFiles ? ` · ${totalFiles} ảnh` : '';
-      container.innerHTML = `
-        <div class="download-section">
-          <a class="btn-download-album btn-ready" href="${extra}" target="_blank" rel="noopener noreferrer">
-            ✅ Mở folder Drive${countText} → bấm "Tải xuống tất cả"
-          </a>
-          <p class="download-info">${expireText}. Nếu folder không tự mở, bấm nút xanh ở trên.</p>
-        </div>`;
-      break;
-    case 'error':
-      container.innerHTML = `
-        <div class="download-section">
-          <button class="btn-download-album btn-error" onclick="prepareDownload(window._currentAlbumId)">
-            ⚠ Lỗi — Thử lại
-          </button>
-          <p class="download-info" style="color:#e74c3c">${extra || 'Có lỗi xảy ra'}</p>
-        </div>`;
-      break;
-  }
-}
-
-async function prepareDownload(albumId) {
-  if (!albumId) return;
-  window._currentAlbumId = albumId;
-  setDownloadState('preparing');
-
-  try {
-    // Khách (chưa login) — gửi gate token cho album khoá SĐT, không gửi photoIds
-    // để copy TOÀN BỘ ảnh album vào folder tạm.
-    const res = await fetch('/api/prepare-album-download', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ albumId, gate: S.clientGate || undefined }),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      const msgs = {
-        drive_disconnected: 'Studio chưa kết nối Drive',
-        no_drive_folder: 'Album chưa có Drive folder',
-        no_files_in_folder: 'Không tìm thấy ảnh trong folder',
-        download_disabled: 'Album này không cho phép tải về',
-        gate_required: 'Cần xác thực số điện thoại trước khi tải',
-      };
-      const msg = msgs[data.error] || data.message || 'Có lỗi xảy ra';
-      return setDownloadState('error', msg);
-    }
-
-    setDownloadState('ready', data.downloadUrl, data.expiresAt, data.totalFiles);
-    // Tự mở folder Drive để khách bấm "Tải xuống tất cả"
-    window.open(data.downloadUrl, '_blank', 'noopener');
-  } catch (err) {
-    console.error('[prepareDownload]', err);
-    setDownloadState('error', 'Mất kết nối, thử lại');
-  }
-}
-
-function renderDownloadSection(album) {
-  if (!album || album.allowDownload === false) return '';
-  const total = (album.photos || []).length;
-  const selCount = Object.values(S.clientReview || {}).filter(v => v && v.r === 'selected').length;
-  const selBtn = selCount
-    ? `<button class="btn-download-album btn-zip" onclick="downloadClientPhotos('selected')">⬇ Tải ảnh đã chọn (${selCount})</button>`
-    : '';
-  return `
-    <div class="download-section">
-      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-        <button class="btn-download-album" onclick="downloadClientPhotos('all')">⬇ Tải tất cả ảnh (${total})</button>
-        ${selBtn}
-      </div>
-      <p class="download-info">Tải ảnh chất lượng gốc. Với album có Drive, hệ thống mở folder để bấm "Tải xuống tất cả".</p>
-    </div>`;
 }
 
 /* ─────────────────────────────────────────────
