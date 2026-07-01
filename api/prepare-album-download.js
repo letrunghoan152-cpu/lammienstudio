@@ -163,6 +163,16 @@ module.exports = async (req, res) => {
     });
     const tempFolderId = tempFolder.id;
 
+    // === Set folder PUBLIC FIRST (before copying, so files inherit permission) ===
+    try {
+      await drivePost(`/files/${tempFolderId}/permissions`, accessToken, {
+        role: 'reader',
+        type: 'anyone',
+      });
+    } catch (e) {
+      console.warn('[prepare-download] Set folder public failed:', e.message);
+    }
+
     // === Copy files theo batch (10 files/batch) ===
     const BATCH_SIZE = 10;
     let copiedCount = 0;
@@ -192,16 +202,6 @@ module.exports = async (req, res) => {
           console.warn('[prepare-download]', r.reason?.message);
         }
       });
-    }
-
-    // === Set folder tạm public (anyone:reader) ===
-    try {
-      await drivePost(`/files/${tempFolderId}/permissions`, accessToken, {
-        role: 'reader',
-        type: 'anyone',
-      });
-    } catch (e) {
-      console.warn('[prepare-download] Set public permission failed:', e.message);
     }
 
     // === Lưu vào DB ===
