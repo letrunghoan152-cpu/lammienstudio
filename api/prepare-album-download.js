@@ -197,7 +197,22 @@ module.exports = async (req, res) => {
               failedFiles.push(file.name);
               console.warn(`[prepare-download] Copy ${file.id} failed: ${r.status}`);
             } else {
+              const copied = await r.json();
               copiedCount++;
+
+              // Set mỗi file public (reader:anyone)
+              try {
+                await fetch(`${DRIVE_API}/files/${copied.id}/permissions`, {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    role: 'reader',
+                    type: 'anyone',
+                  }),
+                });
+              } catch (e) {
+                console.warn(`[prepare-download] Set file ${copied.id} public failed:`, e.message);
+              }
             }
           })
         )
