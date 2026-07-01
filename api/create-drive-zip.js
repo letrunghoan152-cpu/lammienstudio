@@ -21,7 +21,8 @@ module.exports = async (req, res) => {
     catch (e) { return res.status(502).json({ error: 'Studio chưa kết nối Drive: ' + (e.message || e) }); }
 
     // Lấy danh sách file trong folder Drive
-    const listUrl = `https://www.googleapis.com/drive/v3/files?q=\`${encodeURIComponent(folderId)}\` in parents and trashed=false&fields=files(id,name,mimeType,imageMediaMetadata)&supportsAllDrives=true`;
+    const q = `'${folderId}' in parents and trashed=false`;
+    const listUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,mimeType,imageMediaMetadata)&supportsAllDrives=true`;
     const listRes = await fetch(listUrl, { headers: { Authorization: 'Bearer ' + tok.access_token } });
     if (!listRes.ok) return res.status(502).json({ error: 'Không đọc được folder Drive: ' + listRes.status });
     const { files } = await listRes.json();
