@@ -4018,7 +4018,7 @@ async function downloadAllAsZip(albumId) {
   try {
     const res = await fetch('/api/create-drive-zip', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-token': getToken() },
       body: JSON.stringify({ albumId, folderId: album.folderId }),
     });
     if (!res.ok) {
