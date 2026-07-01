@@ -2164,6 +2164,10 @@ function renderDetailFull(album) {
   const covUrl = albumCoverUrl(album);
   if (cov) cov.src = covUrl || '';
 
+  // Đảm bảo có set "Ảnh đã chọn" trong sidebar ngay khi có ảnh được chọn
+  // (không đợi khách bấm "Hoàn tất"). Server cũng tạo idempotent khi status=done.
+  ensureSelectedGallery(album);
+
   // Sets sidebar
   renderDetailSets(album);
   renderDetailGrid();
@@ -2208,6 +2212,25 @@ function renderDetailFull(album) {
       }
     }).catch(e => console.warn('[LMS] backfill folder ảnh chọn:', e));
   }
+}
+
+/** Tạo set ảo "Ảnh đã chọn" (autoSelected) khi album có ảnh được chọn — hiện live
+ *  trong sidebar, không đợi khách chốt. Idempotent: chỉ thêm nếu chưa có. */
+function ensureSelectedGallery(album) {
+  if (!album) return;
+  const hasSelected = (album.photos || []).some(p => p.review === 'selected' || p.selected);
+  if (!hasSelected) return;
+  album.galleries = album.galleries || [];
+  if (album.galleries.some(g => g.autoSelected)) return; // đã có
+  album.galleries.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name: 'Ảnh đã chọn',
+    autoSelected: true,
+    createdAt: Date.now(),
+  });
+  album.lastActivity = Date.now();
+  saveAlbumsLocal();
+  apiPushAlbum(album).catch(syncErr());
 }
 
 function renderDetailSets(album) {
