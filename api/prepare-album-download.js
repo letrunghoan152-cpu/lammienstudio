@@ -4,7 +4,7 @@
 // Response: { downloadUrl, expiresAt, totalFiles, reused }
 // Tạo folder tạm trên Drive của studio, copy ảnh vào, set anyone:reader
 
-const { supa, configured, checkAuthFull } = require('./_supa');
+const { supa, configured, gateValid } = require('./_supa');
 const { getValidDriveToken } = require('./_driveToken');
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -71,16 +71,34 @@ module.exports = async (req, res) => {
   }
 
   try {
-    // Auth
-    const auth = await checkAuthFull(req);
-    if (!auth) {
-      return res.status(401).json({ error: 'unauthorized' });
-    }
-
-    const { albumId } = req.body || {};
+    const { albumId, photoIds, gate } = req.body || {};
     if (!albumId) {
       return res.status(400).json({ error: 'missing_albumId' });
     }
+
+    // === Lấy album (để check quyền + map photoIds → driveId) ===
+    const albumRes = await sb(`albums?id=eq.${encodeURIComponent(albumId)}&limit=1&select=data`);
+    if (!albumRes.ok || !albumRes.data?.[0]) {
+      return res.status(404).json({ error: 'album_not_found' });
+    }
+    const albumData = albumRes.data[0].data || {};
+
+    // Guest-accessible: không cần studio login, nhưng tôn trọng quyền album.
+    if (albumData.allowDownload === false) {
+      return res.status(403).json({ error: 'download_disabled', message: 'Album này không cho phép tải về' });
+    }
+    if (albumData.lockPhone && !gateValid(albumId, albumData, gate)) {
+      return res.status(401).json({ error: 'gate_required', message: 'Cần xác thực số điện thoại' });
+    }
+
+    // Chỉ copy các ảnh được chọn (nếu client gửi photoIds) → map sang driveId thật.
+    const wantDriveIds = Array.isArray(photoIds) && photoIds.length
+      ? new Set(
+          (albumData.photos || [])
+            .filter(p => photoIds.includes(p.id) || photoIds.includes(p.driveId))
+            .map(p => p.driveId || p.id)
+        )
+      : null;
 
     // Lấy Drive token
     let accessToken;
@@ -112,26 +130,23 @@ module.exports = async (req, res) => {
     }
 
     // === Reuse: tìm folder tạm còn hạn cho album này ===
-    const reuseRes = await sb(
-      `temp_download_folders?album_id=eq.${albumId}&expires_at=gt.now()&deleted_at=is.null&order=created_at.desc&limit=1`
-    );
-    if (reuseRes.ok && reuseRes.data?.[0]) {
-      const ex = reuseRes.data[0];
-      return res.status(200).json({
-        downloadUrl: ex.download_url,
-        expiresAt: ex.expires_at,
-        totalFiles: null,
-        reused: true,
-      });
+    // Chỉ tái dùng khi tải FULL album (không có subset photoIds) để tránh trả nhầm
+    // folder chỉ chứa 1 phần ảnh.
+    if (!wantDriveIds) {
+      const reuseRes = await sb(
+        `temp_download_folders?album_id=eq.${encodeURIComponent(albumId)}&expires_at=gt.now()&deleted_at=is.null&order=created_at.desc&limit=1`
+      );
+      if (reuseRes.ok && reuseRes.data?.[0]) {
+        const ex = reuseRes.data[0];
+        return res.status(200).json({
+          downloadUrl: ex.download_url,
+          expiresAt: ex.expires_at,
+          totalFiles: null,
+          reused: true,
+        });
+      }
     }
 
-    // === Lấy album từ DB ===
-    const albumRes = await sb(`albums?id=eq.${albumId}&limit=1&select=data`);
-    if (!albumRes.ok || !albumRes.data?.[0]) {
-      return res.status(404).json({ error: 'album_not_found' });
-    }
-
-    const albumData = albumRes.data[0].data || {};
     const sourceFolderId = albumData.folderId;
     if (!sourceFolderId) {
       return res.status(400).json({ error: 'no_drive_folder', message: 'Album chưa có Drive folder' });
@@ -155,7 +170,12 @@ module.exports = async (req, res) => {
       pageToken = page.nextPageToken || null;
     } while (pageToken);
 
-    if (allFiles.length === 0) {
+    // Nếu client chỉ muốn tải ảnh đã chọn → lọc theo driveId.
+    const filesToCopy = wantDriveIds
+      ? allFiles.filter(f => wantDriveIds.has(f.id))
+      : allFiles;
+
+    if (filesToCopy.length === 0) {
       return res.status(400).json({ error: 'no_files_in_folder', message: 'Không tìm thấy ảnh trong folder' });
     }
 
@@ -184,8 +204,8 @@ module.exports = async (req, res) => {
     let copiedCount = 0;
     const failedFiles = [];
 
-    for (let i = 0; i < allFiles.length; i += BATCH_SIZE) {
-      const batch = allFiles.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < filesToCopy.length; i += BATCH_SIZE) {
+      const batch = filesToCopy.slice(i, i + BATCH_SIZE);
       const results = await Promise.allSettled(
         batch.map((file) =>
           fetch(`${DRIVE_API}/files/${file.id}/copy`, {
@@ -229,11 +249,13 @@ module.exports = async (req, res) => {
     const downloadUrl = `https://drive.google.com/drive/folders/${tempFolderId}?usp=sharing`;
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
+    // Subset (ảnh đã chọn) lưu dưới key có hậu tố ':sel' để lần tải FULL sau không
+    // reuse nhầm folder thiếu ảnh. Cleanup 24h dựa trên expires_at nên vẫn dọn được.
     await sb('temp_download_folders', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
-        album_id: albumId,
+        album_id: wantDriveIds ? `${albumId}:sel:${Date.now()}` : albumId,
         temp_folder_id: tempFolderId,
         download_url: downloadUrl,
         expires_at: expiresAt,
