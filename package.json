@@ -1,0 +1,12 @@
+{
+  "name": "lam-mien-studio",
+  "version": "1.0.0",
+  "description": "Album management & photo download system",
+  "main": "app.js",
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}
