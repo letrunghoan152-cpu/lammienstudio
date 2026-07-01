@@ -3921,6 +3921,10 @@ function wireClientEvents() {
 
 // ─── DOWNLOAD ALBUM — Hybrid Mode (Folder + ZIP) ────────────────────────────
 
+function getToken() {
+  return S.auth?.token || '';
+}
+
 function setDownloadState(state, extra = '', expiresAt = '', totalFiles = 0) {
   const container = document.getElementById('album-download-container');
   if (!container) return;
