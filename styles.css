@@ -1148,6 +1148,7 @@ img.logo { object-fit: contain; background: #efece5; padding: 2px; }
 .dthumb { content-visibility: auto; contain-intrinsic-size: 0 120px; }
 .photo-thumb { content-visibility: auto; contain-intrinsic-size: 0 120px; }
 .pcard { content-visibility: auto; contain-intrinsic-size: 0 160px; }
+.photo-item { content-visibility: auto; contain-intrinsic-size: 0 220px; }
 
 /* Skeleton shimmer for admin detail grid while photos load */
 .dthumb.skel, .photo-thumb.skel {

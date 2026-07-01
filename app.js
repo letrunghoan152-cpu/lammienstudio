@@ -1498,7 +1498,7 @@ function renderAlbumListView(list) {
     const shoot = parseShootDate(a.name);
     const shootTxt = shoot ? fmtDate(shoot) : '—';
     return `<div class="alv-row" onclick="openAlbum('${a.id}')">
-      <div class="alv-thumb">${cover ? `<img src="${cover}" loading="lazy">` : '📷'}</div>
+      <div class="alv-thumb">${cover ? `<img src="${cover}" loading="lazy" decoding="async">` : '📷'}</div>
       <div><div class="alv-name">${esc(a.name || 'Album không tên')}</div><div class="alv-sub">${esc(shootTxt)}</div></div>
       <span>${albumStatusPill(a)}</span>
       <div class="alv-prog-wrap">
@@ -1562,7 +1562,7 @@ function renderAlbumMasonry(list) {
     const dl = deadlineBadge(a.deadline, a.status);
     const dlHtml = dl ? `<div class="${dl.cls === 'dl-over' ? 'card-dl-over' : dl.cls === 'dl-soon' ? 'card-dl-soon' : 'card-dl-ok'}">${dl.text}</div>` : '';
     return `<div class="masonry-card" onclick="openAlbum('${a.id}')">
-      <div class="masonry-thumb" style="${cover ? `height:auto` : 'height:120px'}">${cover ? `<img src="${cover}" style="width:100%;display:block" loading="lazy">` : '📷'}</div>
+      <div class="masonry-thumb" style="${cover ? `height:auto` : 'height:120px'}">${cover ? `<img src="${cover}" style="width:100%;display:block" loading="lazy" decoding="async">` : '📷'}</div>
       <div class="masonry-body">
         <div class="masonry-name">${esc(a.name || 'Album không tên')}</div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1866,7 +1866,7 @@ function renderStaffPage() {
         const cover = albumCoverUrl(a);
         const sel = albumSelCount(a), total = (a.photos?.length || 0);
         return `<div class="staff-album-card" onclick="openAlbum('${a.id}')">
-          <div class="staff-album-thumb">${cover ? `<img src="${cover}" loading="lazy">` : '📷'}</div>
+          <div class="staff-album-thumb">${cover ? `<img src="${cover}" loading="lazy" decoding="async">` : '📷'}</div>
           <div class="staff-album-body">
             <div class="staff-album-name">${esc(a.name || 'Album không tên')}</div>
             <div class="staff-album-row">${albumStatusPill(a)}<span style="font-size:10px;color:var(--muted)">${sel}/${total}</span></div>
@@ -2397,7 +2397,7 @@ function renderDetailGrid() {
     grid.className = 'detail-grid list-view';
     grid.innerHTML = photos.map((p, i) => `
       <div class="photo-list-row ${S.detailPicked.has(p.id) ? 'picked' : ''}" data-idx="${i}" data-id="${esc(p.id)}">
-        <img src="${photoUrl(p, 's120')}" alt="${esc(p.name)}" loading="lazy">
+        <img src="${photoUrl(p, 's120')}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <span class="photo-name">${esc(p.name || p.id)}</span>
         ${sel.has(p.id) ? '<span class="sel-tag">✓ Đã chọn</span>' : ''}
         ${p.note ? `<span class="note-tag note-tag-client" title="${esc(p.note)}">💬 Khách</span>` : ''}
@@ -2408,7 +2408,7 @@ function renderDetailGrid() {
     grid.className = 'detail-grid grid-view';
     grid.innerHTML = photos.map((p, i) => `
       <div class="photo-thumb ${sel.has(p.id) ? 'selected' : ''} ${S.detailPicked.has(p.id) ? 'picked' : ''}" data-idx="${i}" data-id="${esc(p.id)}">
-        <img src="${photoUrl(p, 's400')}" alt="${esc(p.name)}" loading="lazy">
+        <img src="${photoUrl(p, 's400')}" alt="${esc(p.name)}" loading="lazy" decoding="async">
         <div class="photo-num" title="${esc(p.name || '')}">${esc(photoDispName(p, i))}</div>
         ${p.note ? '<div class="note-dot note-dot-client" title="Ghi chú khách: ' + esc(p.note.slice(0,60)) + '">💬</div>' : ''}
         ${p.studioNote ? '<div class="note-dot note-dot-studio" title="Ghi chú studio: ' + esc(p.studioNote.slice(0,60)) + '">🔖</div>' : ''}
@@ -2612,7 +2612,7 @@ function openCoverModal() {
 
   const photos = (album.photos || []).slice(0, 100);
   grid.innerHTML = photos.map(p =>
-    `<div class="cover-pick-thumb" data-id="${esc(p.id)}"><img src="${photoUrl(p, 's200')}" loading="lazy"></div>`
+    `<div class="cover-pick-thumb" data-id="${esc(p.id)}"><img src="${photoUrl(p, 's200')}" loading="lazy" decoding="async"></div>`
   ).join('');
 
   grid.querySelectorAll('[data-id]').forEach(el => {
@@ -3156,7 +3156,7 @@ function renderClientGrid() {
     const statusCls = r === 'selected' ? 'c-selected' : r === 'later' ? 'c-later' : r === 'skip' ? 'c-skip' : '';
     return `<div class="photo-item ${statusCls}" data-idx="${i}" data-id="${esc(p.id)}">
       <div class="photo-img-wrap">
-        <img src="${photoUrl(p, 's600')}" alt="${esc(p.name || '')}" loading="lazy">
+        <img src="${photoUrl(p, 's600')}" alt="${esc(p.name || '')}" loading="lazy" decoding="async">
         ${note ? `<div class="note-dot">📝</div>` : ''}
       </div>
       <div class="photo-actions">
@@ -4070,10 +4070,19 @@ function wireClientEvents() {
 
   // Scroll top
   document.getElementById('scroll-top')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  // Passive + rAF-throttled: chỉ đụng DOM 1 lần/frame khi trạng thái đổi → cuộn mượt.
+  let _scrollTick = false, _scrollShown = null;
   window.addEventListener('scroll', () => {
-    const btn = document.getElementById('scroll-top');
-    if (btn) btn.classList.toggle('show', window.scrollY > 400);
-  });
+    if (_scrollTick) return;
+    _scrollTick = true;
+    requestAnimationFrame(() => {
+      _scrollTick = false;
+      const show = window.scrollY > 400;
+      if (show === _scrollShown) return;
+      _scrollShown = show;
+      document.getElementById('scroll-top')?.classList.toggle('show', show);
+    });
+  }, { passive: true });
 
   // Theme
   document.querySelectorAll('.theme-toggle').forEach(btn => { btn.onclick = toggleTheme; });
