@@ -3879,12 +3879,22 @@ function wireClientEvents() {
   });
   document.getElementById('lb-dl')?.addEventListener('click', () => {
     const p = S.lbPhotos[S.lbIdx];
-    const did = photoDriveId(p);
-    if (!did) return;
-    const a = document.createElement('a');
-    a.href = `https://drive.google.com/uc?export=download&id=${did}`;
-    a.download = p.name || did;
-    a.click();
+    if (!p) return;
+    // Khách (client): đi qua endpoint để set file public rồi redirect — chạy cả
+    // album cũ lẫn mới, không giới hạn dung lượng. Studio (detail): link Drive trực tiếp.
+    if (S.lbContext === 'detail') {
+      const did = photoDriveId(p);
+      if (!did) return;
+      const a = document.createElement('a');
+      a.href = `https://drive.google.com/uc?export=download&id=${did}`;
+      a.download = p.name || did;
+      a.click();
+    } else {
+      const album = S.clientAlbum;
+      if (!album) return;
+      const gateQ = S.clientGate ? `&gate=${encodeURIComponent(S.clientGate)}` : '';
+      window.location = `/api/photo-download?albumId=${encodeURIComponent(album.id)}&photoId=${encodeURIComponent(p.id)}${gateQ}`;
+    }
   });
 
   // Lightbox nav
