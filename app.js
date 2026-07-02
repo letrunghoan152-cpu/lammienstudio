@@ -3019,8 +3019,12 @@ function handleEditSave(e) {
    21. SHARE MODAL
    ───────────────────────────────────────────── */
 
+// Domain CHÍNH THỨC gửi khách — luôn dùng 1 domain duy nhất cho link/QR, bất kể
+// admin đang mở app ở domain nào (lammienstudio.com, www, hay preview .vercel.app).
+const CANONICAL_ORIGIN = 'https://album.lammienstudio.com';
+
 function openShareModal(album) {
-  const base = location.origin + location.pathname;
+  const base = CANONICAL_ORIGIN + '/';
   const link = `${base}?al=${album.id}`;
   document.getElementById('share-link').value = link;
   const hasOnlinePhotos = (album.photos || []).some(p => p.id);
