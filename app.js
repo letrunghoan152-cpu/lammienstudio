@@ -145,13 +145,20 @@ function lh3(id, size = 's1600') {
   return `https://lh3.googleusercontent.com/d/${id}=${size}`;
 }
 
+/** Image proxy URL — phục vụ ảnh qua domain mình (token studio), ảnh Drive có thể
+    để RIÊNG TƯ. Đây là đường HIỂN THỊ mặc định; lh3 giữ làm fallback. */
+function imgProxy(id, size = 's1600') {
+  if (!id) return '';
+  return `/api/img?id=${encodeURIComponent(id)}&s=${size}`;
+}
+
 /** Canonical Drive file id for a photo. `driveId` is always the real id;
     legacy data stores a placeholder in `id` (e.g. "d0", or "a"+driveId),
     while newer uploads put the real id directly in `id`. So prefer driveId. */
 function photoDriveId(p) { return (p && (p.driveId || p.id)) || ''; }
 
-/** lh3 thumbnail URL for a photo object (handles legacy placeholder ids). */
-function photoUrl(p, size = 's1600') { return lh3(photoDriveId(p), size); }
+/** Thumbnail URL cho 1 ảnh — qua image proxy (ảnh có thể riêng tư). */
+function photoUrl(p, size = 's1600') { return imgProxy(photoDriveId(p), size); }
 
 /** Toast notification */
 let _toastTimer = null;
@@ -3913,13 +3920,22 @@ async function init() {
   // thumbnail endpoint once per <img> before giving up, so photos still render.
   document.addEventListener('error', (e) => {
     const img = e.target;
-    if (!img || img.tagName !== 'IMG' || img.dataset.fb) return;
-    if (!/lh3\.googleusercontent\.com\/d\//.test(img.src)) return;
-    const m = img.src.match(/\/d\/([^=]+)=?([sw]\d+)?/);
-    if (!m) return;
-    img.dataset.fb = '1';
-    const sz = m[2] && m[2][0] === 'w' ? m[2] : 'w' + (m[2] ? m[2].slice(1) : '1600');
-    img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=${sz}`;
+    if (!img || img.tagName !== 'IMG') return;
+    const step = img.dataset.fb || '';
+    // B1: proxy /api/img lỗi → thử lh3 public (nếu ảnh còn public).
+    let m = img.src.match(/\/api\/img\?id=([^&]+)&s=([sw]\d+)/);
+    if (m && step === '') {
+      img.dataset.fb = 'lh3';
+      img.src = `https://lh3.googleusercontent.com/d/${decodeURIComponent(m[1])}=${m[2]}`;
+      return;
+    }
+    // B2: lh3 lỗi → thử Drive thumbnail endpoint (public).
+    m = img.src.match(/\/d\/([^=]+)=?([sw]\d+)?/);
+    if (m && step !== 'drive') {
+      img.dataset.fb = 'drive';
+      const sz = m[2] && m[2][0] === 'w' ? m[2] : 'w' + (m[2] ? m[2].slice(1) : '1600');
+      img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=${sz}`;
+    }
   }, true); // capture — img error events don't bubble
 
   // Warn before closing/refreshing while photos are uploading.
