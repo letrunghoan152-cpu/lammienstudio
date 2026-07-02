@@ -152,6 +152,18 @@ function imgProxy(id, size = 's1600') {
   return `/api/photo-proxy?id=${encodeURIComponent(id)}&s=${size}`;
 }
 
+/* CDN TẢI ẢNH GỐC (Cloudflare Worker) — né giới hạn 4.5MB của Vercel.
+   ĐỂ TRỐNG '' → giữ nguyên đường tải cũ qua Vercel (an toàn khi CDN chưa live).
+   Điền domain (vd 'https://cdn.lammienstudio.com') → tải đơn/album/tất cả đều qua CDN. */
+const CDN_BASE = '';
+
+/** URL tải 1 ảnh gốc qua CDN, kèm ép tên file khi lưu. */
+function cdnFileUrl(driveId, name) {
+  if (!CDN_BASE || !driveId) return '';
+  const q = name ? `?name=${encodeURIComponent(name)}` : '';
+  return `${CDN_BASE}/file/${encodeURIComponent(driveId)}${q}`;
+}
+
 /** Canonical Drive file id for a photo. `driveId` is always the real id;
     legacy data stores a placeholder in `id` (e.g. "d0", or "a"+driveId),
     while newer uploads put the real id directly in `id`. So prefer driveId. */
@@ -3261,6 +3273,10 @@ async function runClientDownload(album, photos, useSubset) {
   const total = photos.length;
   const photoIds = useSubset ? photos.map(p => p.id) : undefined;
 
+  // CDN bật → tải TẤT CẢ (đơn/album/all) qua Cloudflare, bỏ Mode 1 Drive-native
+  // (không copy folder tạm nên không phát sinh rác/chi phí trên Drive studio).
+  if (CDN_BASE) return runCdnZipDownload(album, photos);
+
   // Mode 1: Album có folder Drive → copy ảnh vào folder tạm, mở Drive
   // cho khách bấm "Tải xuống tất cả" (không giới hạn dung lượng, ảnh gốc).
   if (album.folderId) {
@@ -3368,6 +3384,91 @@ async function runClientDownload(album, photos, useSubset) {
   toast(failed.length
     ? `✅ Đã tải ${photos.length - failed.length}/${total} ảnh (${failed.length} ảnh lỗi — xem file txt trong ZIP)`
     : `✅ Đã tải về ${total} ảnh thành công!`);
+}
+
+/* ─────────────────────────────────────────────
+   Tải qua CDN Cloudflare — mọi luồng (đơn/album/tất cả).
+   Ảnh gốc stream thẳng từ cdn.lammien (né 4.5MB Vercel), JSZip nén phía client.
+   Chunk nhỏ để không tràn RAM di động; STORE vì JPEG đã nén sẵn.
+   ───────────────────────────────────────────── */
+function cdnChunkSize() {
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  return isMobile ? 10 : 25;   // ~10 ảnh × 15MB ≈ đỉnh RAM ~300MB (an toàn mobile)
+}
+
+async function runCdnZipDownload(album, photos) {
+  if (typeof JSZip === 'undefined') {
+    toast('⚠ Thư viện nén ZIP chưa tải xong, thử lại sau vài giây.'); return;
+  }
+  const total = photos.length;
+  const chunkSize = cdnChunkSize();
+  const concurrency = 4;
+  const totalChunks = Math.ceil(total / chunkSize);
+  const baseName = (album.name || 'photos').replace(/[\\/:*?"<>|]/g, '_');
+  const failed = [];
+  let done = 0;
+
+  showDownloadModal(0, total, 'Đang bắt đầu tải ảnh...');
+
+  const saveZip = async (zip, fname) => {
+    showDownloadModal(done, total, 'Đang nén file ZIP...');
+    const content = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+    const url = URL.createObjectURL(content);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+
+  for (let c = 0; c < totalChunks; c++) {
+    const chunk = photos.slice(c * chunkSize, (c + 1) * chunkSize);
+    const zip = new JSZip();
+    const usedNames = new Map();
+
+    for (let i = 0; i < chunk.length; i += concurrency) {
+      const batch = chunk.slice(i, i + concurrency);
+      await Promise.all(batch.map(async (p) => {
+        const did = photoDriveId(p);
+        try {
+          const res = await fetchWithRetryClient(cdnFileUrl(did, p.name), 3);
+          const blob = await res.blob();
+          let name = p.name || `${did}.jpg`;
+          const seen = usedNames.get(name) || 0;
+          if (seen > 0) {
+            const dot = name.lastIndexOf('.');
+            name = dot > 0 ? `${name.slice(0, dot)}_${seen}${name.slice(dot)}` : `${name}_${seen}`;
+          }
+          usedNames.set(p.name || name, seen + 1);
+          zip.file(name, blob);
+        } catch (e) {
+          console.warn('[CDN-DL] lỗi ảnh:', p.name || did, e.message || e);
+          failed.push(p.name || did);
+        }
+        showDownloadModal(++done, total, `Đang tải ${done}/${total}...`);
+      }));
+    }
+
+    // Chunk cuối cũng được lưu (không bỏ sót); nhiều chunk → đặt tên _phanN.
+    const fname = totalChunks > 1 ? `${baseName}_phan${c + 1}` : baseName;
+    await saveZip(zip, fname);
+  }
+
+  if (failed.length) {
+    const zip = new JSZip();
+    zip.file('_THIEU_ANH_doc_truoc.txt', [
+      'BÁO CÁO LỖI TẢI ẢNH', `Album: ${album.name || album.id}`,
+      `Ngày: ${new Date().toLocaleString('vi-VN')}`, '',
+      `Không tải được ${failed.length} ảnh:`, ...failed.map(n => '  - ' + n),
+      '', 'Vui lòng liên hệ studio để được hỗ trợ.',
+    ].join('\n'));
+    await saveZip(zip, `${baseName}_LOI`);
+  }
+
+  hideDownloadModal();
+  toast(failed.length
+    ? `✅ Đã tải ${total - failed.length}/${total} ảnh (${failed.length} lỗi — xem file txt)`
+    : `✅ Đã tải về ${total} ảnh qua CDN!`);
 }
 
 function showClientView(album) {
@@ -4463,8 +4564,16 @@ function wireClientEvents() {
     } else {
       const album = S.clientAlbum;
       if (!album) return;
-      const gateQ = S.clientGate ? `&gate=${encodeURIComponent(S.clientGate)}` : '';
-      window.location = `/api/photo-download?albumId=${encodeURIComponent(album.id)}&photoId=${encodeURIComponent(p.id)}${gateQ}`;
+      // CDN bật: tải thẳng ảnh gốc qua Cloudflare — không qua Vercel, hết giới hạn 4.5MB.
+      const cdn = cdnFileUrl(photoDriveId(p), p.name);
+      if (cdn) {
+        const a = document.createElement('a');
+        a.href = cdn; a.download = p.name || photoDriveId(p);
+        document.body.appendChild(a); a.click(); a.remove();
+      } else {
+        const gateQ = S.clientGate ? `&gate=${encodeURIComponent(S.clientGate)}` : '';
+        window.location = `/api/photo-download?albumId=${encodeURIComponent(album.id)}&photoId=${encodeURIComponent(p.id)}${gateQ}`;
+      }
     }
   });
 
