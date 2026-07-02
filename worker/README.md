@@ -32,12 +32,12 @@ Cần DNS của `lammienstudio.com` do **Cloudflare** quản lý:
    tên miền theo hướng dẫn Cloudflare.
 2. Giữ các bản ghi trỏ Vercel như cũ (DNS only / không proxy) để redirect + SSL của Vercel
    không đổi: `album`, `@`, `www` → Vercel.
-3. `wrangler.toml` đã khai `custom_domain = true` cho `cdn.lammienstudio.com/*`; sau
-   `wrangler deploy` Cloudflare tự tạo DNS + SSL cho subdomain này.
+3. Bỏ comment block `[[routes]]` trong `wrangler.toml` (pattern chỉ là hostname
+   `cdn.lammienstudio.com`, KHÔNG có `/*`) rồi `wrangler deploy` — Cloudflare tự tạo DNS + SSL.
 
-> Chưa muốn đụng nameserver? Comment block `[[routes]]` trong `wrangler.toml`, deploy, rồi
-> dùng URL `https://lammien-cdn.<account>.workers.dev/file/<id>` — cache vẫn hoạt động,
-> chỉ mất URL thương hiệu.
+> Mặc định `wrangler.toml` để `workers_dev = true` → deploy ra ngay
+> `https://lammien-cdn.<account>.workers.dev/file/<id>` **không cần đổi nameserver**, test liền.
+> Cache vẫn hoạt động, chỉ mất URL thương hiệu — nâng lên custom domain sau cũng được.
 
 ## Cache Rules (Dashboard → Caching → Cache Rules → Create)
 
