@@ -728,6 +728,149 @@ async function driveCreateAlbumFolder(albumName, token) {
   return albumId;
 }
 
+/* ─────────────────────────────────────────────
+   DRIVE STRUCTURE SYNC — mirror web (Ảnh gốc / Ảnh đã chọn)
+   ───────────────────────────────────────────── */
+const DRIVE_V3 = 'https://www.googleapis.com/drive/v3';
+
+function driveApi(path, opts, token) {
+  return fetch(`${DRIVE_V3}${path}`, {
+    ...opts,
+    headers: { Authorization: `Bearer ${token}`, ...(opts && opts.headers) },
+  });
+}
+
+/** Folder cha của 1 file (dò folderId album cũ khi thiếu). */
+async function drivePhotoParent(fileId, token) {
+  const res = await driveApi(`/files/${fileId}?fields=parents&supportsAllDrives=true`, {}, token);
+  if (!res.ok) return null;
+  const d = await res.json().catch(() => ({}));
+  return (d.parents && d.parents[0]) || null;
+}
+
+async function driveFolderExists(id, token) {
+  if (!id) return false;
+  const res = await driveApi(`/files/${id}?fields=id,trashed&supportsAllDrives=true`, {}, token);
+  if (!res.ok) return false;
+  const d = await res.json().catch(() => ({}));
+  return !!(d && d.id && !d.trashed);
+}
+
+/** Liệt kê con của 1 folder: [{id,name,mimeType}] (phân trang). */
+async function driveListChildren(folderId, token) {
+  const out = [];
+  let pageToken = null;
+  do {
+    const u = new URL(`${DRIVE_V3}/files`);
+    u.searchParams.set('q', `'${folderId}' in parents and trashed=false`);
+    u.searchParams.set('fields', 'nextPageToken,files(id,name,mimeType)');
+    u.searchParams.set('pageSize', '1000');
+    u.searchParams.set('supportsAllDrives', 'true');
+    if (pageToken) u.searchParams.set('pageToken', pageToken);
+    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) break;
+    const j = await res.json();
+    (j.files || []).forEach(f => out.push(f));
+    pageToken = j.nextPageToken || null;
+  } while (pageToken);
+  return out;
+}
+
+const driveMoveFile = (id, add, remove, token) =>
+  driveApi(`/files/${id}?addParents=${add}&removeParents=${remove}&supportsAllDrives=true&fields=id`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' }, token);
+const driveCopyFileTo = (id, name, parent, token) =>
+  driveApi(`/files/${id}/copy?supportsAllDrives=true`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent] }) }, token);
+const driveTrashFile = (id, token) =>
+  driveApi(`/files/${id}?supportsAllDrives=true`,
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }, token);
+
+/** Chạy danh sách tác vụ với giới hạn song song (tránh rate-limit Drive). */
+async function drivePool(items, worker, conc = 8, onProgress) {
+  let i = 0, done = 0;
+  const run = async () => {
+    while (i < items.length) {
+      const it = items[i++];
+      try { await worker(it); } catch (e) { console.warn('[LMS] drivePool item:', e && e.message || e); }
+      done++;
+      if (onProgress) onProgress(done, items.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(conc, items.length) }, run));
+}
+
+/**
+ * Đồng bộ cấu trúc Drive của album cho khớp web:
+ *   <album>/Ảnh gốc/       ← toàn bộ ảnh gốc
+ *   <album>/Ảnh đã chọn/   ← bản copy ảnh khách đã chọn
+ * Idempotent, chạy nền khi studio mở album. AN TOÀN: chỉ MOVE ảnh gốc & TRASH bản
+ * copy (không xoá cứng, không đụng file gốc khi bỏ chọn).
+ */
+async function syncAlbumDriveStructure(album) {
+  if (!album || !S.auth || !can('drive', 'upload')) return;
+  S._driveStructLock = S._driveStructLock || new Set();
+  if (S._driveStructLock.has(album.id)) return;
+
+  let token;
+  try { token = await getDriveToken(); } catch { return; }
+
+  // album root folder — backfill từ ảnh đầu nếu thiếu
+  let rootId = album.folderId;
+  if (!rootId) {
+    const firstDrive = (album.photos || []).map(p => p.driveId || p.id).find(Boolean);
+    if (!firstDrive) return;
+    rootId = await drivePhotoParent(firstDrive, token);
+    if (!rootId) return;
+    album.folderId = rootId;
+  }
+
+  S._driveStructLock.add(album.id);
+  let changed = false;
+  try {
+    // 1) Đảm bảo 2 subfolder (findOrCreate tự công khai khi tạo mới)
+    if (!(await driveFolderExists(album.originalFolderId, token))) {
+      album.originalFolderId = await driveFindOrCreateFolder('Ảnh gốc', rootId, token);
+      changed = true;
+    }
+    if (!(await driveFolderExists(album.selectedFolderId, token))) {
+      album.selectedFolderId = await driveFindOrCreateFolder('Ảnh đã chọn', rootId, token);
+      album.selectedFolderUrl = `https://drive.google.com/drive/folders/${album.selectedFolderId}`;
+      changed = true;
+    }
+    const origId = album.originalFolderId, selId = album.selectedFolderId;
+
+    // 2) Dời ảnh gốc còn nằm lẻ ở root vào "Ảnh gốc" (bỏ qua các folder con)
+    const rootKids = await driveListChildren(rootId, token);
+    const loose = rootKids.filter(f => f.mimeType !== 'application/vnd.google-apps.folder' && f.id !== origId && f.id !== selId);
+    if (loose.length) {
+      await drivePool(loose, f => driveMoveFile(f.id, origId, rootId, token), 8,
+        (d, t) => { if (d === 1 || d % 25 === 0 || d === t) toast(`Đang sắp xếp Drive… ${d}/${t}`); });
+      changed = true;
+    }
+
+    // 3) Đồng bộ "Ảnh đã chọn": thêm ảnh mới chọn, trash bản copy của ảnh đã bỏ chọn
+    const sel = (album.photos || []).filter(p => p.selected || p.review === 'selected');
+    const nameOf = p => p.name || p.driveId || p.id;
+    const want = new Set(sel.map(nameOf));
+    const selKids = await driveListChildren(selId, token);
+    const have = new Set(selKids.map(f => f.name));
+    const toAdd = sel.filter(p => !have.has(nameOf(p)));
+    const toRemove = selKids.filter(f => !want.has(f.name));
+    if (toAdd.length) { await drivePool(toAdd, p => driveCopyFileTo(p.driveId || p.id, nameOf(p), selId, token), 8); changed = true; }
+    if (toRemove.length) { await drivePool(toRemove, f => driveTrashFile(f.id, token), 8); changed = true; }
+
+    if (changed) {
+      album.selectedFolderCount = sel.length;
+      album.lastActivity = Date.now();
+      saveAlbumsLocal();
+      SyncManager.forcePush(album).catch(syncErr());
+      toast('✓ Đã đồng bộ cấu trúc Drive');
+    }
+  } catch (e) { console.warn('[LMS] syncAlbumDriveStructure:', e && e.message || e); }
+  finally { S._driveStructLock.delete(album.id); }
+}
+
 /** Upload one file to Drive with resumable upload */
 // Chunk size for resumable upload — MUST be a multiple of 256KB (Drive requirement).
 // 8MB balances # of round-trips vs. wasted bytes when a chunk fails and resumes.
@@ -2327,6 +2470,8 @@ async function openAlbumDetail(id, skipHash = false) {
   showPage('albumdetail');
   await hydrateAlbumPhotos(album);
   renderDetailFull(getDetailAlbum() || album);
+  // Đồng bộ cấu trúc Drive (Ảnh gốc / Ảnh đã chọn) — chạy nền, không chặn giao diện.
+  syncAlbumDriveStructure(getDetailAlbum() || album).catch(() => {});
 }
 
 /** Nạp ảnh đầy đủ cho 1 album từ server (danh sách chỉ có bản gọn). Không nạp lại
