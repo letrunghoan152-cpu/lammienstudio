@@ -626,8 +626,45 @@ async function driveMakePublic(fileId, token) {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: 'reader', type: 'anyone' }),
     });
-    if (!res.ok) console.warn('[LMS] driveMakePublic', fileId, res.status, await res.text().catch(() => ''));
-  } catch (e) { console.warn('[LMS] driveMakePublic:', e && e.message || e); }
+    if (!res.ok) { console.warn('[LMS] driveMakePublic', fileId, res.status, await res.text().catch(() => '')); return false; }
+    return true;
+  } catch (e) { console.warn('[LMS] driveMakePublic:', e && e.message || e); return false; }
+}
+
+/** Quét MỘT LẦN: đặt mọi folder album (+ gallery + folder ảnh đã chọn) về công khai
+ *  "anyone with link – reader". Dành cho album cũ tạo trước khi có auto-public. */
+async function makeAllAlbumsPublic() {
+  if (!can('drive', 'connect')) { toast('⚠ Chỉ chủ studio mới chạy được'); return; }
+  const btn = document.getElementById('settings-public-all');
+  const status = document.getElementById('settings-public-status');
+  const setStatus = t => { if (status) status.textContent = t; };
+
+  let token;
+  try { token = await getDriveToken(); }
+  catch (e) { toast('⚠ Chưa kết nối Drive'); setStatus('Chưa kết nối Drive.'); return; }
+
+  const ids = new Set();
+  [...S.albums, ...S.trashedAlbums].forEach(a => {
+    if (a.folderId) ids.add(a.folderId);
+    if (a.selectedFolderId) ids.add(a.selectedFolderId);
+    (a.galleries || []).forEach(g => { if (g.folderId) ids.add(g.folderId); });
+  });
+  const list = [...ids];
+  if (!list.length) { setStatus('Không tìm thấy folder Drive nào để công khai.'); return; }
+
+  if (btn) btn.disabled = true;
+  let done = 0, ok = 0, idx = 0;
+  const worker = async () => {
+    while (idx < list.length) {
+      const good = await driveMakePublic(list[idx++], token);
+      done++; if (good) ok++;
+      setStatus(`Đang công khai… ${done}/${list.length}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(5, list.length) }, worker));
+  if (btn) btn.disabled = false;
+  setStatus(`✓ Xong: ${ok}/${list.length} folder đã công khai.${ok < list.length ? ' Một số lỗi — xem Console (F12).' : ''}`);
+  toast(`✓ Đã công khai ${ok}/${list.length} folder album`);
 }
 
 /** Find or create a Drive folder by name under a parent */
@@ -1867,6 +1904,8 @@ function renderSettings() {
   // Gate actions by role
   const connectBtn = document.getElementById('settings-drive-connect');
   if (connectBtn) connectBtn.hidden = !can('drive', 'connect');
+  const publicGroup = document.getElementById('settings-public-group');
+  if (publicGroup) publicGroup.hidden = !can('drive', 'connect');
   const exportGroup = document.getElementById('settings-export-group');
   if (exportGroup) exportGroup.hidden = !can('album', 'edit');
 
@@ -3736,6 +3775,7 @@ async function init() {
     if (!can('drive', 'connect')) { toast('⚠ Chỉ chủ studio mới kết nối được Drive'); return; }
     connectStudioDrive();
   });
+  document.getElementById('settings-public-all')?.addEventListener('click', () => makeAllAlbumsPublic());
   document.getElementById('settings-sheet-export')?.addEventListener('click', () => exportToSheet());
   const applyDateFilter = () => {
     renderAlbumsList();

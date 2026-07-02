@@ -295,6 +295,14 @@
             <button class="btn primary" id="settings-drive-connect" style="margin-top:10px">Kết nối lại Drive</button>
           </div>
 
+          <!-- Công khai ảnh -->
+          <div class="settings-group" id="settings-public-group">
+            <h3>Công khai ảnh cho khách</h3>
+            <p class="sub">Đặt tất cả folder album trên Drive về "bất kỳ ai có link đều xem được" để trang quản trị và trang khách hiển thị đầy đủ ảnh. Chạy một lần cho toàn bộ album cũ.</p>
+            <button class="btn primary" id="settings-public-all" style="margin-top:10px">Công khai tất cả album</button>
+            <span class="hint" id="settings-public-status" style="display:block;margin-top:8px"></span>
+          </div>
+
           <!-- Xuất dữ liệu -->
           <div class="settings-group" id="settings-export-group">
             <h3>Google Sheet xuất dữ liệu</h3>
@@ -803,7 +811,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="app.js?v=20260702pubimg"></script>
+  <script src="app.js?v=20260702pubscan"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </body>
 </html>
