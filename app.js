@@ -3275,7 +3275,13 @@ async function runClientDownload(album, photos, useSubset) {
 
   // CDN bật → tải TẤT CẢ (đơn/album/all) qua Cloudflare, bỏ Mode 1 Drive-native
   // (không copy folder tạm nên không phát sinh rác/chi phí trên Drive studio).
-  if (CDN_BASE) return runCdnZipDownload(album, photos);
+  if (CDN_BASE) {
+    // Ưu tiên STREAMING-ZIP: 1 file duy nhất, RAM thấp (chảy thẳng ra ổ đĩa), không bị
+    // trình duyệt chặn tải-nhiều-file. Thiết bị không hỗ trợ (iOS cũ…) → rơi xuống JSZip-chunk.
+    const started = await runCdnStreamDownload(album, photos);
+    if (started === false) await runCdnZipDownload(album, photos);
+    return;
+  }
 
   // Mode 1: Album có folder Drive → copy ảnh vào folder tạm, mở Drive
   // cho khách bấm "Tải xuống tất cả" (không giới hạn dung lượng, ảnh gốc).
@@ -3387,10 +3393,106 @@ async function runClientDownload(album, photos, useSubset) {
 }
 
 /* ─────────────────────────────────────────────
-   Tải qua CDN Cloudflare — mọi luồng (đơn/album/tất cả).
-   Ảnh gốc stream thẳng từ cdn.lammien (né 4.5MB Vercel), JSZip nén phía client.
-   Chunk nhỏ để không tràn RAM di động; STORE vì JPEG đã nén sẵn.
+   Tải qua CDN Cloudflare.
+   Ưu tiên: STREAMING-ZIP (client-zip + StreamSaver) — ghép ảnh gốc từ CDN thành 1 luồng
+   zip chảy THẲNG ra ổ đĩa, RAM ~vài chục MB dù tải hàng GB, 1 file duy nhất, né 4.5MB Vercel.
+   Fallback: JSZip-chunk (khi thiết bị không hỗ trợ stream-to-disk, vd iOS cũ).
    ───────────────────────────────────────────── */
+
+const STREAMSAVER_URL = 'https://cdn.jsdelivr.net/npm/streamsaver@2.0.6/StreamSaver.js';
+const CLIENTZIP_URL = 'https://cdn.jsdelivr.net/npm/client-zip@2.4.6/index.js';
+
+// Nạp <script> ngoài 1 lần, trả Promise. Chỉ tải khi khách thực sự bấm tải (lazy).
+const _loadedScripts = new Map();
+function loadScript(src) {
+  if (_loadedScripts.has(src)) return _loadedScripts.get(src);
+  const p = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = resolve; s.onerror = () => reject(new Error('load fail ' + src));
+    document.head.appendChild(s);
+  });
+  _loadedScripts.set(src, p);
+  return p;
+}
+
+/** Tải TẤT CẢ ảnh thành 1 file zip stream thẳng ra ổ đĩa.
+    Trả về false NẾU thiết bị không hỗ trợ (chưa mở hộp thoại lưu) → caller fallback JSZip.
+    Nếu đã bắt đầu mà lỗi giữa chừng → tự báo lỗi, KHÔNG fallback (tránh tải trùng). */
+async function runCdnStreamDownload(album, photos) {
+  // Điều kiện cần: WritableStream (pipe ra đĩa) + import được client-zip + load được StreamSaver.
+  if (typeof WritableStream === 'undefined' || typeof ReadableStream === 'undefined') return false;
+  let downloadZip, streamSaver;
+  try {
+    const mod = await import(CLIENTZIP_URL);
+    downloadZip = mod.downloadZip;
+    await loadScript(STREAMSAVER_URL);
+    streamSaver = window.streamSaver;
+    if (!downloadZip || !streamSaver) return false;
+  } catch (e) {
+    console.warn('[CDN-STREAM] không tải được thư viện, fallback JSZip:', e.message || e);
+    return false;
+  }
+  // mitm same-origin (scope /dl/) — không để service worker đụng phần còn lại của app.
+  streamSaver.mitm = '/dl/mitm.html';
+
+  const total = photos.length;
+  const baseName = (album.name || 'photos').replace(/[\\/:*?"<>|]/g, '_');
+  const failed = [];
+  const usedNames = new Map();
+  let done = 0;
+
+  showDownloadModal(0, total, 'Đang chuẩn bị tải...');
+
+  // Nguồn cấp cho client-zip: kéo LẦN LƯỢT từng ảnh từ CDN (backpressure → RAM thấp).
+  async function* source() {
+    for (const p of photos) {
+      const did = photoDriveId(p);
+      let name = p.name || `${did}.jpg`;
+      const seen = usedNames.get(name) || 0;
+      if (seen > 0) {
+        const dot = name.lastIndexOf('.');
+        name = dot > 0 ? `${name.slice(0, dot)}_${seen}${name.slice(dot)}` : `${name}_${seen}`;
+      }
+      usedNames.set(p.name || name, seen + 1);
+      showDownloadModal(done, total, `Đang tải ${done + 1}/${total}...`);
+      try {
+        const res = await fetchWithRetryClient(cdnFileUrl(did, p.name), 3);
+        done++;
+        yield { name, input: res }; // client-zip đọc res.body theo luồng
+      } catch (e) {
+        console.warn('[CDN-STREAM] lỗi ảnh:', name, e.message || e);
+        failed.push(p.name || did); done++;
+      }
+    }
+    if (failed.length) {
+      yield {
+        name: '_THIEU_ANH_doc_truoc.txt',
+        input: [
+          'BÁO CÁO LỖI TẢI ẢNH', `Album: ${album.name || album.id}`,
+          `Ngày: ${new Date().toLocaleString('vi-VN')}`, '',
+          `Không tải được ${failed.length} ảnh:`, ...failed.map(n => '  - ' + n),
+          '', 'Vui lòng liên hệ studio để được hỗ trợ.',
+        ].join('\n'),
+      };
+    }
+  }
+
+  try {
+    const fileStream = streamSaver.createWriteStream(baseName + '.zip');
+    await downloadZip(source()).body.pipeTo(fileStream);
+    hideDownloadModal();
+    toast(failed.length
+      ? `✅ Đã tải ${total - failed.length}/${total} ảnh (${failed.length} lỗi — xem file txt)`
+      : `✅ Đã tải về ${total} ảnh qua CDN!`);
+  } catch (e) {
+    hideDownloadModal();
+    console.error('[CDN-STREAM]', e.message || e);
+    toast('⚠ Tải bị gián đoạn: ' + (e.message || e));
+  }
+  return true; // đã bắt đầu → không fallback nữa
+}
+
 function cdnChunkSize() {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.deviceMemory && navigator.deviceMemory <= 4);
