@@ -3973,11 +3973,30 @@ async function init() {
     const album = getDetailAlbum();
     if (album) window.open(`?al=${album.id}`, '_blank');
   });
-  document.getElementById('ad-drive-folder')?.addEventListener('click', () => {
+  document.getElementById('ad-drive-folder')?.addEventListener('click', async () => {
     const album = getDetailAlbum();
     if (!album) return;
-    if (!album.folderId) { toast('⚠ Album này chưa có folder Drive'); return; }
-    window.open(`https://drive.google.com/drive/folders/${album.folderId}`, '_blank', 'noopener');
+    const openFolder = id => window.open(`https://drive.google.com/drive/folders/${id}`, '_blank', 'noopener');
+    if (album.folderId) { openFolder(album.folderId); return; }
+    // Album cũ không lưu folderId (thường do import folder Drive có sẵn). Nhưng mỗi
+    // ảnh có driveId → dò FOLDER CHA của ảnh đầu qua Drive API rồi lưu lại vĩnh viễn.
+    const firstDrive = (album.photos || []).map(p => p.driveId || p.id).find(Boolean);
+    if (!firstDrive) { toast('⚠ Album này chưa có ảnh trên Drive để dò folder'); return; }
+    const win = window.open('about:blank', '_blank'); // giữ tab trong cử chỉ click (tránh bị chặn popup)
+    toast('Đang tìm folder Drive…');
+    try {
+      const token = await getDriveToken();
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${firstDrive}?fields=parents&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } });
+      const d = await res.json().catch(() => ({}));
+      const folderId = d.parents && d.parents[0];
+      if (!res.ok || !folderId) { if (win) win.close(); toast('⚠ Không tìm được folder chứa ảnh trên Drive'); return; }
+      album.folderId = folderId;
+      album.lastActivity = Date.now();
+      saveAlbumsLocal();
+      SyncManager.forcePush(album).catch(syncErr());
+      if (win) win.location = `https://drive.google.com/drive/folders/${folderId}`; else openFolder(folderId);
+      toast('✓ Đã lưu folder Drive cho album');
+    } catch (e) { if (win) win.close(); toast('⚠ Lỗi dò folder: ' + (e.message || e)); }
   });
   document.getElementById('ad-share')?.addEventListener('click', () => {
     const album = getDetailAlbum();
