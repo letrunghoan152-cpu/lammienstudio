@@ -3099,8 +3099,9 @@ async function initClientPicker() {
   }
 
   S.clientAlbum = album;
-  // Đã CHỐT? (khách đã "Gửi hậu kỳ" → có selectedAt, hoặc studio đã sang bước sau)
-  S.clientLocked = !!album.selectedAt || ['done', 'editing', 'delivered'].includes(album.status);
+  // Khoá chọn theo TRẠNG THÁI (không theo selectedAt) — để studio đổi status về
+  // "đang chọn" (choosing) là MỞ LẠI cho khách chọn tiếp, dù đã chốt trước đó.
+  S.clientLocked = ['done', 'editing', 'delivered'].includes(album.status);
   // NGUỒN SỰ THẬT = SERVER. Dựng lựa chọn từ dữ liệu server để MỌI THIẾT BỊ thấy
   // đúng số đã gửi về server (không để localStorage của 1 máy đè lên → hết lệch số).
   S.clientReview = {};
