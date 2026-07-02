@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
           token,
           user_id: found.user,
           user_name: found.name,
-          role: found.role || 'staff',
+          role: found.role || 'editor',
           expires_at: expiresAt,
         }]),
       });
@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
     ok: true,
     sync: configured(),
     name: found.name,
-    role: found.role || 'staff',
+    role: found.role || 'editor',
     ...(token ? { token } : {}),
   });
 };

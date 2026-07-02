@@ -28,11 +28,64 @@ async function fetchWithRetry(url, headers, attempts = 3) {
   throw lastErr;
 }
 
+const ID_RE = /^[A-Za-z0-9_-]{10,}$/;   // Drive file id charset
+const SIZE_RE = /^[sw]\d{1,4}$/;        // s400 | w800
+
+// Đường HIỂN THỊ (image proxy): /api/photo-proxy?id=<driveId>&s=<size>[&full=1]
+// Phục vụ ảnh qua domain mình bằng token studio → ảnh Drive có thể để RIÊNG TƯ,
+// không cần public + không phụ thuộc lh3/google-login cookie. Thumbnail lấy từ
+// Drive thumbnailLink (đổi size); full=1 stream ảnh gốc. (id,size) bất biến nên
+// cache dài ở CDN biên → hầu hết request không chạy lại function.
+async function serveById(req, res, id) {
+  let size = (req.query || {}).s || 's400';
+  if (!ID_RE.test(id)) return res.status(400).json({ error: 'bad_id' });
+  if (!SIZE_RE.test(size)) size = 's400';
+  if (parseInt(size.slice(1), 10) > 2000) size = size[0] + '2000';
+
+  let tok;
+  try { tok = await getStudioDriveAccessToken(); }
+  catch (e) { return res.status(502).json({ error: 'drive_disconnected', message: e.message || e }); }
+  const auth = { Authorization: 'Bearer ' + tok.access_token };
+  const DRIVE = 'https://www.googleapis.com/drive/v3';
+
+  try {
+    if ((req.query || {}).full) {
+      const r = await fetchWithRetry(`${DRIVE}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, auth, 3);
+      const buf = Buffer.from(await r.arrayBuffer());
+      res.setHeader('Content-Type', r.headers.get('content-type') || 'image/jpeg');
+      res.setHeader('Content-Length', buf.length);
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+      return res.send(buf);
+    }
+    const metaRes = await fetchWithRetry(`${DRIVE}/files/${encodeURIComponent(id)}?fields=thumbnailLink&supportsAllDrives=true`, auth, 2);
+    const meta = await metaRes.json();
+    let link = meta.thumbnailLink;
+    if (!link) return res.status(404).json({ error: 'no_thumbnail' });
+    link = link.replace(/=[^=/]+$/, '=' + size); // "=s220" → size yêu cầu
+    // thumbnailLink là capability-URL, tải được không cần token; fallback kèm Bearer.
+    let imgRes;
+    try { imgRes = await fetchWithRetry(link, {}, 2); }
+    catch { imgRes = await fetchWithRetry(link, auth, 2); }
+    const buf = Buffer.from(await imgRes.arrayBuffer());
+    res.setHeader('Content-Type', imgRes.headers.get('content-type') || 'image/jpeg');
+    res.setHeader('Content-Length', buf.length);
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=2592000, immutable');
+    return res.send(buf);
+  } catch (e) {
+    console.error('[img]', id, size, e.message || e);
+    return res.status(502).json({ error: 'proxy_failed', message: e.message || e });
+  }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   if (!configured()) return res.status(503).json({ error: 'Chưa cấu hình máy chủ' });
 
-  const { albumId, photoId, gate } = req.query || {};
+  const { albumId, photoId, gate, id } = req.query || {};
+
+  // Nhánh HIỂN THỊ: chỉ có driveId (không kèm albumId) → image proxy.
+  if (id && !albumId) return serveById(req, res, id);
+
   if (!albumId || !photoId) return res.status(400).json({ error: 'Thiếu albumId hoặc photoId' });
 
   try {

@@ -149,7 +149,7 @@ function lh3(id, size = 's1600') {
     để RIÊNG TƯ. Đây là đường HIỂN THỊ mặc định; lh3 giữ làm fallback. */
 function imgProxy(id, size = 's1600') {
   if (!id) return '';
-  return `/api/img?id=${encodeURIComponent(id)}&s=${size}`;
+  return `/api/photo-proxy?id=${encodeURIComponent(id)}&s=${size}`;
 }
 
 /** Canonical Drive file id for a photo. `driveId` is always the real id;
@@ -3922,8 +3922,8 @@ async function init() {
     const img = e.target;
     if (!img || img.tagName !== 'IMG') return;
     const step = img.dataset.fb || '';
-    // B1: proxy /api/img lỗi → thử lh3 public (nếu ảnh còn public).
-    let m = img.src.match(/\/api\/img\?id=([^&]+)&s=([sw]\d+)/);
+    // B1: proxy /api/photo-proxy lỗi → thử lh3 public (nếu ảnh còn public).
+    let m = img.src.match(/\/api\/photo-proxy\?id=([^&]+)&s=([sw]\d+)/);
     if (m && step === '') {
       img.dataset.fb = 'lh3';
       img.src = `https://lh3.googleusercontent.com/d/${decodeURIComponent(m[1])}=${m[2]}`;

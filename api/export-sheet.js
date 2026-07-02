@@ -184,7 +184,10 @@ module.exports = async (req, res) => {
     await writeSheet(token, sheetId, 'Albums', [HEADERS, ...dataRows]);
 
     // 7. Format header (bold, freeze) — async, không block response
-    formatHeader(token, sheetId, albumSheetId, HEADERS.length).catch(() => {});
+    // B-11: log lỗi format header thay vì nuốt silent
+    formatHeader(token, sheetId, albumSheetId, HEADERS.length).catch(err =>
+      console.error('[export-sheet] formatHeader failed (non-critical):', err?.message || err)
+    );
 
     return res.status(200).json({
       ok: true,
