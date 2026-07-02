@@ -3099,15 +3099,23 @@ async function initClientPicker() {
   }
 
   S.clientAlbum = album;
-  // Restore saved review from localStorage
-  const saved = lsGet('lmReview_' + album.id);
-  S.clientReview = saved || {};
-  // Seed from album.photos review data
+  // Đã CHỐT? (khách đã "Gửi hậu kỳ" → có selectedAt, hoặc studio đã sang bước sau)
+  S.clientLocked = !!album.selectedAt || ['done', 'editing', 'delivered'].includes(album.status);
+  // NGUỒN SỰ THẬT = SERVER. Dựng lựa chọn từ dữ liệu server để MỌI THIẾT BỊ thấy
+  // đúng số đã gửi về server (không để localStorage của 1 máy đè lên → hết lệch số).
+  S.clientReview = {};
   (album.photos || []).forEach(p => {
-    if (!S.clientReview[p.id]) {
-      S.clientReview[p.id] = { r: p.review || (p.selected ? 'selected' : ''), n: p.note || '' };
-    }
+    const r = p.review || (p.selected ? 'selected' : '');
+    if (r || p.note) S.clientReview[p.id] = { r, n: p.note || '' };
   });
+  // Chỉ khi CHƯA chốt: bổ sung thay đổi local chưa kịp lưu, NHƯNG chỉ cho ảnh server
+  // chưa có review (không đè bản server) — giữ resilience mà không gây lệch.
+  if (!S.clientLocked) {
+    const saved = lsGet('lmReview_' + album.id);
+    if (saved) Object.keys(saved).forEach(id => {
+      if (!S.clientReview[id] && saved[id] && (saved[id].r || saved[id].n)) S.clientReview[id] = saved[id];
+    });
+  }
 
   showClientView(album);
   return true;
@@ -3373,6 +3381,7 @@ function showClientView(album) {
 
   renderClientGrid();
   updateClientBar();
+  updateFinishBtnState();
 
   // Status bar visibility
   document.getElementById('selbar')?.classList.remove('hidden');
@@ -3494,10 +3503,10 @@ function renderClientGrid() {
         ${note ? `<div class="note-dot">📝</div>` : ''}
       </div>
       <div class="photo-actions">
-        <button class="pa-btn ${r === 'selected' ? 'active' : ''}" data-action="select" data-id="${esc(p.id)}">
-          ${r === 'selected' ? '✓ Đã chọn' : 'Chọn ảnh'}
-        </button>
-        <button class="pa-btn later ${r === 'later' ? 'active' : ''}" data-action="later" data-id="${esc(p.id)}">Xem lại</button>
+        ${S.clientLocked
+          ? (r === 'selected' ? '<span class="pa-btn active" style="cursor:default">✓ Đã chọn</span>' : '')
+          : `<button class="pa-btn ${r === 'selected' ? 'active' : ''}" data-action="select" data-id="${esc(p.id)}">${r === 'selected' ? '✓ Đã chọn' : 'Chọn ảnh'}</button>
+        <button class="pa-btn later ${r === 'later' ? 'active' : ''}" data-action="later" data-id="${esc(p.id)}">Xem lại</button>`}
       </div>
     </div>`;
   }).join('');
@@ -3520,6 +3529,7 @@ function renderClientGrid() {
 }
 
 function clientSetReview(photoId, r) {
+  if (S.clientLocked) { toast('🔒 Album đã chốt — không thể thay đổi lựa chọn'); return; }
   const prev = S.clientReview[photoId] || {};
   S.clientReview[photoId] = { ...prev, r };
   const album = S.clientAlbum;
@@ -3562,9 +3572,23 @@ function updateClientBar() {
   if (album) renderClientFolders(album);
 }
 
+/** Cập nhật nút "Gửi hậu kỳ" theo trạng thái chốt. */
+function updateFinishBtnState() {
+  const btn = document.getElementById('finish-btn');
+  if (!btn) return;
+  if (S.clientLocked) {
+    btn.disabled = true;
+    btn.textContent = '✓ Đã gửi hậu kỳ';
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Gửi hậu kỳ';
+  }
+}
+
 async function handleFinishBtn() {
   const album = S.clientAlbum;
   if (!album?.id) return;
+  if (S.clientLocked) { toast('🔒 Album đã chốt trước đó'); return; }
   const selCount = Object.values(S.clientReview).filter(v => v.r === 'selected').length;
   if (!selCount) { toast('⚠ Bạn chưa chọn ảnh nào'); return; }
   if (!confirm(`Gửi ${selCount} ảnh đã chọn về studio?`)) return;
@@ -3580,6 +3604,11 @@ async function handleFinishBtn() {
           body: JSON.stringify({ review: S.clientReview, status: 'done', gate: S.clientGate || undefined }),
         });
         if (res.ok) {
+          // Chốt: khoá lựa chọn ngay, cập nhật giao diện.
+          S.clientLocked = true;
+          renderClientGrid();
+          updateClientBar();
+          updateFinishBtnState();
           document.getElementById('sum-count').textContent = selCount;
           openModal('summary-modal');
           // Tự tạo folder "Ảnh đã chọn" trên Drive (chạy nền, không chặn UI/không phá bước chốt)
