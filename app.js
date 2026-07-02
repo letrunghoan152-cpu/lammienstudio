@@ -715,11 +715,12 @@ async function driveCreateAlbumFolder(albumName, token) {
     rootId = d.id;
   }
 
-  const now = new Date();
-  const yyyy = String(now.getFullYear());
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const month = now.toLocaleString('vi-VN', { month: 'long' });
-  const monthName = `${mm} - Tháng ${now.getMonth() + 1}`;
+  // Xếp folder theo NGÀY CHỤP ghi trong tên album (vd "30.6 …" → Tháng 6), không
+  // theo ngày tạo — tránh album tháng 6 tạo trong tháng 7 bị nhét nhầm sang T7.
+  const when = parseShootDate(albumName) || new Date();
+  const yyyy = String(when.getFullYear());
+  const mm = String(when.getMonth() + 1).padStart(2, '0');
+  const monthName = `${mm} - Tháng ${when.getMonth() + 1}`;
 
   const yearId  = await driveFindOrCreateFolder(yyyy, rootId, token);
   const monthId = await driveFindOrCreateFolder(monthName, yearId, token);
