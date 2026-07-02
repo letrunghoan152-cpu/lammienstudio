@@ -3252,6 +3252,9 @@ async function runClientDownload(album, photos, useSubset) {
   // Mode 1: Album có folder Drive → copy ảnh vào folder tạm, mở Drive
   // cho khách bấm "Tải xuống tất cả" (không giới hạn dung lượng, ảnh gốc).
   if (album.folderId) {
+    // Mở sẵn tab NGAY trong cú bấm để trình duyệt không chặn popup. window.open sau
+    // await hay bị chặn → khách chỉ thấy dòng nhắc mà folder không tự mở.
+    const win = window.open('about:blank', '_blank');
     showDownloadModal(0, total, 'Đang tập hợp ảnh vào folder Drive…');
     try {
       const res = await fetch('/api/prepare-album-download', {
@@ -3271,10 +3274,12 @@ async function runClientDownload(album, photos, useSubset) {
         throw new Error(msgs[data.error] || data.message || `HTTP ${res.status}`);
       }
       hideDownloadModal();
-      toast(`✅ Đã tập hợp ${data.totalFiles || total} ảnh — mở folder Drive để tải`);
-      // Mở folder Drive cho khách bấm "Tải xuống tất cả"
-      window.open(data.downloadUrl, '_blank', 'noopener');
+      toast(`✅ Đã chuẩn bị ${data.totalFiles || total} ảnh — bấm "Tải xuống tất cả" trong thư mục Drive vừa mở`);
+      // Điều hướng tab đã mở sẵn tới folder Drive (fallback nếu popup vẫn bị chặn).
+      if (win) win.location.href = data.downloadUrl;
+      else window.open(data.downloadUrl, '_blank', 'noopener');
     } catch (e) {
+      if (win) win.close();
       hideDownloadModal();
       console.error('[DL]', e.message || e);
       toast('⚠ ' + (e.message || e));
