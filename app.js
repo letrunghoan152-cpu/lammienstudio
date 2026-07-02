@@ -1666,6 +1666,48 @@ function renderAlbumMasonry(list) {
   return `<div class="albums-masonry-view">${cards}</div>`;
 }
 
+const ALBUMS_PER_PAGE = 20;
+
+/** Dãy số trang có rút gọn "…": vd 1 … 4 5 6 … 20 */
+function albumPageNumbers(cur, total) {
+  const want = new Set([1, total, cur, cur - 1, cur + 1]);
+  const arr = [...want].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out = [];
+  let prev = 0;
+  for (const n of arr) { if (n - prev > 1) out.push('…'); out.push(n); prev = n; }
+  return out;
+}
+
+/** Thanh phân trang danh sách album. Ẩn khi chỉ có 1 trang. */
+function renderAlbumsPager(totalItems, totalPages) {
+  const pager = document.getElementById('albums-pager');
+  if (!pager) return;
+  if (totalPages <= 1) { pager.hidden = true; pager.innerHTML = ''; return; }
+  pager.hidden = false;
+  const cur = S.albumPage;
+  const from = (cur - 1) * ALBUMS_PER_PAGE + 1;
+  const to = Math.min(cur * ALBUMS_PER_PAGE, totalItems);
+  const nums = albumPageNumbers(cur, totalPages).map(n => n === '…'
+    ? '<span class="pg-ellipsis">…</span>'
+    : `<button class="pg-num${n === cur ? ' active' : ''}" data-pg="${n}">${n}</button>`).join('');
+  pager.innerHTML =
+    `<span class="pg-info">${from}–${to} / ${totalItems} album</span>
+     <div class="pg-btns">
+       <button class="pg-nav" data-pg="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>
+       ${nums}
+       <button class="pg-nav" data-pg="${cur + 1}" ${cur === totalPages ? 'disabled' : ''} aria-label="Trang sau">›</button>
+     </div>`;
+  pager.onclick = e => {
+    const b = e.target.closest('[data-pg]');
+    if (!b || b.disabled) return;
+    const n = parseInt(b.dataset.pg, 10);
+    if (!n || n === S.albumPage) return;
+    S.albumPage = n;
+    renderAlbumsList();
+    document.getElementById('albums-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}
+
 function renderAlbumsList() {
   populateMonthSelect();
   renderAlbumStatusBar();
@@ -1676,31 +1718,49 @@ function renderAlbumsList() {
   if (!grid) return;
   if (countLabel) countLabel.textContent = `${list.length} album`;
 
+  // Đổi bộ lọc/tìm kiếm/sắp xếp → về trang 1 (tránh kẹt ở trang trống).
+  const filtSig = [
+    document.getElementById('alb-q')?.value || '',
+    document.getElementById('alb-month')?.value || '',
+    S.filterStatus || '', S.albumSort || '', S.filterDateFrom || '', S.filterDateTo || '',
+  ].join('|');
+  if (filtSig !== S._albumFiltSig) { S._albumFiltSig = filtSig; S.albumPage = 1; }
+
   // Empty state only when there are genuinely no albums (not just a filter miss).
   const noAlbumsAtAll = S.albums.filter(a => !a.trashed).length === 0;
   if (!list.length) {
     grid.innerHTML = noAlbumsAtAll ? '' : '<div class="empty"><div class="ico">🔍</div><strong>Không tìm thấy album nào</strong><span>Thử đổi bộ lọc hoặc từ khoá tìm kiếm.</span></div>';
     empty && (empty.hidden = !noAlbumsAtAll);
     grid.style.display = noAlbumsAtAll ? 'none' : '';
+    const pgr = document.getElementById('albums-pager');
+    if (pgr) { pgr.hidden = true; pgr.innerHTML = ''; }
     return;
   }
   empty && (empty.hidden = true);
   grid.style.display = '';
 
+  // Phân trang 20 album/trang.
+  const totalPages = Math.max(1, Math.ceil(list.length / ALBUMS_PER_PAGE));
+  if (!S.albumPage || S.albumPage < 1) S.albumPage = 1;
+  if (S.albumPage > totalPages) S.albumPage = totalPages;
+  const pageList = list.slice((S.albumPage - 1) * ALBUMS_PER_PAGE, S.albumPage * ALBUMS_PER_PAGE);
+
   const mode = S.albumsView || 'grid';
   if (mode === 'grid') {
     grid.className = 'albums-grid';
-    grid.innerHTML = list.map(renderAlbumCard).join('');
+    grid.innerHTML = pageList.map(renderAlbumCard).join('');
   } else if (mode === 'list') {
     grid.className = '';
-    grid.innerHTML = renderAlbumListView(list);
+    grid.innerHTML = renderAlbumListView(pageList);
   } else if (mode === 'kanban') {
     grid.className = '';
-    grid.innerHTML = renderAlbumKanban(list);
+    grid.innerHTML = renderAlbumKanban(pageList);
   } else {
     grid.className = '';
-    grid.innerHTML = renderAlbumMasonry(list);
+    grid.innerHTML = renderAlbumMasonry(pageList);
   }
+
+  renderAlbumsPager(list.length, totalPages);
 
   // Wire grid cards via event delegation on the persistent container.
   // Property assignment (.onclick) overrides any previous handler, so listeners
