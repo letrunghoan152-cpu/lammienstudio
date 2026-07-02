@@ -155,7 +155,7 @@ function imgProxy(id, size = 's1600') {
 /* CDN TẢI ẢNH GỐC (Cloudflare Worker) — né giới hạn 4.5MB của Vercel.
    ĐỂ TRỐNG '' → giữ nguyên đường tải cũ qua Vercel (an toàn khi CDN chưa live).
    Điền domain (vd 'https://cdn.lammienstudio.com') → tải đơn/album/tất cả đều qua CDN. */
-const CDN_BASE = '';
+const CDN_BASE = 'https://lammien-cdn.lammien.workers.dev';
 
 /** URL tải 1 ảnh gốc qua CDN, kèm ép tên file khi lưu. */
 function cdnFileUrl(driveId, name) {
