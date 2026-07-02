@@ -147,36 +147,18 @@ module.exports = async (req, res) => {
       }
     }
 
-    const sourceFolderId = albumData.folderId;
-    if (!sourceFolderId) {
-      return res.status(400).json({ error: 'no_drive_folder', message: 'Album chưa có Drive folder' });
-    }
-
     const albumName = albumData.name || 'Album';
 
-    // === List files trong source folder ===
-    const allFiles = [];
-    let pageToken = null;
-    do {
-      const params = {
-        q: `'${sourceFolderId}' in parents and trashed = false`,
-        fields: 'nextPageToken,files(id,name,mimeType)',
-        pageSize: '1000',
-      };
-      if (pageToken) params.pageToken = pageToken;
-
-      const page = await driveGet('/files', accessToken, params);
-      if (page.files) allFiles.push(...page.files);
-      pageToken = page.nextPageToken || null;
-    } while (pageToken);
-
-    // Nếu client chỉ muốn tải ảnh đã chọn → lọc theo driveId.
-    const filesToCopy = wantDriveIds
-      ? allFiles.filter(f => wantDriveIds.has(f.id))
-      : allFiles;
+    // === Danh sách file cần copy = lấy thẳng driveId từ ảnh của album ===
+    // KHÔNG liệt kê folder Drive nữa: sau khi ảnh gốc được dời vào subfolder
+    // "Ảnh gốc", liệt kê folder gốc sẽ không còn thấy ảnh. driveId cố định dù ảnh
+    // nằm ở đâu nên copy theo driveId luôn chính xác.
+    const filesToCopy = (albumData.photos || [])
+      .filter(p => (p.driveId || p.id) && (!wantDriveIds || wantDriveIds.has(p.driveId || p.id)))
+      .map(p => ({ id: p.driveId || p.id, name: p.name || (p.driveId || p.id) }));
 
     if (filesToCopy.length === 0) {
-      return res.status(400).json({ error: 'no_files_in_folder', message: 'Không tìm thấy ảnh trong folder' });
+      return res.status(400).json({ error: 'no_files_in_folder', message: 'Không tìm thấy ảnh để tải' });
     }
 
     // === Tạo folder tạm ===
