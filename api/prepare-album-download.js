@@ -8,7 +8,9 @@ const { supa, configured, gateValid } = require('./_supa');
 const { getValidDriveToken } = require('./_driveToken');
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
-const SUPABASE_URL = process.env.SUPABASE_URL;
+// SUPABASE_URL có thể kèm sẵn đuôi /rest/v1 → chuẩn hoá GIỐNG _supa.js, nếu không
+// sb() sẽ dựng URL /rest/v1/rest/v1/... → Supabase trả 404 (album_not_found).
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
 module.exports.config = { maxDuration: 60 };
