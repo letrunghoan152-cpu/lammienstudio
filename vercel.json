@@ -1,15 +1,15 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "lammienstudio.com" }],
-      "destination": "https://album.lammienstudio.com/:path*",
+      "destination": "https://album.lammienstudio.com/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.lammienstudio.com" }],
-      "destination": "https://album.lammienstudio.com/:path*",
+      "destination": "https://album.lammienstudio.com/$1",
       "permanent": true
     }
   ],
