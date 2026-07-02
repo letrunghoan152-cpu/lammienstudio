@@ -3445,8 +3445,20 @@ async function runCdnStreamDownload(album, photos) {
   showDownloadModal(0, total, 'Đang chuẩn bị tải...');
 
   // Nguồn cấp cho client-zip: kéo LẦN LƯỢT từng ảnh từ CDN (backpressure → RAM thấp).
+  // Đếm bytes qua TransformStream để modal cập nhật liên tục trong lúc 1 ảnh đang chảy
+  // (mỗi ảnh ~15MB, 4G có thể mất 10-15s — không có byte-progress khách tưởng bị treo).
+  let lastPaint = 0;
+  const paintProgress = (idx, bytes, sizeHint) => {
+    const now = performance.now();
+    if (now - lastPaint < 120) return;  // tối đa ~8 lần/s để đỡ reflow
+    lastPaint = now;
+    const mb = (bytes / 1048576).toFixed(1);
+    const suffix = sizeHint ? ` / ${(sizeHint / 1048576).toFixed(1)}MB` : 'MB';
+    showDownloadModal(idx, total, `Đang tải ${idx + 1}/${total} — ${mb}${suffix}`);
+  };
   async function* source() {
-    for (const p of photos) {
+    for (let idx = 0; idx < photos.length; idx++) {
+      const p = photos[idx];
       const did = photoDriveId(p);
       let name = p.name || `${did}.jpg`;
       const seen = usedNames.get(name) || 0;
@@ -3455,14 +3467,24 @@ async function runCdnStreamDownload(album, photos) {
         name = dot > 0 ? `${name.slice(0, dot)}_${seen}${name.slice(dot)}` : `${name}_${seen}`;
       }
       usedNames.set(p.name || name, seen + 1);
-      showDownloadModal(done, total, `Đang tải ${done + 1}/${total}...`);
+      showDownloadModal(idx, total, `Đang mở ảnh ${idx + 1}/${total}...`);
       try {
         const res = await fetchWithRetryClient(cdnFileUrl(did, p.name), 3);
-        done++;
-        yield { name, input: res }; // client-zip đọc res.body theo luồng
+        const sizeHint = +res.headers.get('content-length') || 0;
+        let bytes = 0;
+        const counter = new TransformStream({
+          transform(chunk, ctrl) {
+            bytes += chunk.byteLength || chunk.length || 0;
+            paintProgress(idx, bytes, sizeHint);
+            ctrl.enqueue(chunk);
+          },
+        });
+        // client-zip nhận ReadableStream trực tiếp — pipeThrough KHÔNG buffer thêm.
+        yield { name, input: res.body.pipeThrough(counter), lastModified: new Date() };
+        done = idx + 1;
       } catch (e) {
         console.warn('[CDN-STREAM] lỗi ảnh:', name, e.message || e);
-        failed.push(p.name || did); done++;
+        failed.push(p.name || did); done = idx + 1;
       }
     }
     if (failed.length) {
