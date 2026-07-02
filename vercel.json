@@ -11,6 +11,12 @@
       "has": [{ "type": "host", "value": "www.lammienstudio.com" }],
       "destination": "https://album.lammienstudio.com/$1",
       "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "lammienstudio.vercel.app" }],
+      "destination": "https://album.lammienstudio.com/$1",
+      "permanent": true
     }
   ],
   "headers": [
