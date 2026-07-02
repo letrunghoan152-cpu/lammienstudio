@@ -1,4 +1,5 @@
 .claude
+worker
 server.py
 server_preview.py
 TASK-BRIEF.md

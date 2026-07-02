@@ -1,0 +1,16 @@
+name = "lammien-cdn"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# Custom domain — yêu cầu DNS của lammienstudio.com do Cloudflare quản lý.
+# Nếu chưa chuyển nameserver, tạm comment block này lại và dùng URL *.workers.dev.
+[[routes]]
+pattern = "cdn.lammienstudio.com/*"
+custom_domain = true
+
+# Biến công khai (không bí mật). Origin được phép fetch; đổi thành "*" nếu cần mở rộng.
+[vars]
+ALLOW_ORIGIN = "https://album.lammienstudio.com"
+
+# Bí mật nạp bằng `wrangler secret put` (KHÔNG ghi vào file này):
+#   SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
