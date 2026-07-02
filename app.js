@@ -3913,6 +3913,12 @@ async function init() {
     const album = getDetailAlbum();
     if (album) window.open(`?al=${album.id}`, '_blank');
   });
+  document.getElementById('ad-drive-folder')?.addEventListener('click', () => {
+    const album = getDetailAlbum();
+    if (!album) return;
+    if (!album.folderId) { toast('⚠ Album này chưa có folder Drive'); return; }
+    window.open(`https://drive.google.com/drive/folders/${album.folderId}`, '_blank', 'noopener');
+  });
   document.getElementById('ad-share')?.addEventListener('click', () => {
     const album = getDetailAlbum();
     if (album) openShareModal(album);
