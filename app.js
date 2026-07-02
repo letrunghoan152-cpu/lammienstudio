@@ -157,8 +157,9 @@ function imgProxy(id, size = 's1600') {
     while newer uploads put the real id directly in `id`. So prefer driveId. */
 function photoDriveId(p) { return (p && (p.driveId || p.id)) || ''; }
 
-/** Thumbnail URL cho 1 ảnh — qua image proxy (ảnh có thể riêng tư). */
-function photoUrl(p, size = 's1600') { return imgProxy(photoDriveId(p), size); }
+/** Thumbnail URL cho 1 ảnh — lh3 làm CHÍNH (nhanh, CDN Google, song song). Ảnh
+    riêng tư (lh3 fail) sẽ tự rơi xuống image proxy qua listener 'error' ở init(). */
+function photoUrl(p, size = 's1600') { return lh3(photoDriveId(p), size); }
 
 /** Toast notification */
 let _toastTimer = null;
@@ -3922,19 +3923,19 @@ async function init() {
     const img = e.target;
     if (!img || img.tagName !== 'IMG') return;
     const step = img.dataset.fb || '';
-    // B1: proxy /api/photo-proxy lỗi → thử lh3 public (nếu ảnh còn public).
-    let m = img.src.match(/\/api\/photo-proxy\?id=([^&]+)&s=([sw]\d+)/);
+    // B1: lh3 (đường CHÍNH) lỗi — thường là ảnh RIÊNG TƯ → rơi xuống image proxy.
+    let m = img.src.match(/lh3\.googleusercontent\.com\/d\/([^=]+)=([sw]\d+)/);
     if (m && step === '') {
-      img.dataset.fb = 'lh3';
-      img.src = `https://lh3.googleusercontent.com/d/${decodeURIComponent(m[1])}=${m[2]}`;
+      img.dataset.fb = 'proxy';
+      img.src = `/api/photo-proxy?id=${m[1]}&s=${m[2]}`;
       return;
     }
-    // B2: lh3 lỗi → thử Drive thumbnail endpoint (public).
-    m = img.src.match(/\/d\/([^=]+)=?([sw]\d+)?/);
+    // B2: proxy lỗi → thử Drive thumbnail endpoint (public).
+    m = img.src.match(/\/api\/photo-proxy\?id=([^&]+)&s=([sw]\d+)/);
     if (m && step !== 'drive') {
       img.dataset.fb = 'drive';
-      const sz = m[2] && m[2][0] === 'w' ? m[2] : 'w' + (m[2] ? m[2].slice(1) : '1600');
-      img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=${sz}`;
+      const sz = m[2][0] === 'w' ? m[2] : 'w' + m[2].slice(1);
+      img.src = `https://drive.google.com/thumbnail?id=${decodeURIComponent(m[1])}&sz=${sz}`;
     }
   }, true); // capture — img error events don't bubble
 
