@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bộ thành phần — Lam Miên Studio</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/components.css">
+<style>
+  body{ padding:24px; max-width:960px; margin:0 auto }
+  h1{ font-size:var(--lm-fs-page); margin:0 0 4px }
+  .lead{ color:var(--lm-ink-soft); font-size:var(--lm-fs-label); margin:0 0 20px }
+  .card{ background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:var(--lm-r-lg); padding:18px; margin-bottom:16px }
+  .grp{ font-size:var(--lm-fs-tag); letter-spacing:.09em; text-transform:uppercase; color:var(--lm-ink-soft); font-weight:600; margin:0 0 8px }
+  .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px }
+  .f label{ display:block }
+  .f input, .f select{ width:100% }
+  .tblcard{ border:1px solid var(--lm-border); border-radius:var(--lm-r-lg); overflow:hidden }
+  .tblcard table{ min-width:560px }
+</style>
+</head>
+<body>
+<div id="sprite"></div>
+<h1>Bộ thành phần</h1>
+<p class="lead">Bước 2: các mảnh dùng lại, chạy bằng chính <code>tokens.css</code> + <code>components.css</code> của app. Bấm Tab để xem trạng thái focus.</p>
+
+<div class="card">
+  <p class="grp">Nút</p>
+  <div class="row">
+    <button class="btn"><svg class="ic"><use href="#ic-them"></use></svg>Thêm buổi chụp</button>
+    <button class="btn ghost"><svg class="ic"><use href="#ic-luu"></use></svg>Lưu</button>
+    <button class="btn neutral"><svg class="ic"><use href="#ic-in"></use></svg>In phiếu</button>
+    <button class="btn danger"><svg class="ic"><use href="#ic-xoa"></use></svg>Xoá</button>
+    <div><button class="btn" disabled>Đã khoá</button><div class="lock-why">Tháng 11 đã chốt lương.</div></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn mini ghost"><svg class="ic"><use href="#ic-sua"></use></svg>Sửa</button>
+    <button class="btn risk">Xoá hẳn</button>
+    <button class="addbtn"><svg class="ic"><use href="#ic-them"></use></svg>Thêm người</button>
+    <button class="addbtn ng"><svg class="ic"><use href="#ic-them"></use></svg>Thuê ngoài</button>
+  </div>
+</div>
+
+<div class="card">
+  <p class="grp">Ô nhập</p>
+  <div class="grid">
+    <div class="f"><label>Tên khách</label><input value="Thuy Nguyen"></div>
+    <div class="f"><label>Số tiền</label><input inputmode="numeric" value="2.950.000"></div>
+    <div class="f"><label>Gói chụp</label><select><option>Cá nhân</option><option>Couple</option></select></div>
+    <div class="f"><label>Ngày chụp</label><input class="bad" value="31/11/2026"><span class="errmsg">Ngày này không tồn tại.</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="grp">Nhãn trạng thái</p>
+  <div class="row">
+    <span class="tt datcoc">Đã đặt cọc</span>
+    <span class="tt chupxong">Đã chụp xong</span>
+    <span class="tt giaoanh">Đã giao ảnh</span>
+    <span class="tt huy">Đã huỷ</span>
+    <span class="tt hoantien">Hoàn tiền</span>
+  </div>
+</div>
+
+<div class="card">
+  <p class="grp">Chip lọc, thanh chọn, công tắc</p>
+  <div class="row">
+    <div class="chips">
+      <button class="chip on">Cả tháng</button><button class="chip">Hôm nay</button><button class="chip">Khách còn nợ</button>
+    </div>
+    <div class="seg"><button class="on">Gói</button><button>Nhân sự</button><button>Trạng thái</button></div>
+    <label class="swt"><input type="checkbox" checked aria-label="Công tắc đang bật"><span></span></label>
+    <label class="swt"><input type="checkbox" aria-label="Công tắc đang tắt"><span></span></label>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label class="ck"><input type="checkbox" checked>Cho phép đăng nhập</label>
+    <label class="ck"><input type="checkbox">Đã thanh lý / không còn dùng</label>
+  </div>
+</div>
+
+<div class="card">
+  <p class="grp">Bảng</p>
+  <div class="tblcard lm-tablewrap">
+    <table>
+      <thead><tr><th>Khoản</th><th>Trạng thái</th><th class="n">Số tiền</th></tr></thead>
+      <tbody>
+        <tr class="nhan"><td colspan="3">Photo · 2 người</td></tr>
+        <tr tabindex="0" class="click"><td>Hàng thường, bấm được</td><td><span class="tt giaoanh">Đã giao ảnh</span></td><td class="n">2.950.000đ</td></tr>
+        <tr class="hi"><td>Hàng nhấn</td><td><span class="tt chupxong">Đã chụp xong</span></td><td class="n">14.725.000đ</td></tr>
+        <tr class="cancel"><td>Hàng mờ, đã huỷ</td><td><span class="tt huy">Đã huỷ</span></td><td class="n">1.200.000đ</td></tr>
+        <tr><td>Số âm</td><td>—</td><td class="n neg">−1.200.000đ</td></tr>
+        <tr class="tong"><td colspan="2">Hàng tổng</td><td class="n">34.451.000đ</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <p class="grp">Thẻ số liệu</p>
+  <div class="kpis">
+    <div class="kpi"><small>Doanh thu</small><b>139.565.000đ</b><span>38 buổi · TB 3.672.763đ/buổi</span></div>
+    <div class="kpi"><small>Lương phải trả</small><b>5.100.000đ</b><span>4% doanh thu</span></div>
+    <div class="kpi"><small>Chi vận hành</small><b>—</b><span>chưa ghi khoản chi</span></div>
+    <div class="kpi neg"><small>Lãi vận hành</small><b>−1.200.000đ</b><span>ví dụ số âm</span></div>
+  </div>
+</div>
+
+<script>
+fetch("assets/icons.svg").then(r=>r.text()).then(t=>{ document.getElementById("sprite").innerHTML=t; }).catch(()=>{});
+</script>
+</body>
+</html>

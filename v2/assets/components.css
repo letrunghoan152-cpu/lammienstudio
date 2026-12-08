@@ -1,0 +1,205 @@
+/* =====================================================================
+   Lam Miên Studio — BỘ THÀNH PHẦN (Bước 2 bản thiết kế 12/2026)
+   Nạp SAU stylesheet trong trang để thắng các luật cũ cùng tên class.
+   Mọi giá trị lấy từ tokens.css; số nào README/bản thiết kế ghi đích danh
+   mà tokens không có (12.5px, 13.5px…) thì ghi thẳng kèm chú thích.
+   ===================================================================== */
+
+/* ---------- Nút ----------
+   Cao ≥ 44px, bo 9px, chữ 600, icon 18px bên trái, gap 8px.
+   .btn = Chính · .btn.ghost = Phụ · .btn.neutral = Trung tính · .btn.danger = Nguy hiểm */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--lm-s2);
+  min-height:var(--lm-hit); padding:10px 16px; border-radius:var(--lm-r-md);
+  border:1px solid var(--lm-primary); background:var(--lm-primary); color:#fff;
+  font:inherit; font-size:var(--lm-fs-table); font-weight:600; line-height:1.2;
+  cursor:pointer; text-decoration:none; white-space:nowrap;
+}
+.btn:hover{ background:var(--lm-primary-hover); border-color:var(--lm-primary-hover); filter:none }
+.btn .ic, .btn svg{ width:18px; height:18px; flex:none }
+.btn.ghost{ background:var(--lm-surface); color:var(--lm-primary); border-color:var(--lm-primary) }
+.btn.ghost:hover{ background:var(--lm-primary-wash); border-color:var(--lm-primary) }
+.btn.neutral{ background:var(--lm-surface); color:var(--lm-ink); border-color:var(--lm-border) }
+.btn.neutral:hover{ background:var(--lm-surface-alt); border-color:var(--lm-border) }
+.btn.danger{ background:var(--lm-surface); color:var(--lm-bad); border-color:var(--lm-bad-line) }
+.btn.danger:hover{ background:var(--lm-bad-wash); border-color:var(--lm-bad-line) }
+/* nút nguy hiểm trong hộp xác nhận: nền đỏ */
+.btn.risk{ background:var(--lm-bad); border-color:var(--lm-bad); color:#fff }
+.btn.risk:hover{ background:var(--lm-bad); border-color:var(--lm-bad); filter:brightness(.94) }
+/* nút nhỏ trong hàng bảng: chữ nhỏ hơn nhưng vẫn đủ 44px để bấm */
+.btn.mini{ padding:6px 12px; font-size:var(--lm-fs-label); font-weight:600 }
+.btn.mini.risk{ background:var(--lm-surface); color:var(--lm-bad); border-color:var(--lm-bad-line) }
+.btn.mini.risk:hover{ background:var(--lm-bad-wash); filter:none }
+/* Đã khoá: VẪN HIỆN, chỉ mờ — kèm dòng .lock-why giải thích vì sao */
+.btn:disabled, .btn[aria-disabled="true"]{ opacity:.45; cursor:not-allowed; filter:none }
+.btn:disabled:not(.ghost):not(.neutral):not(.danger):hover{ background:var(--lm-primary); border-color:var(--lm-primary) }
+.btn.ghost:disabled:hover, .btn.neutral:disabled:hover, .btn.danger:disabled:hover{ background:var(--lm-surface) }
+.lock-why{ font-size:12.5px; color:var(--lm-ink-soft); margin-top:var(--lm-s1) }   /* 12.5px: bản thiết kế */
+
+/* Nút "Thêm …" trong khối (thêm người, thêm gói…) = nút Phụ, viền liền */
+.addbtn{
+  display:inline-flex; align-items:center; gap:var(--lm-s2);
+  min-height:var(--lm-hit); padding:9px 14px; border-radius:var(--lm-r-md);
+  border:1px solid var(--lm-primary); background:var(--lm-surface); color:var(--lm-primary);
+  font:inherit; font-size:var(--lm-fs-table); font-weight:600; cursor:pointer;
+}
+.addbtn:hover{ background:var(--lm-primary-wash) }
+.addbtn .ic{ width:18px; height:18px }
+.addbtn.ng{ border-color:var(--lm-warn-line); color:var(--lm-warn); background:var(--lm-warn-wash) }
+
+/* Nút tăng/giảm số lượng */
+.step button{ display:inline-flex; align-items:center; justify-content:center }
+.step button .ic{ width:18px; height:18px }
+
+/* ---------- Ô nhập ----------
+   ≥ 44px (điện thoại 48px), viền --lm-border, bo 9px, padding 9px 11px, nền trắng.
+   Focus nằm trong tokens.css (viền navy + quầng 3px) — không ghi đè. */
+/* :where() giữ độ ưu tiên = 0 để luật riêng từng màn (ô tìm có icon…) vẫn thắng */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea){
+  min-height:var(--lm-hit); padding:9px 11px; border:1px solid var(--lm-border);
+  border-radius:var(--lm-r-md); background:var(--lm-surface); color:var(--lm-ink);
+  font:inherit; font-size:var(--lm-fs-body);
+}
+@media (max-width:620px){
+  :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select){ min-height:48px }
+}
+input::placeholder, textarea::placeholder{ color:var(--lm-ink-muted) }
+/* ô tiền: căn phải, chữ số đều */
+input[inputmode="numeric"], input.lm-money{ text-align:right; font-variant-numeric:tabular-nums }
+/* nhãn ô: 12.5px theo bản thiết kế */
+.f label{ font-size:12.5px; color:var(--lm-ink-soft); margin-bottom:var(--lm-s1) }
+/* có lỗi */
+input.bad, select.bad, textarea.bad, [aria-invalid="true"]{
+  border-color:var(--lm-bad) !important; background:#FCF4F4 !important;   /* #FCF4F4: README */
+}
+input.bad:focus, select.bad:focus, textarea.bad:focus, [aria-invalid="true"]:focus{ box-shadow:0 0 0 3px var(--lm-bad-wash) }
+.errmsg{ display:block; color:var(--lm-bad); font-size:12.5px; margin-top:5px }
+
+/* ---------- Nhãn trạng thái ----------
+   Bo tròn, 12px/600, padding 4px 11px, VIỀN LIỀN. Trạng thái luôn là chữ. */
+.tt{
+  display:inline-flex; align-items:center; white-space:nowrap;
+  font-size:12px; font-weight:600; line-height:1.4;
+  border-radius:var(--lm-r-pill); padding:4px 11px; border:1px solid; border-style:solid;
+}
+.tt.datcoc  { background:var(--lm-neutral-wash); color:var(--lm-neutral); border-color:var(--lm-neutral-line) }
+.tt.chupxong{ background:var(--lm-warn-wash);    color:var(--lm-warn);    border-color:var(--lm-warn-line) }
+.tt.giaoanh { background:var(--lm-primary-wash); color:var(--lm-primary); border-color:var(--lm-primary-line) }
+.tt.huy     { background:#F1EEE7; color:#86837C; border-color:#E2DDD3 }          /* README */
+.tt.hoantien{ background:var(--lm-bad-wash);     color:var(--lm-bad);     border-color:var(--lm-bad-line) }
+/* nhãn phụ trong bảng (đã thanh lý, chờ duyệt…) dùng cùng khuôn */
+.tag{
+  display:inline-flex; align-items:center; white-space:nowrap; font-size:12px; font-weight:600;
+  border-radius:var(--lm-r-pill); padding:2px 9px; border:1px solid var(--lm-neutral-line);
+  background:var(--lm-neutral-wash); color:var(--lm-neutral);
+}
+.tag.w, .tagowe{ background:var(--lm-warn-wash); color:var(--lm-warn); border:1px solid var(--lm-warn-line) }
+.tagowe{ font-size:12px; font-weight:600; padding:2px 9px; border-radius:var(--lm-r-pill) }
+
+/* ---------- Chip lọc ----------
+   Bo tròn, cao 40px, padding 9px 16px, chữ 13.5px. Chọn: nền navy chữ trắng 600. */
+.chips{ display:flex; flex-wrap:wrap; gap:var(--lm-s2) }
+.chip{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:40px; padding:9px 16px; border-radius:var(--lm-r-pill);
+  border:1px solid var(--lm-border); background:var(--lm-surface); color:var(--lm-ink);
+  font:inherit; font-size:13.5px; line-height:1.2; cursor:pointer; white-space:nowrap;
+}
+.chip:hover{ border-color:var(--lm-primary-line); background:var(--lm-surface-alt) }
+.chip.on, .chip[aria-pressed="true"]{ background:var(--lm-primary); border-color:var(--lm-primary); color:#fff; font-weight:600 }
+
+/* ---------- Thanh chọn nhiều chế độ ----------
+   Nền #ECE8DF, padding 3px, bo 10px. Mục chọn: nền trắng, bo 8px, chữ 600, bóng nhẹ. */
+.seg, .chips.seg{
+  display:inline-flex; flex-wrap:nowrap; gap:0; background:#ECE8DF; border-radius:10px; padding:3px; /* README */
+}
+.seg button, .chips.seg .chip{
+  min-height:38px; padding:8px 16px; border:0; border-radius:var(--lm-r-sm); margin:0;
+  background:transparent; color:var(--lm-ink-soft); font:inherit; font-size:13.5px; font-weight:400;
+  cursor:pointer; white-space:nowrap;
+}
+.seg button:hover, .chips.seg .chip:hover{ color:var(--lm-ink); background:transparent }
+.seg button.on, .chips.seg .chip.on{
+  background:var(--lm-surface); color:var(--lm-ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06);
+}
+.chips.seg .chip:first-child, .chips.seg .chip:last-child{ border-radius:var(--lm-r-sm); border-right-width:0 }
+
+/* ---------- Công tắc ----------
+   46×26. Bật: nền navy, núm trắng 20px bên phải. Tắt: nền #D8D3C8, núm bên trái.
+   Hai cách dùng: <label class="swt"><input type=checkbox><span></span></label>
+   hoặc checkbox nằm trong <label class="ck"> (tự vẽ thành công tắc). */
+.swt{ position:relative; display:inline-block; width:46px; height:26px; flex:none }
+.swt input{ opacity:0; width:0; height:0; position:absolute }
+.swt span{ position:absolute; inset:0; background:#D8D3C8; border-radius:var(--lm-r-pill); cursor:pointer; transition:background .15s }   /* #D8D3C8: README */
+.swt span::before{ content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; box-shadow:0 1px 2px rgba(0,0,0,.12); transition:transform .15s }
+.swt input:checked + span{ background:var(--lm-primary) }
+.swt input:checked + span::before{ transform:translateX(20px) }
+.swt input:disabled + span{ opacity:.45; cursor:not-allowed }
+.swt input:focus-visible + span{ box-shadow:0 0 0 3px var(--lm-primary-wash) }
+.ck{ display:flex; align-items:center; gap:var(--lm-s3); min-height:var(--lm-hit); cursor:pointer; font-size:var(--lm-fs-table) }
+.ck input[type=checkbox]{
+  appearance:none; -webkit-appearance:none; position:relative; flex:none;
+  width:46px; height:26px; min-height:0; margin:0; padding:0; border:0;
+  border-radius:var(--lm-r-pill); background:#D8D3C8; cursor:pointer; transition:background .15s;
+}
+.ck input[type=checkbox]::after{
+  content:""; position:absolute; top:3px; left:3px; width:20px; height:20px;
+  border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.12); transition:transform .15s;
+}
+.ck input[type=checkbox]:checked{ background:var(--lm-primary) }
+.ck input[type=checkbox]:checked::after{ transform:translateX(20px) }
+.ck input[type=checkbox]:disabled{ opacity:.45; cursor:not-allowed }
+.ck input[type=checkbox]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--lm-primary-wash) }
+@media (prefers-reduced-motion:reduce){ .ck input[type=checkbox], .ck input[type=checkbox]::after{ transition:none } }
+
+/* Ô tích vuông (ma trận phân quyền): 20px bo 5px — đã có ở .qtbl, chỉ chỉnh bo góc + focus */
+.qtbl input[type=checkbox]{ border-radius:5px }
+.qtbl input[type=checkbox]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--lm-primary-wash) }
+
+/* ---------- Bảng ---------- */
+table{ width:100%; border-collapse:collapse; font-size:var(--lm-fs-table) }
+th{
+  background:var(--lm-surface-alt); color:var(--lm-ink-soft);
+  font-size:var(--lm-fs-tag); font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+  text-align:left; padding:11px 12px; border-bottom:1px solid var(--lm-border); white-space:nowrap;
+}
+td{ padding:12px; border-bottom:1px solid var(--lm-border-soft); vertical-align:middle; height:var(--lm-hit) }
+td.n, th.n{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+/* hàng nhóm */
+tr.nhan td, tr.grp td{
+  background:var(--lm-surface-sunk); color:var(--lm-ink-soft);
+  font-size:var(--lm-fs-tag); font-weight:600; letter-spacing:.09em; text-transform:uppercase; padding:9px 12px;
+}
+/* hàng tổng */
+tr.tong td, tr.gtot td{ background:var(--lm-primary-wash); color:var(--lm-primary); font-weight:700; border-bottom:0 }
+/* hàng nhấn */
+tr.nhan2 td, tr.hi td{ background:var(--lm-surface-sunk); font-weight:600 }
+/* hàng đã huỷ */
+tr.cancel td{ color:var(--lm-ink-muted); text-decoration:line-through }
+/* số âm */
+.neg, td.neg, .lm-neg{ color:var(--lm-bad) }
+/* hàng bấm được: đi được bằng bàn phím */
+tr.click{ cursor:pointer }
+tr.click:hover td{ background:var(--lm-surface-sunk) }
+tr.click:focus-visible{ outline:2px solid var(--lm-primary); outline-offset:-2px }
+tr.click:focus-visible td{ background:var(--lm-surface-sunk) }
+/* màn hẹp: bảng cuộn ngang, không cắt cột */
+.lm-tablewrap, .scroll, .scrollx{ overflow-x:auto; -webkit-overflow-scrolling:touch }
+
+/* ---------- Thẻ số liệu ----------
+   Nền trắng, viền, bo 12px, padding 15px.
+   nhãn 12.5px ink-soft → số 23px/700 tabular → chú thích 12.5px ink-soft */
+.kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--lm-s3) }
+.kpi, .stat{
+  background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:var(--lm-r-lg); padding:15px;
+}
+.kpi small, .stat small{ display:block; font-size:12.5px; color:var(--lm-ink-soft); line-height:1.4 }
+.kpi b, .stat b{
+  display:block; margin:4px 0 2px; font-size:var(--lm-fs-kpi); font-weight:700; letter-spacing:-.3px;
+  font-variant-numeric:tabular-nums; color:var(--lm-ink); line-height:1.25; white-space:nowrap;
+}
+.kpi span, .stat small + b + small{ font-size:12.5px; color:var(--lm-ink-soft) }
+.kpi.neg b, .stat.neg b{ color:var(--lm-bad) }
+.kpi.pos b{ color:var(--lm-good) }
+/* thẻ xem trước tiền công trong form: cùng khuôn, số nhỏ hơn vì nằm 3 cột hẹp */
+.preview .stat b{ font-size:var(--lm-fs-card); letter-spacing:0 }

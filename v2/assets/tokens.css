@@ -1,0 +1,97 @@
+/* Lam Miên Studio — design tokens
+   Nguồn duy nhất cho màu, chữ, khoảng cách. Không tự chế giá trị mới. */
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+:root{
+  /* Nền và mực */
+  --lm-bg:            #F6F4EF;  /* nền giấy toàn app */
+  --lm-surface:       #FFFFFF;  /* thẻ, bảng */
+  --lm-surface-alt:   #FBFAF7;  /* đầu bảng, hàng nhấn nhẹ */
+  --lm-surface-sunk:  #FAF8F3;  /* hàng nhóm trong bảng */
+  --lm-ink:           #1C2230;  /* chữ chính */
+  --lm-ink-soft:      #6B6F7A;  /* chữ phụ, nhãn */
+  --lm-ink-muted:     #A9A6A0;  /* chữ mờ, dòng đã huỷ */
+  --lm-border:        #E4DFD5;  /* viền thẻ, viền bảng */
+  --lm-border-soft:   #EFEBE3;  /* kẻ giữa các hàng */
+  --lm-border-dash:   #C9C2B4;  /* viền đứt vùng thả ảnh */
+
+  /* Navy chính */
+  --lm-primary:       #2E4A7D;
+  --lm-primary-hover: #233A63;
+  --lm-primary-wash:  #E8EDF6;  /* nền hàng tổng, quầng focus */
+  --lm-primary-line:  #D2DCEF;
+
+  /* Ý nghĩa */
+  --lm-good:          #2F6B4F;
+  --lm-good-wash:     #E5F1EA;
+  --lm-good-line:     #CBE0D4;
+  --lm-warn:          #A6570B;
+  --lm-warn-wash:     #FBF0E2;
+  --lm-warn-line:     #EBD9BF;
+  --lm-bad:           #A33A3A;
+  --lm-bad-wash:      #F7E8E8;
+  --lm-bad-line:      #EBD2D2;
+  --lm-neutral:       #5E6069;
+  --lm-neutral-wash:  #F2EFE8;
+  --lm-neutral-line:  #D8D2C6;
+
+  /* Sáu màu nhận dạng gói chụp, cấp theo thứ tự, gói thứ 7 quay vòng */
+  --lm-pkg-1: #2F6FD0;  --lm-pkg-1-wash: #EFF4FD;  --lm-pkg-1-line: #CBD9F2;
+  --lm-pkg-2: #0E8A6E;  --lm-pkg-2-wash: #EBF6F3;  --lm-pkg-2-line: #C5E3DB;
+  --lm-pkg-3: #C07A00;  --lm-pkg-3-wash: #FAF3E6;  --lm-pkg-3-line: #EADCBE;
+  --lm-pkg-4: #9B4DCA;  --lm-pkg-4-wash: #F5EFFB;  --lm-pkg-4-line: #DCCDEE;
+  --lm-pkg-5: #C4405A;  --lm-pkg-5-wash: #FBEFF1;  --lm-pkg-5-line: #EDCDD4;
+  --lm-pkg-6: #0E7FA8;  --lm-pkg-6-wash: #EBF5F9;  --lm-pkg-6-line: #C6DFEA;
+
+  /* Chữ */
+  --lm-font: "Be Vietnam Pro", system-ui, sans-serif;
+  --lm-fs-page:  22px;   /* tiêu đề trang, 700 */
+  --lm-fs-card:  16px;   /* tiêu đề thẻ, 600 */
+  --lm-fs-body:  15px;   /* chữ nền, 400, line-height 1.55 */
+  --lm-fs-table: 14px;
+  --lm-fs-label: 13px;   /* nhãn phụ, màu ink-soft */
+  --lm-fs-tag:   11px;   /* nhãn nhóm hoa, letter-spacing .09em */
+  --lm-fs-kpi:   23px;   /* số tiền lớn trong thẻ, 700 */
+
+  /* Khoảng cách */
+  --lm-s1: 4px; --lm-s2: 8px; --lm-s3: 12px; --lm-s4: 16px; --lm-s5: 24px;
+
+  /* Bo góc */
+  --lm-r-sm: 8px; --lm-r-md: 9px; --lm-r-lg: 12px; --lm-r-xl: 18px; --lm-r-pill: 999px;
+
+  /* Đổ bóng */
+  --lm-shadow-row:   0 1px 3px rgba(28,34,48,.08);
+  --lm-shadow-modal: 0 26px 70px rgba(0,0,0,.30);
+
+  /* Chiều cao bấm tối thiểu */
+  --lm-hit: 44px;
+}
+
+/* Nền trang */
+html, body{
+  margin:0; background:var(--lm-bg); color:var(--lm-ink);
+  font-family:var(--lm-font); font-size:var(--lm-fs-body); line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+*{ box-sizing:border-box }
+
+/* Mọi con số tiền dùng class này: chữ số đều chiều ngang, căn phải */
+.lm-money{ font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap }
+
+/* Focus — BẮT BUỘC giữ, app hiện tại có, bản mới không được làm mất */
+input:focus, select:focus, textarea:focus{
+  outline:none; border-color:var(--lm-primary);
+  box-shadow:0 0 0 3px var(--lm-primary-wash);
+}
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible{
+  outline:none; border-color:var(--lm-primary);
+  box-shadow:0 0 0 3px var(--lm-primary-wash);
+}
+tr[tabindex]:focus-visible{
+  outline:2px solid var(--lm-primary); outline-offset:-2px;
+  background:var(--lm-surface-sunk);
+}
+
+a{ color:var(--lm-primary); text-decoration:none }
+a:hover{ color:var(--lm-primary-hover); text-decoration:underline }
