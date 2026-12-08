@@ -1228,9 +1228,8 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
           <div class="when">
             <div class="f"><label>Ngày chụp <span class="sao">*</span></label><div class="dt"><select id="bDay"></select><select id="bMon"></select><select id="bYear"></select></div></div>
             <div class="f full"><label>Giờ bắt đầu</label>
-              <div class="chips seg" id="bBuoi"></div>
-              <div class="chips tgio" id="bGio"></div>
-              <div id="bGioTay" class="hidden" style="margin-top:8px"><input id="bGioInput" inputmode="numeric" placeholder="VD 8:45" style="max-width:150px"></div>
+              <div class="gioWheel" id="bGio"></div>
+              <p class="note" style="margin:7px 0 0">Lướt lên xuống hoặc bấm vào số để chọn.</p>
             </div>
             <div class="f full"><label>Thời lượng</label><div class="chips" id="bLen"></div>
               <div id="bLenTay" class="hidden" style="margin-top:8px"><input id="bLenInput" inputmode="numeric" placeholder="số phút, VD 210" style="max-width:150px"></div>
@@ -2238,17 +2237,62 @@ const lenLabel = p => { const x=LEN.find(l=>l[0]===p); if(x) return x[1];
   const h=Math.floor(p/60), m=p%60; return (h?h+" giờ":"")+(m?(h?" ":"")+m+" phút":""); };
 
 function setFormTime(t){ S.form.time = t || "09:00"; }
+
+/* ----- Bánh xe chọn giờ, lướt lên xuống như đồng hồ báo thức ----- */
+const WH_GIO=Array.from({length:24},(_,i)=>i);
+const WH_PHUT=[0,5,10,15,20,25,30,35,40,45,50,55];
+let whDung=false, whKhoa=false, whMoKhoa=null, whCho=null;
+const whIh = () => { const n=$("bGio").querySelector(".wit"); return (n&&n.offsetHeight)||34; };
+function whCot(id,ds,nhan){
+  return `<div class="wcol" id="${id}" tabindex="0" role="listbox" aria-label="${nhan}">`
+    + ds.map(v=>`<div class="wit" role="option" data-v="${v}">${pad(v)}</div>`).join("") + `</div>`;
+}
+function whSang(el,i){ [...el.children].forEach((n,k)=>{ n.classList.toggle("on",k===i); n.setAttribute("aria-selected",k===i); }); }
+function whDsCua(el){ return [...el.children].map(n=>Number(n.dataset.v)); }
+/* Người dùng dừng lướt thì mới chốt giá trị, tránh đổi liên tục giữa chừng */
+function whChot(){
+  const ih=whIh(), oChon=el=>{ const ds=whDsCua(el);
+    return ds[Math.max(0,Math.min(ds.length-1,Math.round(el.scrollTop/ih)))]; };
+  S.form.time = `${pad(oChon($("bGioH")))}:${pad(oChon($("bGioM")))}`;
+  S.form.buoi = buoiCua(S.form.time);
+  renderTprev();
+}
+function whDungCot(){
+  if(whDung) return; whDung=true;
+  $("bGio").innerHTML = `<div class="wsel" aria-hidden="true"></div>`
+    + whCot("bGioH",WH_GIO,"Giờ") + `<div class="wsep" aria-hidden="true">:</div>`
+    + whCot("bGioM",WH_PHUT,"Phút");
+  ["bGioH","bGioM"].forEach(id=>{
+    const el=$(id);
+    el.addEventListener("scroll",()=>{
+      const ds=whDsCua(el), i=Math.max(0,Math.min(ds.length-1,Math.round(el.scrollTop/whIh())));
+      whSang(el,i);
+      clearTimeout(el._t); el._t=setTimeout(()=>{ if(!whKhoa) whChot(); },130);
+    });
+    el.addEventListener("click",e=>{ const it=e.target.closest(".wit"); if(!it) return;
+      el.scrollTo({top: whDsCua(el).indexOf(Number(it.dataset.v))*whIh(), behavior:"smooth"}); });
+  });
+  // bánh xe nằm trong bước đang ẩn thì chưa đặt được vị trí, đợi lúc nó hiện ra
+  new ResizeObserver(()=>{ if(whCho!==null && $("bGio").offsetParent){ const t=whCho; whCho=null; whDat(t); } }).observe($("bGio"));
+}
+/* Quay bánh xe về đúng giờ đang lưu, không tính là người dùng vừa chọn */
+function whDat(t){
+  whDungCot();
+  if(!$("bGio").offsetParent){ whCho=t||"09:00"; return; }
+  const p=hm2p(t||"09:00"), h=Math.floor(p/60), m=p%60, ih=whIh();
+  const elM=$("bGioM"), dsM=WH_PHUT.includes(m)?WH_PHUT:[...WH_PHUT,m].sort((a,b)=>a-b);
+  if(String(whDsCua(elM))!==String(dsM))
+    elM.innerHTML=dsM.map(v=>`<div class="wit" role="option" data-v="${v}">${pad(v)}</div>`).join("");
+  whKhoa=true;
+  [[$("bGioH"),WH_GIO,h],[elM,dsM,m]].forEach(([el,ds,v])=>{
+    const i=Math.max(0,ds.indexOf(v)); whSang(el,i);
+    if(Math.abs(el.scrollTop-i*ih)>1) el.scrollTop=i*ih;
+  });
+  clearTimeout(whMoKhoa); whMoKhoa=setTimeout(()=>{ whKhoa=false; },200);
+}
 function renderGio(){
-  const t=S.form.time||"09:00", bu=S.form.buoi||buoiCua(t), phut=S.form.phut||DEF_PHUT;
-  $("bBuoi").innerHTML = BUOI.map(([id,ten])=>`<button type="button" class="chip ${bu===id?"on":""}" data-b="${id}">${ten}</button>`).join("");
-  const r=BUOI.find(x=>x[0]===bu)||BUOI[0];
-  let o="";
-  for(let p=r[2]; p<=r[3]; p+=30){ const v=p2hm(p); o+=`<button type="button" class="chip ${v===t?"on":""}" data-g="${v}">${v}</button>`; }
-  const laLe = hm2p(t)%30!==0 || buoiCua(t)!==bu;
-  o+=`<button type="button" class="chip ${laLe?"on":""}" data-g="tay">${laLe?t:"Giờ khác"}</button>`;
-  $("bGio").innerHTML=o;
-  $("bGioTay").classList.toggle("hidden", !laLe);
-  if(laLe && $("bGioInput").value!==t) $("bGioInput").value=t;
+  const t=S.form.time||"09:00", phut=S.form.phut||DEF_PHUT;
+  whDat(t);
   const laLen = !LEN.some(l=>l[0]===phut);
   $("bLen").innerHTML = LEN.map(([p,ten])=>`<button type="button" class="chip ${phut===p?"on":""}" data-l="${p}">${ten}</button>`).join("")
     + `<button type="button" class="chip ${laLen?"on":""}" data-l="tay">${laLen?lenLabel(phut):"Khác"}</button>`;
@@ -2324,18 +2368,6 @@ $("bPrice").addEventListener("input",()=>{
   $("bGiam").textContent = (niem && gia && gia<niem)
     ? `Niêm yết ${fmt(niem)} · giảm ${fmt(niem-gia)} (${Math.round((niem-gia)/niem*100)}%)`
     : (niem?`Niêm yết ${fmt(niem)}`:""); });
-$("bBuoi").addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(!c) return;
-  S.form.buoi=c.dataset.b;
-  const r=BUOI.find(x=>x[0]===S.form.buoi);
-  if(r && (hm2p(S.form.time)<r[2]||hm2p(S.form.time)>r[3])) S.form.time=p2hm(r[2]+(r[0]==="sang"?3*60:60));
-  renderGio(); });
-$("bGio").addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(!c) return;
-  if(c.dataset.g==="tay"){ $("bGioTay").classList.remove("hidden"); $("bGioInput").focus(); return; }
-  S.form.time=c.dataset.g; S.form.buoi=buoiCua(S.form.time); renderGio(); });
-$("bGioInput").addEventListener("input",e=>{
-  const m=String(e.target.value).replace(/[.hH]/g,":").match(/^(\d{1,2}):?(\d{0,2})$/);
-  if(!m) return; const h=Math.min(23,Number(m[1])), mi=Math.min(59,Number(m[2]||0));
-  S.form.time=`${pad(h)}:${pad(mi)}`; renderTprev(); });
 $("bLen").addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(!c) return;
   if(c.dataset.l==="tay"){ $("bLenTay").classList.remove("hidden"); $("bLenInput").focus(); return; }
   S.form.phut=Number(c.dataset.l); renderGio(); });
@@ -2842,6 +2874,7 @@ function renderWizard(){
   $("bNext").classList.toggle("hidden", b===4);
   $("bSave").classList.toggle("hidden", b!==4);
   $("bMsg").textContent="";
+  if(b===2) requestAnimationFrame(()=>whDat(S.form.time||"09:00"));
   if(b===4) renderXemLai();
   apDungQuyenForm();
 }

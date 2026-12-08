@@ -661,3 +661,24 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
 .hoi .okTick svg{width:28px;height:28px}
 .hoi .hnoi .kv{padding:7px 0;border-bottom:1px solid var(--lm-border)}
 .hoi .hnoi .kv:last-child{border-bottom:0}
+
+/* ===== BÁNH XE CHỌN GIỜ — lướt lên xuống như đồng hồ báo thức ===== */
+.gioWheel{--ih:34px;position:relative;display:flex;align-items:stretch;
+  width:max-content;max-width:100%;height:calc(var(--ih)*5);
+  border:1px solid var(--lm-border);border-radius:13px;background:var(--lm-surface);
+  padding:0 8px;overflow:hidden;touch-action:pan-y}
+.gioWheel .wsel{position:absolute;left:5px;right:5px;top:calc(var(--ih)*2);height:var(--ih);
+  border-radius:9px;background:#F1EFE9;pointer-events:none;z-index:0}
+.gioWheel .wcol{position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;
+  scroll-snap-type:y mandatory;padding:calc(var(--ih)*2) 0;scrollbar-width:none;outline:none;
+  -webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 32%,#000 68%,transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 32%,#000 68%,transparent)}
+.gioWheel .wcol::-webkit-scrollbar{display:none}
+.gioWheel .wcol:focus-visible{box-shadow:inset 0 0 0 2px var(--lam);border-radius:9px}
+.gioWheel .wit{height:var(--ih);line-height:var(--ih);scroll-snap-align:center;
+  min-width:56px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums;
+  color:#AEA89B;cursor:pointer;user-select:none;transition:color .13s}
+.gioWheel .wit.on{color:var(--lm-ink);font-weight:650}
+.gioWheel .wsep{align-self:center;font-size:17px;font-weight:650;color:var(--lm-ink);
+  padding:0 2px;pointer-events:none;position:relative;z-index:1}
