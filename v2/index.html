@@ -2882,7 +2882,10 @@ function renderWizard(){
    soát lại toàn bộ, thiếu ô nào thì chỉ thẳng ô đó. */
 function diBuoc(b){
   S.buoc=Math.max(1,Math.min(4,b)); renderWizard();
-  $("bForm").scrollIntoView({block:"start", behavior:"smooth"});
+  /* Trong cửa sổ: nhảy thẳng về đầu bước. Cuộn mượt ở đây bị nội dung bước mới
+     cắt ngang, người dùng thấy bước mới bắt đầu ở lưng chừng. */
+  if(formInSheet()) $("bkSheet").scrollTop=0;
+  else $("bForm").scrollIntoView({block:"start", behavior:"smooth"});
 }
 /* Số điện thoại Việt Nam: 10 số bắt đầu bằng 0, hoặc +84 rồi 9 số */
 function soGon(s){ return String(s||"").replace(/[^\d+]/g,""); }
@@ -2923,8 +2926,17 @@ $("bThieu").addEventListener("click",e=>{
     const f = o.matches("input,select,textarea") ? o : o.querySelector("input,select,button");
     if(f) f.focus(); },240);
 });
-/* Sửa tới đâu bỏ đánh dấu đỏ tới đó */
-$("bForm").addEventListener("input",e=>{ if(e.target.classList) e.target.classList.remove("xau"); });
+/* Sửa tới đâu bỏ đánh dấu đỏ tới đó, và soát lại để khung "còn thiếu" không đứng yên với lỗi cũ */
+let tSoatLai=null;
+function soatLaiThieu(){
+  if($("bThieu").classList.contains("hidden")) return;   // chưa bấm tạo đơn thì chưa soát
+  clearTimeout(tSoatLai);
+  tSoatLai=setTimeout(()=>hienThieu(soatDon()),200);
+}
+$("bForm").addEventListener("input",e=>{ if(e.target.classList) e.target.classList.remove("xau"); soatLaiThieu(); });
+$("bForm").addEventListener("change",soatLaiThieu);
+/* Chọn gói, thời lượng… là nút bấm nên không có sự kiện input hay change */
+$("bForm").addEventListener("click",e=>{ if(!e.target.closest("#bThieu")) soatLaiThieu(); });
 /* Báo tạo đơn thành công */
 function baoTaoXong(doc){
   const p=pkgOf(S.cfg,doc.pkg)||{}, tong=bookingTotal(doc), thu=bookingPaid(doc);
