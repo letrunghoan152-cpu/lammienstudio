@@ -203,3 +203,21 @@ tr.click:focus-visible td{ background:var(--lm-surface-sunk) }
 .kpi.pos b{ color:var(--lm-good) }
 /* thẻ xem trước tiền công trong form: cùng khuôn, số nhỏ hơn vì nằm 3 cột hẹp */
 .preview .stat b{ font-size:var(--lm-fs-card); letter-spacing:0 }
+
+/* ===== Màn đăng nhập của kho dữ liệu thật (lm-backend.js) ===== */
+#lmAuth{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:var(--lm-bg)}
+#lmAuth .lmAuthBox{width:min(380px,100%);background:var(--lm-surface);border:1px solid var(--lm-border);
+  border-radius:18px;padding:30px 28px 28px;box-shadow:var(--lm-shadow-modal)}
+#lmAuth .lmAuthBrand{font-size:var(--lm-fs-tag);letter-spacing:.14em;color:var(--lm-ink-soft);font-weight:650}
+#lmAuth h1{margin:10px 0 4px;font-size:var(--lm-fs-h1);color:var(--lm-primary)}
+#lmAuth .lmAuthSub{margin:0 0 20px;color:var(--lm-ink-soft);font-size:var(--lm-fs-label)}
+#lmAuth label{display:block;font-size:var(--lm-fs-label);color:var(--lm-ink-soft);margin:0 0 5px}
+#lmAuth input{width:100%;margin:0 0 14px;padding:11px 12px;min-height:44px;border:1px solid var(--lm-border);
+  border-radius:10px;background:var(--lm-surface);color:var(--lm-ink)}
+#lmAuth input:focus{outline:none;border-color:var(--lm-primary);box-shadow:0 0 0 3px var(--lm-primary-wash)}
+#lmAuth button{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--lm-primary);color:#fff;
+  font-weight:650;cursor:pointer}
+#lmAuth button:disabled{opacity:.6;cursor:default}
+#lmAuth .lmAuthErr{margin:-4px 0 12px;padding:9px 11px;border-radius:9px;background:var(--lm-bad-wash,#FDECEC);
+  color:var(--lm-bad);font-size:var(--lm-fs-label)}

@@ -1,0 +1,299 @@
+/* Lam Miên bản 2 — kho dữ liệu thật trên Supabase.
+   Dựng đúng bộ API mà app đang gọi (claude.use("db"|"user"|"assets"|"downloads")),
+   nên mã ứng dụng không phải sửa một dòng nào.
+
+   Cách chạy:
+   - Có v2/assets/lm-config.js khai báo window.LM_SUPABASE → chạy kho thật, có đăng nhập.
+   - Không có → tệp này tự rút lui, claude-shim.js tiếp quản và app chạy bản thử trên máy.
+
+   Hình dạng dữ liệu: bảng lm_docs(col, id, data jsonb). Mỗi tài liệu một dòng,
+   giống hệt kho kiểu Firestore mà app vốn làm việc cùng. Xem v2/sql/lm-v2-schema.sql.
+
+   Đọc nhanh: toàn bộ tài liệu được nạp về một bản sao trong bộ nhớ lúc mở app,
+   rồi Realtime của Supabase giữ bản sao đó luôn mới. Mọi truy vấn where/orderBy
+   chạy trên bản sao nên tức thì và giữ nguyên ngữ nghĩa của bản thử. Ghi thì đẩy
+   thẳng lên Postgres, đồng thời sửa luôn bản sao để giao diện không phải chờ. */
+(function () {
+  const CFG = window.LM_SUPABASE;
+  if (!CFG || !CFG.url || !CFG.anonKey) return;   // chưa cấu hình: nhường cho claude-shim.js
+  if (window.claude && window.claude.use) return; // đang chạy trong Claude: không chen vào
+
+  const LIB = CFG.lib || "https://esm.sh/@supabase/supabase-js@2";
+  const BUCKET = CFG.bucket || "lm-assets";
+  const DOMAIN = CFG.loginDomain || "erp.lammienstudio.com";
+  const TRANG = 1000;                              // số dòng mỗi lượt nạp
+
+  let sb = null;        // client Supabase
+  let me = null;        // dòng lm_members của người đang đăng nhập
+  const store = {};     // "col/id" -> data
+  const listeners = new Set();
+  let notifyT = null;
+
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const autoId = () => {
+    const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let s = ""; for (let i = 0; i < 20; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  };
+  const tach = (path) => { const i = path.indexOf("/"); return [path.slice(0, i), path.slice(i + 1)]; };
+
+  function notify() {
+    clearTimeout(notifyT);
+    notifyT = setTimeout(() => listeners.forEach((l) => { try { l(); } catch (e) { console.error(e); } }), 0);
+  }
+  function datLocal(path, data) {
+    if (data === undefined) delete store[path]; else store[path] = clone(data);
+    notify();
+  }
+
+  /* ---------------- màn đăng nhập ---------------- */
+  function manDangNhap() {
+    return new Promise((xong) => {
+      const n = document.createElement("div");
+      n.id = "lmAuth";
+      n.innerHTML =
+        '<div class="lmAuthBox">' +
+          '<div class="lmAuthBrand">LAM MIÊN STUDIO</div>' +
+          '<h1>Vận hành studio</h1>' +
+          '<p class="lmAuthSub">Đăng nhập bằng tài khoản studio cấp.</p>' +
+          '<form>' +
+            '<label for="lmAuthU">Tài khoản</label>' +
+            '<input id="lmAuthU" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="tên đăng nhập">' +
+            '<label for="lmAuthP">Mật khẩu</label>' +
+            '<input id="lmAuthP" type="password" autocomplete="current-password" placeholder="••••••••">' +
+            '<div class="lmAuthErr" hidden></div>' +
+            '<button type="submit">Đăng nhập</button>' +
+          '</form>' +
+        '</div>';
+      document.body.appendChild(n);
+      const f = n.querySelector("form"), u = n.querySelector("#lmAuthU"),
+            p = n.querySelector("#lmAuthP"), loi = n.querySelector(".lmAuthErr"),
+            nut = n.querySelector("button");
+      u.focus();
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const ten = u.value.trim(); if (!ten || !p.value) return;
+        const email = ten.includes("@") ? ten : ten + "@" + DOMAIN;
+        nut.disabled = true; nut.textContent = "Đang vào…"; loi.hidden = true;
+        const { error } = await sb.auth.signInWithPassword({ email, password: p.value });
+        if (error) {
+          loi.textContent = /invalid/i.test(error.message)
+            ? "Sai tài khoản hoặc mật khẩu." : loiGon(error);
+          loi.hidden = false; nut.disabled = false; nut.textContent = "Đăng nhập";
+          p.select(); return;
+        }
+        n.remove(); xong();
+      });
+    });
+  }
+  function baoLoi(thong) {
+    const n = document.createElement("div");
+    n.id = "lmAuth";
+    n.innerHTML = '<div class="lmAuthBox"><div class="lmAuthBrand">LAM MIÊN STUDIO</div>' +
+      '<h1>Chưa vào được</h1><p class="lmAuthSub"></p></div>';
+    n.querySelector(".lmAuthSub").textContent = thong;
+    document.body.appendChild(n);
+  }
+
+  /* ---------------- nạp và theo dõi ---------------- */
+  async function napHet() {
+    for (let tu = 0; ; tu += TRANG) {
+      const { data, error } = await sb.from("lm_docs").select("col,id,data").range(tu, tu + TRANG - 1);
+      if (error) throw error;
+      data.forEach((r) => { store[r.col + "/" + r.id] = r.data; });
+      if (data.length < TRANG) break;
+    }
+  }
+  function theoDoi() {
+    sb.channel("lm_docs_all")
+      .on("postgres_changes", { event: "*", schema: "public", table: "lm_docs" }, (m) => {
+        const r = m.eventType === "DELETE" ? m.old : m.new;
+        if (!r || !r.col) return;
+        const path = r.col + "/" + r.id;
+        if (m.eventType === "DELETE") delete store[path]; else store[path] = r.data;
+        notify();
+      })
+      .subscribe();
+  }
+
+  /* ---------------- ghi ---------------- */
+  async function day(path, data) {
+    const [col, id] = tach(path);
+    const truoc = clone(store[path]);
+    datLocal(path, data);                                  // hiện ngay, không bắt người dùng chờ
+    const { error } = data === undefined
+      ? await sb.from("lm_docs").delete().eq("col", col).eq("id", id)
+      : await sb.from("lm_docs").upsert({ col, id, data }, { onConflict: "col,id" });
+    if (error) { datLocal(path, truoc); throw new Error(loiGon(error)); }
+  }
+  function loiGon(e) {
+    const m = String((e && e.message) || e);
+    if (/row-level security|permission denied/i.test(m)) return "Tài khoản này không có quyền ghi.";
+    if (/Failed to fetch|NetworkError/i.test(m)) return "Không nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+    return m;
+  }
+
+  /* ---------------- bộ truy vấn (giữ đúng ngữ nghĩa bản thử) ---------------- */
+  function docSnap(path) {
+    const id = path.split("/").pop(), d = store[path];
+    return { id, ref: docRef(path), exists: d !== undefined, data: () => clone(d) };
+  }
+  function docRef(path) {
+    const id = path.split("/").pop();
+    return {
+      id, path,
+      async get() { return docSnap(path); },
+      async set(data, opt) {
+        await day(path, opt && opt.merge ? Object.assign({}, store[path] || {}, data) : data);
+      },
+      async update(patch) {
+        if (store[path] === undefined) throw new Error("No document to update: " + path);
+        await day(path, Object.assign({}, store[path], patch));
+      },
+      async delete() { await day(path, undefined); },
+      onSnapshot(cb, err) {
+        let last;
+        const run = () => {
+          const s = JSON.stringify(store[path]);
+          if (s === last) return; last = s;
+          try { cb(docSnap(path)); } catch (e) { (err || console.error)(e); }
+        };
+        listeners.add(run); setTimeout(run, 0);
+        return () => listeners.delete(run);
+      },
+    };
+  }
+  const OPS = {
+    "==": (a, b) => a === b, "!=": (a, b) => a !== b,
+    "<": (a, b) => a < b, "<=": (a, b) => a <= b, ">": (a, b) => a > b, ">=": (a, b) => a >= b,
+    "in": (a, b) => Array.isArray(b) && b.includes(a),
+    "not-in": (a, b) => Array.isArray(b) && !b.includes(a),
+    "array-contains": (a, b) => Array.isArray(a) && a.includes(b),
+  };
+  function query(name, filters, order, lim) {
+    const prefix = name + "/";
+    const run = () => {
+      let docs = Object.keys(store)
+        .filter((p) => p.startsWith(prefix) && p.indexOf("/", prefix.length) === -1)
+        .map(docSnap)
+        .filter((d) => filters.every(([f, op, v]) => (OPS[op] || (() => true))((store[prefix + d.id] || {})[f], v)));
+      if (order) {
+        const [f, dir] = order;
+        docs.sort((a, b) => { const x = a.data()[f], y = b.data()[f]; return (x > y ? 1 : x < y ? -1 : 0) * (dir === "desc" ? -1 : 1); });
+      }
+      if (lim) docs = docs.slice(0, lim);
+      return { docs, empty: !docs.length, size: docs.length, forEach: (fn) => docs.forEach(fn) };
+    };
+    return {
+      where: (f, op, v) => query(name, filters.concat([[f, op, v]]), order, lim),
+      orderBy: (f, dir) => query(name, filters, [f, dir], lim),
+      limit: (n) => query(name, filters, order, n),
+      async get() { return run(); },
+      onSnapshot(cb, err) {
+        let last;
+        const fire = () => {
+          const snap = run();
+          const sig = JSON.stringify(snap.docs.map((d) => [d.id, store[prefix + d.id]]));
+          if (sig === last) return; last = sig;
+          try { cb(snap); } catch (e) { (err || console.error)(e); }
+        };
+        listeners.add(fire); setTimeout(fire, 0);
+        return () => listeners.delete(fire);
+      },
+    };
+  }
+  const db = {
+    collection(name) {
+      const q = query(name, [], null, 0);
+      q.doc = (id) => docRef(name + "/" + (id || autoId()));
+      q.add = async (data) => { const r = q.doc(); await r.set(data); return r; };
+      return q;
+    },
+    doc: (path) => docRef(path),
+  };
+
+  /* ---------------- ảnh: kho Supabase Storage ---------------- */
+  const urls = {};
+  async function blobUrl(id) {
+    if (urls[id]) return urls[id];
+    const { data } = await sb.storage.from(BUCKET).createSignedUrl(id, 60 * 60 * 8);
+    return (urls[id] = (data && data.signedUrl) || "");
+  }
+  const assets = {
+    async upload(blob) {
+      const id = autoId();
+      const { error } = await sb.storage.from(BUCKET).upload(id, blob, {
+        contentType: (blob && blob.type) || "application/octet-stream", upsert: false,
+      });
+      if (error) throw new Error(loiGon(error));
+      return { id };
+    },
+    async delete(id) {
+      await sb.storage.from(BUCKET).remove([id]);
+      delete urls[id];
+    },
+  };
+  /* <img src="/_blob/ID"> trong mã app được đổi sang đường dẫn ký tạm */
+  function fixEl(el) {
+    for (const attr of ["src", "href"]) {
+      const v = el.getAttribute && el.getAttribute(attr);
+      if (v && v.startsWith("/_blob/")) {
+        const id = decodeURIComponent(v.slice(7));
+        el.setAttribute("data-blob", id);
+        el.removeAttribute(attr);
+        blobUrl(id).then((u) => { if (u) el.setAttribute(attr, u); });
+      }
+    }
+  }
+  const scan = (root) => {
+    if (root.nodeType !== 1) return;
+    fixEl(root);
+    root.querySelectorAll('[src^="/_blob/"],[href^="/_blob/"]').forEach(fixEl);
+  };
+  new MutationObserver((ms) => ms.forEach((m) => {
+    if (m.type === "attributes") fixEl(m.target); else m.addedNodes.forEach(scan);
+  })).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href"] });
+
+  /* ---------------- người dùng, tải tệp ---------------- */
+  const user = {
+    isOwner: async () => !!(me && me.is_owner),
+    can: async (q) => (q === "data.write" ? !!(me && me.can_write) : true),
+  };
+  const downloads = {
+    async save({ filename, data }) {
+      const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+      const a = document.createElement("a"); a.href = u; a.download = filename || "file";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 5000);
+    },
+  };
+
+  /* ---------------- khởi động ---------------- */
+  const san = (async () => {
+    const { createClient } = await import(/* @vite-ignore */ LIB);
+    sb = createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) { await manDangNhap(); ({ data: { session } } = await sb.auth.getSession()); }
+    if (!session) return false;
+
+    const { data: mem, error } = await sb.from("lm_members").select("*").eq("uid", session.user.id).maybeSingle();
+    if (error) { baoLoi("Không đọc được danh sách người dùng: " + loiGon(error)); return false; }
+    if (!mem) {
+      await sb.auth.signOut();
+      baoLoi("Tài khoản " + session.user.email + " chưa được thêm vào studio. Nhờ chủ studio cấp quyền rồi mở lại trang.");
+      return false;
+    }
+    me = mem;
+    await napHet();
+    theoDoi();
+    return true;
+  })().catch((e) => { console.error("[lm-backend]", e); baoLoi("Không kết nối được kho dữ liệu: " + loiGon(e)); return false; });
+
+  const caps = { db, user, assets, downloads };
+  window.claude = {
+    use: async (name) => ((await san) ? caps[name] || null : (name === "user" ? user : null)),
+    __supabase: true,
+    dangXuat: async () => { if (sb) await sb.auth.signOut(); location.reload(); },
+  };
+})();
