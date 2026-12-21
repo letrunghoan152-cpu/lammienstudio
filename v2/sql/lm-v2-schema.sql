@@ -50,7 +50,7 @@ $$ select exists (select 1 from lm_members where uid = auth.uid() and is_owner) 
 
 -- Ghi lại ai sửa và sửa lúc nào, app không phải tự gửi
 create or replace function lm_touch() returns trigger
-  language plpgsql as
+  language plpgsql set search_path = public as
 $$ begin
      new.updated_at := now();
      new.updated_by := auth.uid();
