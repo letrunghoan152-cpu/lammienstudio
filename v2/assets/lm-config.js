@@ -10,7 +10,10 @@
       riêng của studio: SQLite, đăng nhập, kho ảnh. Không cần sửa gì ở đây.
 
    3. Để trống và mở bằng máy chủ tĩnh → bản thử trong máy (claude-shim.js),
-      dữ liệu chỉ nằm trong trình duyệt của từng người. */
+      dữ liệu chỉ nằm trong trình duyệt của từng người.
+
+   Muốn xem thử mà không đụng dữ liệu thật: mở trên máy mình với đuôi ?demo,
+   ví dụ http://localhost:8787/?demo. Chỉ có tác dụng ở localhost. */
 window.LM_KHO = {
   supabase: {
     url: "https://nhwuyoeegzzzfqsdwgmd.supabase.co",
@@ -19,3 +22,6 @@ window.LM_KHO = {
   loginDomain: "erp.lammienstudio.com",   // gõ "phuong" là đăng nhập phuong@erp.lammienstudio.com
   bucket: "lm-assets",
 };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("demo")) {
+  window.LM_KHO = { demo: true };
+}

@@ -254,6 +254,33 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .tkst.cho{background:var(--lm-warn-wash);color:var(--lm-warn)}
 .tkst.hd{background:var(--lm-primary-wash);color:var(--lm-primary)}
 .tkst.tat{background:#F1EEE7;color:var(--lm-ink-muted)}
+/* Màn Tài khoản truy cập */
+.tkr{display:grid;grid-template-columns:40px minmax(150px,1.5fr) minmax(110px,1fr) 104px minmax(120px,.9fr) auto;gap:4px 14px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--lm-border-soft)}
+.tkr.gon{grid-template-columns:40px 1fr auto}
+.tkr:last-child{border-bottom:0}
+.tkr .av{width:38px;height:38px;border-radius:50%;background:var(--lm-primary-wash);color:var(--lm-primary);font-weight:700;font-size:var(--lm-fs-label);display:flex;align-items:center;justify-content:center}
+.tkr .dn{font-weight:600;overflow-wrap:anywhere}
+.tkr .nho{display:block;font-size:var(--lm-fs-label);color:var(--lm-ink-soft);font-weight:400}
+.tkr.khoa .av{background:#F1EEE7;color:var(--lm-ink-muted)}
+.tkr.khoa .ng b,.tkr.khoa .dn{color:var(--lm-ink-muted)}
+.tkh{margin:22px 0 2px;font-size:var(--lm-fs-table);font-weight:700}
+.sheet.tk{max-width:520px}
+@media(min-width:900px){.sheet.tk{width:520px;height:auto;max-height:88vh;padding:0 24px 22px}}
+.sheet.tk .f{margin-bottom:14px}
+.sheet.tk .f .note{margin-top:5px}
+.tkmk{display:flex;gap:8px}
+.tkmk input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace}
+.tkloi{background:#FCF4F4;color:var(--lm-bad);border:1px solid var(--lm-bad-line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:var(--lm-fs-table)}
+.tkthe{background:var(--lm-surface-sunk);border:1px solid var(--lm-border);border-radius:12px;padding:6px 16px;margin:6px 0 14px}
+.tkthe div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--lm-border-soft)}
+.tkthe div:last-child{border:0}
+.tkthe b{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;text-align:right;user-select:all}
+@media(max-width:760px){
+  .tkr{grid-template-columns:40px 1fr auto}
+  .tkr .ng{grid-column:2} .tkr .nut{grid-column:3;grid-row:1}
+  .tkr .dn,.tkr .qu,.tkr .vao{grid-column:2}
+  .tkr .dn .nho,.tkr .vao .nho{display:inline;margin-right:6px}
+}
 .nnbox{margin:18px 0 0;padding:12px;border:1px dashed var(--lm-border-dash);border-radius:11px;background:var(--lm-surface-sunk)}
 .nnbox label{display:block;font-size:var(--lm-fs-tag);letter-spacing:.05em;text-transform:uppercase;color:var(--lm-ink-soft);margin-bottom:6px}
 .nnbox select{width:100%;min-height:36px}
@@ -1574,11 +1601,10 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <div class="role" style="background:#fff"><div id="sCatRows"></div><button type="button" class="addbtn" data-sadd="cat"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm danh mục</button></div>
     </div>
     <div class="card" data-muc="stk">
-      <h2>Tài khoản truy cập</h2>
-      <p class="note">Ai đang vào được app, và vào với quyền gì. Đây là danh sách thật, đọc thẳng từ kho dữ liệu.</p>
-      <div id="tkNote" class="note hidden" style="margin:12px 0"></div>
-      <div class="scroll"><table id="tkTable"></table></div>
-      <p class="note" id="tkChan" style="margin-top:12px">Thêm người mới và đặt lại mật khẩu phải làm ngoài app, vì hai việc đó cần quyền quản trị mà trang web không được giữ. Sửa file <b>Lam-Mien-Tai-Khoan.xlsx</b> rồi báo người dựng hệ thống. Ở đây đổi được quyền, đổi được người, và rút quyền vào app.</p>
+      <div class="row" style="margin-bottom:6px"><h2 style="margin:0">Tài khoản truy cập</h2><span class="spacer"></span>
+        <button class="btn hidden" id="tkThem"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Cấp tài khoản mới</button></div>
+      <p class="note" style="margin:0 0 4px">Cấp, sửa và khoá tài khoản của mọi người ngay tại đây. Bấm lưu là có hiệu lực liền.</p>
+      <div id="tkBody"></div>
     </div>
     <div class="card" data-muc="squyen">
       <div class="row"><h2 style="margin:0">Phân quyền</h2><span class="spacer"></span>
@@ -1596,7 +1622,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <p class="note hidden" id="sAssetNote"></p>
     </div>
     <div id="sConfirm" class="hidden" style="margin-bottom:10px"></div>
-    <div class="row"><span class="note" id="sMsg"></span><span class="spacer"></span><button class="btn" id="sSave">Lưu cài đặt</button></div>
+    <div class="row" id="sLuuHang"><span class="note" id="sMsg"></span><span class="spacer"></span><button class="btn" id="sSave">Lưu cài đặt</button></div>
   </section>
  </div>
 </div>
@@ -2022,7 +2048,7 @@ const S = {
   db:null, user:null, isOwner:false, canWrite:true, cfg:mergeCfg(null), cfgLive:mergeCfg(null),
   month: today().slice(0,7), bookings:[], adjusts:[], ledger:[], lock:null,
   unsubs:[], editId:null, tab:"dash",
-  khach:[], nhatky:[], thanhVien:null, tvLoi:"", qForm:null, muc:"", navMo:new Set(),
+  khach:[], nhatky:[], thanhVien:null, tvLoi:"", tvDang:false, qForm:null, muc:"", navMo:new Set(),
   form:{pkg:"canhan", pkg2:"", outfits:0, concepts:0, status:"done", trangThai:"datcoc", assign:null}
 };
 
@@ -2141,6 +2167,8 @@ function tenMuc(m){
 function apDungMuc(tab){
   const sec=$("tab-"+(tab||S.tab)); if(!sec) return;
   sec.querySelectorAll("[data-muc]").forEach(el=>el.classList.toggle("hidden", el.dataset.muc!==S.muc));
+  // Hai mục này tự lưu riêng, để nút "Lưu cài đặt" ở dưới chỉ làm người ta bấm nhầm
+  if((tab||S.tab)==="settings") $("sLuuHang").classList.toggle("hidden", S.muc==="stk" || S.muc==="squyen");
 }
 function chonMuc(tab, muc){
   S.tab=tab; S.muc=muc||"";
@@ -2149,6 +2177,7 @@ function chonMuc(tab, muc){
   apDungMuc(tab);
   const sec=$("tab-"+tab);
   renderNav(); render(); animIn(sec);
+  if(tab==="settings" && S.muc==="stk") napThanhVien().then(renderTaiKhoan);   // mở màn là lấy danh sách mới nhất
   sec.scrollIntoView({block:"nearest"});
 }
 $("tabs").addEventListener("click", e=>{
@@ -4658,7 +4687,7 @@ function suaKhach(id){
     }catch(e){ handleWriteErr(e); }
   };
 }
-const dongKhach=()=>$("khModal").classList.add("hidden");
+const dongKhach=()=>{ $("khModal").classList.add("hidden"); $("khSheet").classList.remove("tk"); };
 $("khModal").addEventListener("click",async e=>{
   if(e.target.closest("[data-kclose]")) return dongKhach();
   const su=e.target.closest("[data-ksua]"); if(su){ suaKhach(su.dataset.ksua); return; }
@@ -4743,118 +4772,231 @@ $("qLuu").addEventListener("click",async()=>{
 });
 
 /* ===== TÀI KHOẢN TRUY CẬP =====
-   Đọc thẳng bảng lm_members qua user.thanhVien, không qua lm_docs — lm_members
-   là bảng riêng nằm ngoài kho tài liệu. RLS lo phần che: chủ studio thấy mọi
-   dòng, người khác chỉ thấy dòng của mình.
+   Nơi quản lý chính cho mọi tài khoản: cấp mới, sửa quyền, đổi tên đăng nhập, đặt
+   mật khẩu, khoá, xoá. Trang chỉ gửi yêu cầu qua user.thanhVien; phần cần khoá quản
+   trị nằm ở hàm máy chủ v2/functions/lm-tai-khoan, và chính hàm đó mới quyết định
+   ai được làm gì. Mấy chỗ ẩn nút ở đây chỉ để khỏi bấm nhầm.
 
-   Ở đây KHÔNG tạo tài khoản và KHÔNG đặt mật khẩu, cố tình như vậy: hai việc đó
-   cần khoá admin của Supabase, mà khoá ấy không được nằm trong mã trang. Màn này
-   chỉ cấp hay rút quyền của người đã có tài khoản. Sổ tài khoản kèm mật khẩu là
-   Lam-Mien-Tai-Khoan.xlsx ở gốc repo. */
+   App không giữ mật khẩu của ai, nên không có chỗ xem lại: quên thì đặt cái mới. */
 const TK_QUYEN = {
-  chu: {ten:"Chủ studio",  mo:"Thấy mọi thứ, sửa được cài đặt và phân quyền.", o:true,  g:true },
-  ghi: {ten:"Nhập liệu",   mo:"Nhập đơn, thu chi, khiếu nại. Thấy gì thì theo vai trò.", o:false, g:true },
-  xem: {ten:"Chỉ xem",     mo:"Không ghi được gì. Mở app ra chỉ để nhìn.", o:false, g:false},
+  chu: {ten:"Chủ studio",  mo:"Thấy mọi thứ, sửa được cài đặt, phân quyền và tài khoản."},
+  ghi: {ten:"Nhập liệu",   mo:"Nhập và sửa được dữ liệu. Thấy màn nào thì theo vai trò trong app."},
+  xem: {ten:"Chỉ xem",     mo:"Mở app ra chỉ để nhìn, không ghi được gì."},
 };
+const TK_TRANG = "https://erp.lammienstudio.com";
 const tkMaQuyen = m => m.is_owner ? "chu" : (m.can_write ? "ghi" : "xem");
+const tkTen = m => String(m.email||"").split("@")[0];
+const tkNguoi = m => S.cfg.staff.find(x=>x.id===m.staff_id);
+const tkVai = nv => (nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ");
 
 async function napThanhVien(){
   const tv = S.user && S.user.thanhVien;
-  if(!tv){ S.thanhVien = null; return; }          // đang chạy bản thử hoặc máy chủ riêng
+  if(!tv || !S.isOwner) return;
+  S.tvDang = true;
   try{ S.thanhVien = await tv.danhSach(); S.tvLoi = ""; }
-  catch(e){ S.thanhVien = null; S.tvLoi = e.message || String(e); console.error(e); }
+  catch(e){ S.tvLoi = e.message || String(e); console.error(e); }
+  S.tvDang = false;
+}
+function tkVaoLuc(iso){
+  if(!iso) return "Chưa vào lần nào";
+  const d=new Date(iso), p=Math.floor((Date.now()-d)/6e4);
+  if(p<2) return "Vừa xong"; if(p<60) return p+" phút trước";
+  if(p<1440) return Math.floor(p/60)+" giờ trước";
+  if(p<43200) return Math.floor(p/1440)+" ngày trước";
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
 }
 
 function renderTaiKhoan(){
-  const note=$("tkNote"), chan=$("tkChan"), bang=$("tkTable");
-  const batNote=t=>{ note.textContent=t; note.classList.remove("hidden"); };
-  note.classList.add("hidden");
-
-  /* Thứ tự hai lần kiểm này có lý do: người không phải chủ studio thì danh sách
-     vốn không được nạp, nên nếu kiểm null trước, họ sẽ thấy nhầm thông báo
-     "chưa nối kho dữ liệu" trong khi thật ra chỉ là không đủ quyền. */
-  if(!S.isOwner){
-    bang.innerHTML=""; chan.classList.add("hidden");
-    batNote("Chỉ chủ studio mới xem và sửa được danh sách tài khoản.");
+  const body=$("tkBody"), chu=S.isOwner && S.user && S.user.thanhVien;
+  $("tkThem").classList.toggle("hidden", !chu || !S.thanhVien);
+  if(!S.user){ body.innerHTML='<p class="note">Đang mở…</p>'; return; }
+  if(!S.isOwner){ body.innerHTML='<p class="note">Chỉ chủ studio mới xem và sửa được tài khoản.</p>'; return; }
+  if(!chu){ body.innerHTML=`<div class="banner warn">Trang đang mở không nối với danh sách tài khoản. Tải lại trang, hoặc mở ${esc(TK_TRANG)}.</div>`; return; }
+  if(!S.thanhVien){
+    body.innerHTML = S.tvLoi
+      ? `<div class="banner warn">Chưa lấy được danh sách. ${esc(S.tvLoi)}</div><button class="btn ghost" data-tk="lai">Thử lại</button>`
+      : '<p class="note">Đang lấy danh sách…</p>';
     return;
   }
-  if(S.thanhVien===null){
-    bang.innerHTML=""; chan.classList.add("hidden");
-    batNote(S.tvLoi ? "Không đọc được danh sách: "+S.tvLoi
-      : "Màn này chỉ chạy khi app nối với kho dữ liệu thật. Bản thử trong máy không có tài khoản nào.");
-    return;
-  }
-  chan.classList.remove("hidden");
-
-  const ds=(S.thanhVien||[]).slice().sort((a,b)=>
-    (b.is_owner-a.is_owner) || String(a.email||"").localeCompare(String(b.email||"")));
-  const vaiCua=nv=>(nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai trò";
   const toi=S.user.thanhVien.toi();
+  const theoTen=(a,b)=>(b.is_owner-a.is_owner)||tkTen(a).localeCompare(tkTen(b));
+  const co=S.thanhVien.filter(m=>m.co_quyen), mo=co.filter(m=>!m.khoa).sort(theoTen), khoa=co.filter(m=>m.khoa).sort(theoTen);
+  const cu=S.thanhVien.filter(m=>!m.co_quyen).sort(theoTen);
+  const chuaCo=S.cfg.staff.filter(x=>x.active && x.name && !co.some(m=>m.staff_id===x.id));
+  const chuDau=t=>String(t||"?").trim().split(/\s+/).slice(-2).map(w=>w[0]||"").join("").toUpperCase();
 
-  bang.innerHTML = `<tr><th>Người</th><th>Là nhân sự</th><th>Quyền vào dữ liệu</th><th>Vai trò trong app</th><th></th></tr>` + (
-    ds.length ? ds.map(m=>{
-      const nv=S.cfg.staff.find(x=>x.id===m.staff_id);
-      const q=TK_QUYEN[tkMaQuyen(m)];
-      const laToi=m.uid===toi;
-      return `<tr><td><b>${esc(m.email||"(chưa có email)")}</b>${laToi?' <span class="tag">bạn</span>':""}</td>
-        <td>${nv?esc(nv.name):`<span class="tag w">mã "${esc(m.staff_id||"trống")}" không có trong Nhân sự</span>`}</td>
-        <td><span class="tkst ${m.is_owner?"hd":(m.can_write?"hd":"cho")}">${esc(q.ten)}</span></td>
-        <td class="note">${m.is_owner?"—":(nv?esc(vaiCua(nv)):"—")}</td>
-        <td class="n">${laToi?'<span class="note">không tự sửa</span>'
-          :`<button class="btn ghost mini" data-tksua="${esc(m.uid)}">Sửa</button>`}</td></tr>`;
-    }).join("")
-    : `<tr><td colspan="5" class="note">Chưa có ai được cấp quyền.</td></tr>`);
-
-  const lac=ds.filter(m=>!S.cfg.staff.find(x=>x.id===m.staff_id));
-  if(lac.length) batNote("Có "+lac.length+" người mang mã nhân sự không khớp với Cài đặt → Nhân sự. "
-    +"App không biết họ là ai, nên bảng lương và \"Ca của tôi\" của họ sẽ trống. Bấm Sửa để chọn lại người.");
+  const hang=m=>{
+    const nv=tkNguoi(m), ten=nv?nv.name:tkTen(m), vai=nv?tkVai(nv):"";
+    const phu=[nv?"":(m.staff_id?`Mã nhân sự "${m.staff_id}" không còn trong danh sách`:"Chưa gắn với nhân sự nào"), vai, m.ghi_chu].filter(Boolean).join(" · ");
+    return `<div class="tkr ${m.khoa?"khoa":""}"><span class="av" aria-hidden="true">${esc(chuDau(ten))}</span>
+      <div class="ng"><b>${esc(ten)}</b>${m.uid===toi?' <span class="tag">bạn</span>':""}${nv&&!nv.active&&!m.khoa?' <span class="tag w">đã nghỉ</span>':""}
+        ${phu?`<span class="nho">${esc(phu)}</span>`:""}</div>
+      <div class="dn"><span class="nho">Tên đăng nhập</span>${esc(tkTen(m))}</div>
+      <div class="qu"><span class="tkst ${m.khoa?"tat":(m.can_write?"hd":"cho")}">${m.khoa?"Đã khoá":esc(TK_QUYEN[tkMaQuyen(m)].ten)}</span></div>
+      <div class="vao"><span class="nho">Vào lần cuối</span><span class="note">${esc(tkVaoLuc(m.vao_luc))}</span></div>
+      <div class="nut"><button class="btn ghost mini" data-tk="sua" data-uid="${esc(m.uid)}" aria-label="Sửa tài khoản ${esc(ten)}">Sửa</button></div></div>`;
+  };
+  body.innerHTML =
+    (S.tvLoi?`<div class="banner warn">Danh sách có thể chưa mới nhất. ${esc(S.tvLoi)} <button class="btn ghost mini" data-tk="lai">Thử lại</button></div>`:"")
+    + `<div class="tkh">Đang dùng · ${mo.length}</div>${mo.map(hang).join("")}`
+    + (chuaCo.length?`<div class="tkh">Nhân sự chưa có tài khoản · ${chuaCo.length}</div>`+chuaCo.map(x=>
+        `<div class="tkr gon"><span class="av" aria-hidden="true">${esc(chuDau(x.name))}</span><div class="ng"><b>${esc(x.name)}</b><span class="nho">${esc(tkVai(x)||"Chưa có vai trò")}</span></div>
+         <div class="nut"><button class="btn ghost mini" data-tk="them" data-nv="${esc(x.id)}">Cấp tài khoản</button></div></div>`).join(""):"")
+    + (khoa.length?`<div class="tkh">Đã khoá · ${khoa.length}</div>${khoa.map(hang).join("")}`:"")
+    + (cu.length?`<div class="tkh">Tài khoản cũ, không vào được app · ${cu.length}</div>
+        <p class="note" style="margin:0">Có tên đăng nhập từ trước nhưng chưa được cho vào app bản này.</p>`+cu.map(m=>
+        `<div class="tkr gon khoa"><span class="av" aria-hidden="true">${esc(chuDau(tkTen(m)))}</span><div class="ng"><b>${esc(tkTen(m))}</b></div>
+         <div class="nut"><button class="btn ghost mini" data-tk="cap" data-uid="${esc(m.uid)}">Cho vào app</button></div></div>`).join(""):"");
 }
 
-function suaTaiKhoan(uid){
-  if(!S.isOwner || !S.thanhVien) return;
+/* ----- các hộp nhập ----- */
+function tkMatKhauMoi(){
+  // Dễ đọc qua điện thoại, bỏ những chữ dễ nhầm (l, o, 0, 1)
+  const r=n=>{ const a=new Uint32Array(1), tran=Math.floor(2**32/n)*n; do crypto.getRandomValues(a); while(a[0]>=tran); return a[0]%n; };
+  const am=()=>"bcdghkmnprstvx"[r(14)]+"aeiu"[r(4)], so=()=>"23456789"[r(8)];
+  return am()+am()+am()+"-"+so()+so()+so()+so()+"-"+am()+am();
+}
+function tkGoiYTen(nv){
+  const ten=nv.name.trim().split(/\s+/), dung=t=>S.thanhVien.some(m=>tkTen(m)===t);
+  const ngan=staffSlug(ten[ten.length-1]), dai=staffSlug(nv.name).replace(/-/g,"");
+  if(!dung(ngan)) return ngan;
+  let t=dai; for(let i=2; dung(t); i++) t=dai+i;
+  return t;
+}
+function tkMoHop(tieuDe, phu, than){
+  const sh=$("khSheet"); sh.classList.add("tk");
+  sh.innerHTML=`<div class="head"><div><h2>${esc(tieuDe)}</h2>${phu?`<span class="note">${esc(phu)}</span>`:""}</div>
+    <button class="close" data-kclose title="Đóng" aria-label="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>
+    <div class="tkloi hidden" id="tkLoi" role="alert"></div>${than}`;
+  $("khModal").classList.remove("hidden"); animIn(sh); sh.scrollTop=0;
+}
+const tkOQuyen=ma=>`<div class="f"><label for="tkQ">Quyền</label><select id="tkQ">${
+  Object.entries(TK_QUYEN).map(([k,v])=>`<option value="${k}" ${ma===k?"selected":""}>${esc(v.ten)}</option>`).join("")}</select>
+  <div class="note" id="tkQMo">${esc(TK_QUYEN[ma].mo)}</div></div>`;
+const tkONguoi=id=>{
+  const la=id && !S.cfg.staff.some(x=>x.id===id && x.active);
+  return `<div class="f"><label for="tkNv">Tài khoản này của ai</label><select id="tkNv"><option value="">— chưa gắn với nhân sự nào —</option>${
+    S.cfg.staff.filter(x=>x.active||x.id===id).map(x=>`<option value="${esc(x.id)}" ${id===x.id?"selected":""}>${esc(x.name)}${x.active?"":" (đã nghỉ)"}</option>`).join("")}${
+    la && !S.cfg.staff.some(x=>x.id===id)?`<option value="${esc(id)}" selected>${esc(id)} (không còn trong danh sách)</option>`:""}</select>
+  <div class="note">Quyết định họ thấy ca và lương của ai. Người và vai trò sửa ở mục Nhân sự.</div></div>`; };
+const tkOTen=ten=>`<div class="f"><label for="tkTenO">Tên đăng nhập</label><input id="tkTenO" value="${esc(ten)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="30" placeholder="ví dụ: anh"></div>`;
+const tkOGhi=g=>`<div class="f"><label for="tkGhi">Ghi chú</label><input id="tkGhi" value="${esc(g||"")}" maxlength="300" placeholder="không bắt buộc"></div>`;
+const tkOMk=()=>`<div class="f"><label for="tkMk">Mật khẩu</label><div class="tkmk"><input id="tkMk" value="${esc(tkMatKhauMoi())}" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <button type="button" class="btn ghost" id="tkMkDoi">Đổi mã khác</button></div><div class="note">Tạo sẵn cho bạn, tự gõ mật khẩu khác cũng được, từ 8 ký tự.</div></div>`;
+function tkNoiO(){
+  if($("tkQ")) $("tkQ").onchange=()=>{ $("tkQMo").textContent=TK_QUYEN[$("tkQ").value].mo; };
+  if($("tkMkDoi")) $("tkMkDoi").onclick=()=>{ $("tkMk").value=tkMatKhauMoi(); };
+}
+const tkDoc=()=>({quyen:$("tkQ").value, staff_id:$("tkNv").value||null, ghi_chu:$("tkGhi").value.trim()});
+
+/* Gửi một việc lên máy chủ: khoá nút, báo lỗi ngay trong hộp, xong thì nạp lại danh sách. */
+async function tkGui(nut, viec, b){
+  const chu=nut.textContent, loi=$("tkLoi"); loi.classList.add("hidden");
+  nut.disabled=true; nut.textContent="Đang lưu…";
+  try{ const kq=await S.user.thanhVien.goi(viec,b); await napThanhVien(); renderTaiKhoan(); return kq||{}; }
+  catch(e){ loi.textContent=e.message||String(e); loi.classList.remove("hidden"); loi.scrollIntoView({block:"nearest"}); console.error(e); return null; }
+  finally{ nut.disabled=false; nut.textContent=chu; }
+}
+function tkHienThe(tieuDe, ten, mk){
+  tkMoHop(tieuDe, "Gửi thông tin này cho người dùng tài khoản.", `<div class="tkthe"><div><span>Trang</span><b>${esc(TK_TRANG.replace("https://",""))}</b></div>
+      <div><span>Tên đăng nhập</span><b>${esc(ten)}</b></div><div><span>Mật khẩu</span><b>${esc(mk)}</b></div></div>
+    <div class="banner warn">Mật khẩu chỉ hiện lần này. App không giữ lại, nên quên thì vào đây đặt cái mới.</div>
+    <div class="row"><button class="btn ghost" data-kclose>Xong</button><span class="spacer"></span><button class="btn" id="tkChep">Chép để gửi Zalo</button></div>`);
+  $("tkChep").onclick=()=>copyText(`Tài khoản vào app Lam Miên Studio\nTrang: ${TK_TRANG}\nTên đăng nhập: ${ten}\nMật khẩu: ${mk}`);
+}
+
+function tkThemMoi(nvId){
+  const nv=S.cfg.staff.find(x=>x.id===nvId);
+  tkMoHop("Cấp tài khoản mới", "", tkONguoi(nvId||"")+tkOTen(nv?tkGoiYTen(nv):"")+tkOMk()+tkOQuyen("ghi")+tkOGhi("")
+    +`<div class="row"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span><button class="btn" id="tkLuu">Tạo tài khoản</button></div>`);
+  tkNoiO();
+  let tuGo=false; $("tkTenO").oninput=()=>{ tuGo=true; };
+  $("tkNv").onchange=()=>{ const x=S.cfg.staff.find(y=>y.id===$("tkNv").value); if(x && !tuGo) $("tkTenO").value=tkGoiYTen(x); };
+  $("tkLuu").onclick=async e=>{
+    const ten=$("tkTenO").value.trim().toLowerCase(), matKhau=$("tkMk").value, d=tkDoc();
+    const kq=await tkGui(e.currentTarget,"tao",{ten,matKhau,...d}); if(!kq) return;
+    ghiNhatKy("taikhoan", kq.uid||ten, "tao", `Cấp tài khoản ${ten}`, [`quyền: ${TK_QUYEN[d.quyen].ten}`]);
+    tkHienThe("Đã tạo tài khoản", ten, matKhau);
+  };
+}
+function tkChoVao(uid){
+  const m=S.thanhVien.find(x=>x.uid===uid); if(!m) return; const ten=tkTen(m);
+  tkMoHop("Cho "+ten+" vào app", "Tài khoản này có từ trước. Đặt mật khẩu mới để chắc chắn đúng người dùng.",
+    tkONguoi("")+tkOMk()+tkOQuyen("ghi")+tkOGhi("")
+    +`<div class="row"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span><button class="btn" id="tkLuu">Cho vào app</button></div>`);
+  tkNoiO();
+  $("tkLuu").onclick=async e=>{
+    const matKhau=$("tkMk").value, d=tkDoc();
+    if(!await tkGui(e.currentTarget,"cap",{uid,matKhau,...d})) return;
+    ghiNhatKy("taikhoan", uid, "tao", `Cho tài khoản cũ ${ten} vào app`, [`quyền: ${TK_QUYEN[d.quyen].ten}`]);
+    tkHienThe("Đã cho vào app", ten, matKhau);
+  };
+}
+function tkSua(uid){
   const m=S.thanhVien.find(x=>x.uid===uid); if(!m) return;
-  if(m.uid===S.user.thanhVien.toi()) return;      // không cho tự khoá mình ra ngoài
-  const ds=S.cfg.staff.filter(x=>x.active);
-  const maCu=tkMaQuyen(m);
-  $("khSheet").innerHTML=`<div class="head"><div><h2>${esc(m.email||"Tài khoản")}</h2>
-      <span class="note">Đổi quyền và đổi người. Mật khẩu không đổi được ở đây.</span></div>
-      <button class="close" data-kclose title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>
-    <div class="f"><label>Quyền vào dữ liệu</label><select id="tkQ">${
-      Object.entries(TK_QUYEN).map(([k,v])=>`<option value="${k}" ${maCu===k?"selected":""}>${esc(v.ten)}</option>`).join("")}</select>
-      <div class="note" id="tkQMo">${esc(TK_QUYEN[maCu].mo)}</div></div>
-    <div class="f"><label>Là nhân sự nào</label><select id="tkNv">${
-      [`<option value="">— chưa gắn —</option>`].concat(
-        ds.map(x=>`<option value="${esc(x.id)}" ${m.staff_id===x.id?"selected":""}>${esc(x.name)}</option>`)).join("")}</select>
-      <div class="note">Quyết định họ thấy ca nào, lương nào. Đổi vai trò ở Cài đặt → Nhân sự.</div></div>
-    <div class="row" style="margin-top:16px"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span>
-      <button class="btn ghost mini risk" id="tkGo">Rút quyền vào app</button>
-      <button class="btn" id="tkLuu" style="margin-left:8px">Lưu</button></div>`;
-  $("khModal").classList.remove("hidden"); animIn($("khSheet"));
-  $("tkQ").onchange=()=>{ $("tkQMo").textContent=TK_QUYEN[$("tkQ").value].mo; };
+  const laToi=uid===S.user.thanhVien.toi(), ten=tkTen(m), nv=tkNguoi(m), goi=nv?nv.name:ten, maCu=tkMaQuyen(m);
+  tkMoHop(goi, (m.khoa?"Đang khoá":TK_QUYEN[maCu].ten)+" · "+(m.vao_luc?"vào lần cuối: "+tkVaoLuc(m.vao_luc).toLowerCase():"chưa vào lần nào"),
+    tkONguoi(m.staff_id||"")+tkOTen(ten)+tkOQuyen(maCu)+tkOGhi(m.ghi_chu)
+    +`<div class="row"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span><button class="btn" id="tkLuu">Lưu</button></div>
+    <h3 style="margin-top:24px">Mật khẩu</h3>
+    <p class="note" style="margin:0 0 10px">App không lưu mật khẩu nên không xem lại được. Quên thì đặt mật khẩu mới.</p>
+    <button class="btn ghost" id="tkDatMk">Đặt mật khẩu mới</button>
+    ${laToi?"":`<h3 style="margin-top:24px">${m.khoa?"Mở lại hoặc xoá":"Khoá tài khoản"}</h3>
+      <p class="note" style="margin:0 0 10px">${m.khoa?"Mở khoá thì họ vào lại bằng mật khẩu cũ. Xoá thì mất hẳn, muốn dùng phải cấp mới."
+        :"Người này sẽ không vào được app nữa. Những gì họ đã nhập vẫn giữ nguyên, và mở lại được bất cứ lúc nào."}</p>
+      <div class="row">${m.khoa?`<button class="btn ghost" id="tkMo">Mở khoá</button><button class="btn danger" id="tkXoa">Xoá hẳn</button>`
+        :`<button class="btn danger" id="tkKhoa">Khoá tài khoản</button>`}</div>`}`);
+  tkNoiO();
+  if(laToi){ $("tkQ").disabled=true; $("tkQMo").textContent="Không tự đổi quyền của chính mình được."; }
 
-  $("tkLuu").onclick=async()=>{
-    const q=TK_QUYEN[$("tkQ").value], staff=$("tkNv").value;
-    const nv=S.cfg.staff.find(x=>x.id===staff);
-    try{
-      await S.user.thanhVien.luu(m.uid,{is_owner:q.o, can_write:q.g, staff_id:staff||null});
-      ghiNhatKy("taikhoan", m.uid, "sua", `Sửa quyền ${m.email}`,
-        [tkMaQuyen(m)!==$("tkQ").value?`quyền: ${TK_QUYEN[tkMaQuyen(m)].ten} → ${q.ten}`:"",
-         (m.staff_id||"")!==staff?`người: ${nv?nv.name:"chưa gắn"}`:""].filter(Boolean));
-      await napThanhVien(); dongKhach(); render(); toast("Đã lưu quyền");
-    }catch(e){ handleWriteErr(e); }
+  $("tkLuu").onclick=async e=>{
+    const tenMoi=$("tkTenO").value.trim().toLowerCase(), d=tkDoc();
+    if(!await tkGui(e.currentTarget,"luu",{uid,ten:tenMoi,...d})) return;
+    const nm=S.cfg.staff.find(x=>x.id===d.staff_id);
+    const doi=[tenMoi!==ten?`tên đăng nhập: ${ten} → ${tenMoi}`:"", d.quyen!==maCu?`quyền: ${TK_QUYEN[maCu].ten} → ${TK_QUYEN[d.quyen].ten}`:"",
+      (m.staff_id||"")!==(d.staff_id||"")?`người: ${nv?nv.name:"chưa gắn"} → ${nm?nm.name:"chưa gắn"}`:"",
+      (m.ghi_chu||"")!==d.ghi_chu?"ghi chú":""].filter(Boolean);
+    if(doi.length) ghiNhatKy("taikhoan", uid, "sua", `Sửa tài khoản ${tenMoi}`, doi);
+    dongKhach(); toast("Đã lưu");
   };
-  $("tkGo").onclick=async()=>{
-    if(!await hoi({tieuDe:"Rút quyền vào app?", nguyHiem:true, oke:"Rút quyền",
-      noiDung:`<b>${esc(m.email)}</b> sẽ không vào được app nữa, ngay lập tức.<br><br>`
-        +`Tài khoản và mật khẩu của họ vẫn còn, cấp lại được sau. Lịch sử ai đã nhập gì cũng giữ nguyên.`})) return;
-    try{
-      await S.user.thanhVien.goBo(m.uid);
-      ghiNhatKy("taikhoan", m.uid, "xoa", `Rút quyền vào app của ${m.email}`);
-      await napThanhVien(); dongKhach(); render(); toast("Đã rút quyền");
-    }catch(e){ handleWriteErr(e); }
+  $("tkDatMk").onclick=()=>{
+    tkMoHop("Đặt mật khẩu mới cho "+goi, "Mật khẩu cũ sẽ hết dùng được ngay.", tkOMk()
+      +`<div class="row"><button class="btn ghost" id="tkLui">Quay lại</button><span class="spacer"></span><button class="btn" id="tkLuu">Đặt mật khẩu</button></div>`);
+    tkNoiO(); $("tkLui").onclick=()=>tkSua(uid);
+    $("tkLuu").onclick=async e=>{
+      const matKhau=$("tkMk").value;
+      if(!await tkGui(e.currentTarget,"matkhau",{uid,matKhau})) return;
+      ghiNhatKy("taikhoan", uid, "sua", `Đặt mật khẩu mới cho ${ten}`);
+      tkHienThe("Đã đặt mật khẩu mới", ten, matKhau);
+    };
+  };
+  const doiKhoa=async(nut,khoa)=>{
+    if(khoa && !await hoi({tieuDe:"Khoá tài khoản "+ten+"?", nguyHiem:true, oke:"Khoá",
+      noiDung:`<b>${esc(goi)}</b> sẽ không vào được app nữa cho tới khi bạn mở lại.`})) return;
+    if(!await tkGui(nut,"khoa",{uid,khoa})) return;
+    ghiNhatKy("taikhoan", uid, "sua", `${khoa?"Khoá":"Mở khoá"} tài khoản ${ten}`);
+    dongKhach(); toast(khoa?"Đã khoá tài khoản":"Đã mở khoá");
+  };
+  if($("tkKhoa")) $("tkKhoa").onclick=e=>doiKhoa(e.currentTarget,true);
+  if($("tkMo")) $("tkMo").onclick=e=>doiKhoa(e.currentTarget,false);
+  if($("tkXoa")) $("tkXoa").onclick=async e=>{
+    const nut=e.currentTarget;
+    if(!await hoi({tieuDe:"Xoá hẳn tài khoản "+ten+"?", nguyHiem:true, oke:"Xoá hẳn",
+      noiDung:"Không lấy lại được. Đơn, thu chi và lịch sử họ đã nhập vẫn giữ nguyên."})) return;
+    if(!await tkGui(nut,"xoa",{uid})) return;
+    ghiNhatKy("taikhoan", uid, "xoa", `Xoá tài khoản ${ten}`);
+    dongKhach(); toast("Đã xoá tài khoản");
   };
 }
-$("tkTable").addEventListener("click",e=>{ const b=e.target.closest("[data-tksua]"); if(b) suaTaiKhoan(b.dataset.tksua); });
+$("tkThem").addEventListener("click",()=>tkThemMoi());
+$("tkBody").addEventListener("click",e=>{
+  const b=e.target.closest("[data-tk]"); if(!b) return;
+  const v=b.dataset.tk;
+  if(v==="sua") tkSua(b.dataset.uid);
+  if(v==="cap") tkChoVao(b.dataset.uid);
+  if(v==="them") tkThemMoi(b.dataset.nv);
+  if(v==="lai"){ b.disabled=true; napThanhVien().then(renderTaiKhoan); }
+});
 
 /* ===== payroll ===== */
 function allPeople(){ return [...new Set(S.cfg.staff.filter(x=>x.active).map(x=>x.name))].filter(Boolean); }
@@ -6797,9 +6939,6 @@ renderPeopleSelects(); resetForm(); fillDayRange(); render();
   if(!S.canWrite) bangChiXem();
   if(S.isOwner) db.collection("thietbi").onSnapshot(s=>{ S.tb=snapList(s); if(S.tab==="ledger") renderAssets(); },e=>console.error(e));
   db.collection("khach").onSnapshot(s=>{ S.khach=snapList(s); khDatalist(); render(); },e=>console.error(e));
-  /* Danh sách người được vào studio nằm ở bảng lm_members, không phải trong lm_docs,
-     nên nạp một lần ở đây rồi nạp lại sau mỗi lần sửa chứ không có onSnapshot. */
-  if(S.isOwner) napThanhVien().then(render);
   db.doc("cfg/settings").onSnapshot(d=>{
     S.cfgLive=mergeCfg(d.exists?d.data():null); syncCfg();
     if(!pkgOf(S.cfg,S.form.pkg)) S.form.pkg=S.cfg.packages[0]?.id||"";

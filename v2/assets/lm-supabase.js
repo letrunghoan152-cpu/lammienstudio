@@ -79,8 +79,8 @@
         nut.disabled = true; nut.textContent = "Đang vào…"; loi.hidden = true;
         const { error } = await sb.auth.signInWithPassword({ email, password: p.value });
         if (error) {
-          loi.textContent = /invalid/i.test(error.message)
-            ? "Sai tài khoản hoặc mật khẩu." : loiGon(error);
+          loi.textContent = /banned/i.test(error.message) ? "Tài khoản này đang bị khoá. Liên hệ chủ studio."
+            : /invalid/i.test(error.message) ? "Sai tài khoản hoặc mật khẩu." : loiGon(error);
           loi.hidden = false; nut.disabled = false; nut.textContent = "Đăng nhập";
           p.select(); return;
         }
@@ -271,31 +271,37 @@
     /* Mã nhân sự trong cài đặt của app, để hệ vai trò biết người này là ai */
     nhanSu: async () => (me && me.staff_id) || null,
 
-    /* Ai được vào studio. Đọc thẳng bảng lm_members chứ không qua lm_docs, vì
-       nó là bảng riêng nằm ngoài kho tài liệu. RLS lo phần che: chủ studio thấy
-       mọi dòng, người khác chỉ thấy dòng của chính mình.
-
-       Tạo tài khoản và đặt mật khẩu KHÔNG có ở đây, và cố tình như vậy: hai việc
-       đó cần quyền admin của Supabase, mà khoá admin thì không được phép nằm
-       trong mã trang. Ở đây chỉ cấp hay rút quyền của người đã có tài khoản. */
+    /* Quản lý tài khoản. Mọi việc đều đi qua hàm máy chủ lm-tai-khoan, vì tạo tài
+       khoản và đặt mật khẩu cần khoá quản trị, mà khoá đó không được nằm trong mã
+       trang. Hàm tự kiểm người gọi có phải chủ studio không, xem
+       v2/functions/lm-tai-khoan/xu-ly.ts. */
     thanhVien: {
       toi: () => (me && me.uid) || null,
-      async danhSach() {
-        const { data, error } = await sb.from("lm_members")
-          .select("uid,email,is_owner,can_write,staff_id").order("email");
-        if (error) throw new Error(loiGon(error));
-        return data || [];
-      },
-      async luu(uid, thayDoi) {
-        const { error } = await sb.from("lm_members").update(thayDoi).eq("uid", uid);
-        if (error) throw new Error(loiGon(error));
-      },
-      async goBo(uid) {
-        const { error } = await sb.from("lm_members").delete().eq("uid", uid);
-        if (error) throw new Error(loiGon(error));
+      danhSach: async () => (await goiTaiKhoan("ds")).ds,
+      async goi(viec, b) {
+        /* Tự đổi mật khẩu của mình thì đi đường thường: đường quản trị sẽ đăng xuất
+           luôn cả máy đang dùng. */
+        if (viec === "matkhau" && me && b.uid === me.uid) {
+          const { error } = await sb.auth.updateUser({ password: b.matKhau });
+          if (error) throw new Error(loiGon(error));
+          return { uid: me.uid };
+        }
+        return goiTaiKhoan(viec, b);
       },
     },
   };
+  async function goiTaiKhoan(viec, b) {
+    const { data, error } = await sb.functions.invoke("lm-tai-khoan", { body: Object.assign({}, b, { viec }) });
+    if (!error) return data;
+    const r = error.context;
+    if (r && typeof r.json === "function") {
+      if (r.status === 404 && !(r.headers.get("content-type") || "").includes("json")) throw new Error("Phần quản lý tài khoản trên máy chủ chưa được bật.");
+      const kq = await r.json().catch(() => ({}));
+      if (kq.code === "NOT_FOUND") throw new Error("Phần quản lý tài khoản trên máy chủ chưa được bật.");
+      throw new Error(kq.loi || "Máy chủ trả lỗi " + r.status + ". Thử lại sau ít giây.");
+    }
+    throw new Error("Không nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+  }
   const downloads = {
     async save({ filename, data }) {
       const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -316,9 +322,10 @@
 
     const { data: mem, error } = await sb.from("lm_members").select("*").eq("uid", session.user.id).maybeSingle();
     if (error) { baoLoi("Không đọc được danh sách người dùng: " + loiGon(error)); return false; }
-    if (!mem) {
+    if (!mem || mem.khoa) {
       await sb.auth.signOut();
-      baoLoi("Tài khoản " + session.user.email + " chưa được thêm vào studio. Nhờ chủ studio cấp quyền rồi mở lại trang.");
+      baoLoi("Tài khoản " + session.user.email + (mem ? " đang bị khoá. Liên hệ chủ studio để mở lại."
+        : " chưa được thêm vào studio. Nhờ chủ studio cấp quyền rồi mở lại trang."));
       return false;
     }
     me = mem;

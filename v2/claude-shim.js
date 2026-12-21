@@ -163,7 +163,44 @@
   theoDoiAnh.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href"] });
 
   /* ---------- user, downloads ---------- */
-  const user = { isOwner: async () => true, can: async () => true, nhanSu: async () => null };
+  /* Tài khoản mẫu để xem thử màn Tài khoản truy cập. Theo đúng luật của hàm máy chủ
+     (functions/lm-tai-khoan/xu-ly.ts); không có mật khẩu thật nào ở đây. */
+  const KEY_TK = "lmdemo_tk", DUOI = "@erp.lammienstudio.com";
+  const gio = (n) => new Date(Date.now() - n * 36e5).toISOString();
+  const mau = (ten, is_owner, can_write, vao, them) => ({ uid: "demo-" + ten, email: ten + DUOI, co_quyen: true,
+    is_owner, can_write, khoa: false, staff_id: ten, ghi_chu: null, tao_luc: gio(200), vao_luc: vao, ...them });
+  let tk;
+  try { tk = JSON.parse(localStorage.getItem(KEY_TK)); } catch (e) {}
+  tk = tk || [
+    mau("hoan", true, true, gio(0.2), { ghi_chu: "Chủ studio" }), mau("anh", false, true, gio(3)),
+    mau("phuong", false, true, gio(27)), mau("mkt", false, false, null),
+    mau("tho-cu", false, true, gio(900), { staff_id: null, khoa: true, ghi_chu: "Thợ cũ, nghỉ tháng 10" }),
+    mau("tailoancu", false, false, gio(4000), { co_quyen: false, staff_id: null }),
+  ];
+  const Q = { chu: [true, true], ghi: [false, true], xem: [false, false] };
+  const thanhVien = {
+    toi: () => "demo-hoan",
+    danhSach: async () => clone(tk),
+    async goi(viec, b) {
+      await new Promise((r) => setTimeout(r, 350));                   // cho giống có mạng
+      const m = tk.find((x) => x.uid === b.uid), ten = String(b.ten || "").trim().toLowerCase();
+      const loi = (t) => { throw new Error(t); };
+      if (["tao", "luu"].includes(viec)) {
+        if (!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(ten)) loi("Tên đăng nhập dài 2 đến 30 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch.");
+        if (tk.some((x) => x !== m && x.email === ten + DUOI)) loi("Tên đăng nhập này đã có người dùng.");
+      }
+      if (["tao", "cap", "matkhau"].includes(viec) && String(b.matKhau || "").length < 8) loi("Mật khẩu cần ít nhất 8 ký tự.");
+      const q = Q[b.quyen] && { is_owner: Q[b.quyen][0], can_write: Q[b.quyen][1], staff_id: b.staff_id || null, ghi_chu: b.ghi_chu || null };
+      if (viec === "tao") tk.push({ ...mau(ten, false, false, null), ...q, tao_luc: gio(0) });
+      if (viec === "cap") Object.assign(m, q, { co_quyen: true });
+      if (viec === "luu") Object.assign(m, q, { email: ten + DUOI });
+      if (viec === "khoa") m.khoa = b.khoa;
+      if (viec === "xoa") { if (!m.khoa) loi("Khoá tài khoản trước rồi mới xoá được."); tk = tk.filter((x) => x !== m); }
+      localStorage.setItem(KEY_TK, JSON.stringify(tk));
+      return { email: ten ? ten + DUOI : m.email };
+    },
+  };
+  const user = { isOwner: async () => true, can: async () => true, nhanSu: async () => null, thanhVien };
   const downloads = {
     async save({ filename, data }) {
       const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -179,5 +216,5 @@
   window.claude = { use: async (name) => caps[name] || null, __shim: true, __theoDoiAnh: theoDoiAnh };
 
   /* Tiện ích cho demo: xoá sạch dữ liệu local. Gõ lmdemoReset() trong console. */
-  window.lmdemoReset = () => { localStorage.removeItem(KEY); indexedDB.deleteDatabase("lmdemo_assets"); location.reload(); };
+  window.lmdemoReset = () => { localStorage.removeItem(KEY); localStorage.removeItem(KEY_TK); indexedDB.deleteDatabase("lmdemo_assets"); location.reload(); };
 })();

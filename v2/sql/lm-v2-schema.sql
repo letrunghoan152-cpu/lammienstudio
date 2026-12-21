@@ -16,6 +16,9 @@ create table if not exists lm_members (
   staff_id   text,                       -- khớp với id nhân sự trong cài đặt của app
   created_at timestamptz not null default now()
 );
+-- khoa: khoá tạm, vẫn giữ quyền và nhân sự để mở lại là dùng được ngay.
+alter table lm_members add column if not exists khoa boolean not null default false;
+alter table lm_members add column if not exists ghi_chu text;
 
 -- ---------- 2. Kho tài liệu ----------
 -- App bản 2 làm việc theo tài liệu JSON (bookings, ledger, khach, …) nên kho
@@ -38,15 +41,15 @@ create index if not exists lm_docs_month_idx on lm_docs ((data->>'month')) where
 -- ---------- 3. Hàm tiện ích ----------
 create or replace function lm_is_member() returns boolean
   language sql stable security definer set search_path = public as
-$$ select exists (select 1 from lm_members where uid = auth.uid()) $$;
+$$ select exists (select 1 from lm_members where uid = auth.uid() and not khoa) $$;
 
 create or replace function lm_can_write() returns boolean
   language sql stable security definer set search_path = public as
-$$ select exists (select 1 from lm_members where uid = auth.uid() and can_write) $$;
+$$ select exists (select 1 from lm_members where uid = auth.uid() and can_write and not khoa) $$;
 
 create or replace function lm_is_owner() returns boolean
   language sql stable security definer set search_path = public as
-$$ select exists (select 1 from lm_members where uid = auth.uid() and is_owner) $$;
+$$ select exists (select 1 from lm_members where uid = auth.uid() and is_owner and not khoa) $$;
 
 -- Ghi lại ai sửa và sửa lúc nào, app không phải tự gửi
 create or replace function lm_touch() returns trigger
@@ -60,6 +63,22 @@ $$ begin
 drop trigger if exists lm_docs_touch on lm_docs;
 create trigger lm_docs_touch before insert or update on lm_docs
   for each row execute function lm_touch();
+
+-- Không bao giờ để studio mất chủ: thao tác nào làm hết chủ studio thì bị từ chối.
+create or replace function lm_giu_chu() returns trigger
+  language plpgsql set search_path = public as
+$$ begin
+     if old.is_owner and not old.khoa
+        and (tg_op = 'DELETE' or not new.is_owner or new.khoa)
+        and not exists (select 1 from lm_members where is_owner and not khoa and uid <> old.uid) then
+       raise exception 'Phải còn ít nhất một chủ studio đang dùng được app.';
+     end if;
+     return case when tg_op = 'DELETE' then old else new end;
+   end $$;
+
+drop trigger if exists lm_members_giu_chu on lm_members;
+create trigger lm_members_giu_chu before update or delete on lm_members
+  for each row execute function lm_giu_chu();
 
 -- ---------- 4. Khoá hàng (RLS) ----------
 alter table lm_members enable row level security;
