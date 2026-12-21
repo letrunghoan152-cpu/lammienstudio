@@ -17,6 +17,8 @@ trap 'rm -rf "$TAM"' EXIT
 cp "$GOC"/index.html "$GOC"/claude-shim.js "$GOC"/thanh-phan.html "$TAM"/
 cp -R "$GOC"/assets "$TAM"/assets
 
+python3 "$GOC/dong-dau.py" "$TAM"
+
 cat > "$TAM/vercel.json" <<'JSON'
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
@@ -25,7 +27,7 @@ cat > "$TAM/vercel.json" <<'JSON'
   "outputDirectory": ".",
   "cleanUrls": true,
   "headers": [
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }

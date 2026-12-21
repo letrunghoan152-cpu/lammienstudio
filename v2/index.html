@@ -1575,10 +1575,10 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
     </div>
     <div class="card" data-muc="stk">
       <h2>Tài khoản truy cập</h2>
-      <p class="note">Sổ ghi chú nội bộ, để chủ studio nhớ ai dùng tài khoản nào. Quyền thật không đến từ đây.</p>
-      <div class="banner warn" style="margin:12px 0"><b>Thêm vào đây KHÔNG cấp quyền cho ai.</b> Đăng nhập đã chạy thật: tài khoản nằm trong Supabase Auth, quyền nằm ở bảng lm_members. Muốn thêm người, đặt lại mật khẩu hay cho ai nghỉ thì sửa file <b>Lam-Mien-Tai-Khoan.xlsx</b> rồi báo người dựng hệ thống áp giúp. Danh sách dưới chỉ là ghi chú.</div>
+      <p class="note">Ai đang vào được app, và vào với quyền gì. Đây là danh sách thật, đọc thẳng từ kho dữ liệu.</p>
+      <div id="tkNote" class="note hidden" style="margin:12px 0"></div>
       <div class="scroll"><table id="tkTable"></table></div>
-      <button class="btn add" id="tkNew" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm vào sổ ghi chú</button>
+      <p class="note" id="tkChan" style="margin-top:12px">Thêm người mới và đặt lại mật khẩu phải làm ngoài app, vì hai việc đó cần quyền quản trị mà trang web không được giữ. Sửa file <b>Lam-Mien-Tai-Khoan.xlsx</b> rồi báo người dựng hệ thống. Ở đây đổi được quyền, đổi được người, và rút quyền vào app.</p>
     </div>
     <div class="card" data-muc="squyen">
       <div class="row"><h2 style="margin:0">Phân quyền</h2><span class="spacer"></span>
@@ -2022,7 +2022,7 @@ const S = {
   db:null, user:null, isOwner:false, canWrite:true, cfg:mergeCfg(null), cfgLive:mergeCfg(null),
   month: today().slice(0,7), bookings:[], adjusts:[], ledger:[], lock:null,
   unsubs:[], editId:null, tab:"dash",
-  khach:[], nhatky:[], taikhoan:[], qForm:null, muc:"", navMo:new Set(),
+  khach:[], nhatky:[], thanhVien:null, tvLoi:"", qForm:null, muc:"", navMo:new Set(),
   form:{pkg:"canhan", pkg2:"", outfits:0, concepts:0, status:"done", trangThai:"datcoc", assign:null}
 };
 
@@ -4743,73 +4743,117 @@ $("qLuu").addEventListener("click",async()=>{
 });
 
 /* ===== TÀI KHOẢN TRUY CẬP =====
-   SỔ GHI CHÚ, KHÔNG PHẢI CỔNG VÀO. Viết từ thời bản thử, khi chưa có đăng nhập
-   thật. Giờ ai vào được là do bảng lm_members trong Supabase quyết định, mà bảng
-   đó không nằm trong lm_docs nên lớp db của app không với tới. Thêm một dòng ở
-   đây chỉ ghi vào kho "taikhoan" và không cấp quyền cho ai cả.
-   Sổ tài khoản thật là Lam-Mien-Tai-Khoan.xlsx ở gốc repo, áp bằng v2/tai-khoan.py.
-   Muốn màn này thành thật thì phải cho lm-supabase.js đọc lm_members ra, rồi
-   dựng lại bảng từ đó. */
-const emailHopLe = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||"").trim());
-function renderTaiKhoan(){
-  $("tkNew").classList.toggle("hidden", !co("caidat.nhansu"));
-  const ds=S.taikhoan.slice().sort((a,b)=>(a.email||"").localeCompare(b.email||""));
-  const vaiCua=nv=>(nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai trò";
-  $("tkTable").innerHTML = `<tr><th>Email</th><th>Nhân sự</th><th>Quyền theo vai trò</th><th>Trạng thái</th><th></th></tr>` + (
-    ds.length ? ds.map(t=>{
-      const nv=S.cfg.staff.find(x=>x.id===t.staffId);
-      const tt = t.active===false ? ["tat","Đã tắt"] : (t.uid ? ["hd","Đang hoạt động"] : ["cho","Chưa đăng nhập lần nào"]);
-      return `<tr><td><b>${esc(t.email)}</b></td>
-        <td>${nv?esc(nv.name):'<span class="tag w">nhân sự đã xoá</span>'}</td>
-        <td class="note">${nv?esc(vaiCua(nv)):"—"}</td>
-        <td><span class="tkst ${tt[0]}">${tt[1]}</span></td>
-        <td class="n">${co("caidat.nhansu")?`<button class="btn ghost mini" data-tksua="${esc(t.id)}">Sửa</button>`:""}</td></tr>`;
-    }).join("")
-    : `<tr><td colspan="5" class="note">Chưa có tài khoản nào. Chủ studio luôn vào được, không cần thêm ở đây.</td></tr>`);
+   Đọc thẳng bảng lm_members qua user.thanhVien, không qua lm_docs — lm_members
+   là bảng riêng nằm ngoài kho tài liệu. RLS lo phần che: chủ studio thấy mọi
+   dòng, người khác chỉ thấy dòng của mình.
+
+   Ở đây KHÔNG tạo tài khoản và KHÔNG đặt mật khẩu, cố tình như vậy: hai việc đó
+   cần khoá admin của Supabase, mà khoá ấy không được nằm trong mã trang. Màn này
+   chỉ cấp hay rút quyền của người đã có tài khoản. Sổ tài khoản kèm mật khẩu là
+   Lam-Mien-Tai-Khoan.xlsx ở gốc repo. */
+const TK_QUYEN = {
+  chu: {ten:"Chủ studio",  mo:"Thấy mọi thứ, sửa được cài đặt và phân quyền.", o:true,  g:true },
+  ghi: {ten:"Nhập liệu",   mo:"Nhập đơn, thu chi, khiếu nại. Thấy gì thì theo vai trò.", o:false, g:true },
+  xem: {ten:"Chỉ xem",     mo:"Không ghi được gì. Mở app ra chỉ để nhìn.", o:false, g:false},
+};
+const tkMaQuyen = m => m.is_owner ? "chu" : (m.can_write ? "ghi" : "xem");
+
+async function napThanhVien(){
+  const tv = S.user && S.user.thanhVien;
+  if(!tv){ S.thanhVien = null; return; }          // đang chạy bản thử hoặc máy chủ riêng
+  try{ S.thanhVien = await tv.danhSach(); S.tvLoi = ""; }
+  catch(e){ S.thanhVien = null; S.tvLoi = e.message || String(e); console.error(e); }
 }
-function suaTaiKhoan(id){
-  if(!co("caidat.nhansu")) return;
-  const t=id?S.taikhoan.find(x=>x.id===id):null;
+
+function renderTaiKhoan(){
+  const note=$("tkNote"), chan=$("tkChan"), bang=$("tkTable");
+  const batNote=t=>{ note.textContent=t; note.classList.remove("hidden"); };
+  note.classList.add("hidden");
+
+  /* Thứ tự hai lần kiểm này có lý do: người không phải chủ studio thì danh sách
+     vốn không được nạp, nên nếu kiểm null trước, họ sẽ thấy nhầm thông báo
+     "chưa nối kho dữ liệu" trong khi thật ra chỉ là không đủ quyền. */
+  if(!S.isOwner){
+    bang.innerHTML=""; chan.classList.add("hidden");
+    batNote("Chỉ chủ studio mới xem và sửa được danh sách tài khoản.");
+    return;
+  }
+  if(S.thanhVien===null){
+    bang.innerHTML=""; chan.classList.add("hidden");
+    batNote(S.tvLoi ? "Không đọc được danh sách: "+S.tvLoi
+      : "Màn này chỉ chạy khi app nối với kho dữ liệu thật. Bản thử trong máy không có tài khoản nào.");
+    return;
+  }
+  chan.classList.remove("hidden");
+
+  const ds=(S.thanhVien||[]).slice().sort((a,b)=>
+    (b.is_owner-a.is_owner) || String(a.email||"").localeCompare(String(b.email||"")));
+  const vaiCua=nv=>(nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai trò";
+  const toi=S.user.thanhVien.toi();
+
+  bang.innerHTML = `<tr><th>Người</th><th>Là nhân sự</th><th>Quyền vào dữ liệu</th><th>Vai trò trong app</th><th></th></tr>` + (
+    ds.length ? ds.map(m=>{
+      const nv=S.cfg.staff.find(x=>x.id===m.staff_id);
+      const q=TK_QUYEN[tkMaQuyen(m)];
+      const laToi=m.uid===toi;
+      return `<tr><td><b>${esc(m.email||"(chưa có email)")}</b>${laToi?' <span class="tag">bạn</span>':""}</td>
+        <td>${nv?esc(nv.name):`<span class="tag w">mã "${esc(m.staff_id||"trống")}" không có trong Nhân sự</span>`}</td>
+        <td><span class="tkst ${m.is_owner?"hd":(m.can_write?"hd":"cho")}">${esc(q.ten)}</span></td>
+        <td class="note">${m.is_owner?"—":(nv?esc(vaiCua(nv)):"—")}</td>
+        <td class="n">${laToi?'<span class="note">không tự sửa</span>'
+          :`<button class="btn ghost mini" data-tksua="${esc(m.uid)}">Sửa</button>`}</td></tr>`;
+    }).join("")
+    : `<tr><td colspan="5" class="note">Chưa có ai được cấp quyền.</td></tr>`);
+
+  const lac=ds.filter(m=>!S.cfg.staff.find(x=>x.id===m.staff_id));
+  if(lac.length) batNote("Có "+lac.length+" người mang mã nhân sự không khớp với Cài đặt → Nhân sự. "
+    +"App không biết họ là ai, nên bảng lương và \"Ca của tôi\" của họ sẽ trống. Bấm Sửa để chọn lại người.");
+}
+
+function suaTaiKhoan(uid){
+  if(!S.isOwner || !S.thanhVien) return;
+  const m=S.thanhVien.find(x=>x.uid===uid); if(!m) return;
+  if(m.uid===S.user.thanhVien.toi()) return;      // không cho tự khoá mình ra ngoài
   const ds=S.cfg.staff.filter(x=>x.active);
-  $("khSheet").innerHTML=`<div class="head"><div><h2>${t?"Sửa tài khoản":"Thêm tài khoản"}</h2>
-      <span class="note">Chỉ là ghi chú. Không cấp quyền đăng nhập cho ai.</span></div>
+  const maCu=tkMaQuyen(m);
+  $("khSheet").innerHTML=`<div class="head"><div><h2>${esc(m.email||"Tài khoản")}</h2>
+      <span class="note">Đổi quyền và đổi người. Mật khẩu không đổi được ở đây.</span></div>
       <button class="close" data-kclose title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>
-    <div class="f"><label>Địa chỉ Gmail</label><input id="tkMail" value="${esc(t?t.email:"")}" placeholder="ten@gmail.com">
-      <div class="loi hidden" id="tkMailLoi"></div></div>
+    <div class="f"><label>Quyền vào dữ liệu</label><select id="tkQ">${
+      Object.entries(TK_QUYEN).map(([k,v])=>`<option value="${k}" ${maCu===k?"selected":""}>${esc(v.ten)}</option>`).join("")}</select>
+      <div class="note" id="tkQMo">${esc(TK_QUYEN[maCu].mo)}</div></div>
     <div class="f"><label>Là nhân sự nào</label><select id="tkNv">${
-      ds.map(x=>`<option value="${esc(x.id)}" ${t&&t.staffId===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
-      <div class="note">Quyền lấy theo vai trò của người này. Đổi vai trò ở Cài đặt → Nhân sự.</div></div>
-    <div class="f"><label class="ck"><input type="checkbox" id="tkBat" ${!t||t.active!==false?"checked":""}>Cho phép đăng nhập</label></div>
+      [`<option value="">— chưa gắn —</option>`].concat(
+        ds.map(x=>`<option value="${esc(x.id)}" ${m.staff_id===x.id?"selected":""}>${esc(x.name)}</option>`)).join("")}</select>
+      <div class="note">Quyết định họ thấy ca nào, lương nào. Đổi vai trò ở Cài đặt → Nhân sự.</div></div>
     <div class="row" style="margin-top:16px"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span>
-      ${t?`<button class="btn ghost mini risk" id="tkXoa">Xoá tài khoản</button>`:""}
-      <button class="btn" id="tkLuu" style="margin-left:8px">${t?"Lưu":"Thêm tài khoản"}</button></div>`;
+      <button class="btn ghost mini risk" id="tkGo">Rút quyền vào app</button>
+      <button class="btn" id="tkLuu" style="margin-left:8px">Lưu</button></div>`;
   $("khModal").classList.remove("hidden"); animIn($("khSheet"));
+  $("tkQ").onchange=()=>{ $("tkQMo").textContent=TK_QUYEN[$("tkQ").value].mo; };
+
   $("tkLuu").onclick=async()=>{
-    const email=$("tkMail").value.trim().toLowerCase(), staffId=$("tkNv").value, active=$("tkBat").checked;
-    const bao=m=>{ const e=$("tkMailLoi"); e.textContent=m; e.classList.remove("hidden"); };
-    if(!emailHopLe(email)) return bao("Địa chỉ email chưa đúng");
-    if(S.taikhoan.some(x=>x.id!==(t&&t.id) && (x.email||"").toLowerCase()===email)) return bao("Email này đã được gắn cho người khác");
-    const nv=S.cfg.staff.find(x=>x.id===staffId);
+    const q=TK_QUYEN[$("tkQ").value], staff=$("tkNv").value;
+    const nv=S.cfg.staff.find(x=>x.id===staff);
     try{
-      if(t){ await S.db.collection("taikhoan").doc(t.id).update({email, staffId, active});
-             ghiNhatKy("taikhoan", t.id, "sua", `Sửa tài khoản ${email}`,
-               [t.email!==email?`email: ${t.email} → ${email}`:"", t.staffId!==staffId?`người: ${nv?nv.name:staffId}`:"",
-                t.active!==active?(active?"bật đăng nhập":"tắt đăng nhập"):""].filter(Boolean)); }
-      else { const id2=S.db.collection("taikhoan").doc().id;
-             await S.db.collection("taikhoan").doc(id2).set({email, staffId, active, moiLuc:new Date().toISOString(), uid:""});
-             ghiNhatKy("taikhoan", id2, "tao", `Thêm tài khoản ${email} cho ${nv?nv.name:staffId}`); }
-      dongKhach(); toast("Đã lưu tài khoản");
+      await S.user.thanhVien.luu(m.uid,{is_owner:q.o, can_write:q.g, staff_id:staff||null});
+      ghiNhatKy("taikhoan", m.uid, "sua", `Sửa quyền ${m.email}`,
+        [tkMaQuyen(m)!==$("tkQ").value?`quyền: ${TK_QUYEN[tkMaQuyen(m)].ten} → ${q.ten}`:"",
+         (m.staff_id||"")!==staff?`người: ${nv?nv.name:"chưa gắn"}`:""].filter(Boolean));
+      await napThanhVien(); dongKhach(); render(); toast("Đã lưu quyền");
     }catch(e){ handleWriteErr(e); }
   };
-  const xoa=$("tkXoa");
-  if(xoa) xoa.onclick=async()=>{
-    if(!await hoi({tieuDe:"Xoá tài khoản?", noiDung:`<b>${esc(t.email)}</b> sẽ không đăng nhập được nữa.`, oke:"Xoá", nguyHiem:true})) return;
-    try{ await S.db.collection("taikhoan").doc(t.id).delete();
-         ghiNhatKy("taikhoan", t.id, "xoa", `Xoá tài khoản ${t.email}`);
-         dongKhach(); toast("Đã xoá tài khoản"); }catch(e){ handleWriteErr(e); }
+  $("tkGo").onclick=async()=>{
+    if(!await hoi({tieuDe:"Rút quyền vào app?", nguyHiem:true, oke:"Rút quyền",
+      noiDung:`<b>${esc(m.email)}</b> sẽ không vào được app nữa, ngay lập tức.<br><br>`
+        +`Tài khoản và mật khẩu của họ vẫn còn, cấp lại được sau. Lịch sử ai đã nhập gì cũng giữ nguyên.`})) return;
+    try{
+      await S.user.thanhVien.goBo(m.uid);
+      ghiNhatKy("taikhoan", m.uid, "xoa", `Rút quyền vào app của ${m.email}`);
+      await napThanhVien(); dongKhach(); render(); toast("Đã rút quyền");
+    }catch(e){ handleWriteErr(e); }
   };
 }
-$("tkNew").addEventListener("click",()=>suaTaiKhoan(null));
 $("tkTable").addEventListener("click",e=>{ const b=e.target.closest("[data-tksua]"); if(b) suaTaiKhoan(b.dataset.tksua); });
 
 /* ===== payroll ===== */
@@ -6753,7 +6797,9 @@ renderPeopleSelects(); resetForm(); fillDayRange(); render();
   if(!S.canWrite) bangChiXem();
   if(S.isOwner) db.collection("thietbi").onSnapshot(s=>{ S.tb=snapList(s); if(S.tab==="ledger") renderAssets(); },e=>console.error(e));
   db.collection("khach").onSnapshot(s=>{ S.khach=snapList(s); khDatalist(); render(); },e=>console.error(e));
-  if(S.isOwner) db.collection("taikhoan").onSnapshot(s=>{ S.taikhoan=snapList(s); render(); },e=>console.error(e));
+  /* Danh sách người được vào studio nằm ở bảng lm_members, không phải trong lm_docs,
+     nên nạp một lần ở đây rồi nạp lại sau mỗi lần sửa chứ không có onSnapshot. */
+  if(S.isOwner) napThanhVien().then(render);
   db.doc("cfg/settings").onSnapshot(d=>{
     S.cfgLive=mergeCfg(d.exists?d.data():null); syncCfg();
     if(!pkgOf(S.cfg,S.form.pkg)) S.form.pkg=S.cfg.packages[0]?.id||"";

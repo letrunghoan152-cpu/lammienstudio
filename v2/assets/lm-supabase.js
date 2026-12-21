@@ -270,6 +270,31 @@
     can: async (q) => (q === "data.write" ? !!(me && me.can_write) : true),
     /* Mã nhân sự trong cài đặt của app, để hệ vai trò biết người này là ai */
     nhanSu: async () => (me && me.staff_id) || null,
+
+    /* Ai được vào studio. Đọc thẳng bảng lm_members chứ không qua lm_docs, vì
+       nó là bảng riêng nằm ngoài kho tài liệu. RLS lo phần che: chủ studio thấy
+       mọi dòng, người khác chỉ thấy dòng của chính mình.
+
+       Tạo tài khoản và đặt mật khẩu KHÔNG có ở đây, và cố tình như vậy: hai việc
+       đó cần quyền admin của Supabase, mà khoá admin thì không được phép nằm
+       trong mã trang. Ở đây chỉ cấp hay rút quyền của người đã có tài khoản. */
+    thanhVien: {
+      toi: () => (me && me.uid) || null,
+      async danhSach() {
+        const { data, error } = await sb.from("lm_members")
+          .select("uid,email,is_owner,can_write,staff_id").order("email");
+        if (error) throw new Error(loiGon(error));
+        return data || [];
+      },
+      async luu(uid, thayDoi) {
+        const { error } = await sb.from("lm_members").update(thayDoi).eq("uid", uid);
+        if (error) throw new Error(loiGon(error));
+      },
+      async goBo(uid) {
+        const { error } = await sb.from("lm_members").delete().eq("uid", uid);
+        if (error) throw new Error(loiGon(error));
+      },
+    },
   };
   const downloads = {
     async save({ filename, data }) {
