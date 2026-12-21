@@ -13,8 +13,8 @@
       dữ liệu chỉ nằm trong trình duyệt của từng người. */
 window.LM_KHO = {
   supabase: {
-    url: "",
-    anonKey: "",
+    url: "https://nhwuyoeegzzzfqsdwgmd.supabase.co",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5od3V5b2VlZ3p6emZxc2R3Z21kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyODMwMDgsImV4cCI6MjA5Njg1OTAwOH0.u8ro27z5jM1ywJZZo2AOiI9anYzYjP-e760zB9rM69g",
   },
   loginDomain: "erp.lammienstudio.com",   // gõ "phuong" là đăng nhập phuong@erp.lammienstudio.com
   bucket: "lm-assets",
