@@ -1608,11 +1608,10 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<!-- Kho dữ liệu: lm-config.js có khoá thì lm-backend.js nối Supabase;
-     để trống thì claude-shim.js chạy bản thử trên máy. Thứ tự này bắt buộc. -->
-<script src="assets/lm-config.js"></script>
-<script src="assets/lm-backend.js"></script>
+<!-- Kho dữ liệu. Thứ tự này bắt buộc: claude-shim.js dựng bản thử trong máy,
+     rồi lm-backend.js giành lấy nếu thấy máy chủ studio trả lời /api/me. -->
 <script src="claude-shim.js"></script>
+<script src="assets/lm-backend.js"></script>
 <script>
 /* ===== CALC START ===== */
 const DEFAULT_CFG = {
@@ -1808,7 +1807,10 @@ const VAITRO_MAC_DINH = [
 ];
 function mergeCfg(c){
   const d = JSON.parse(JSON.stringify(DEFAULT_CFG));
-  if(!c) return {...d, roles:d.roles.map(normRole), ...staffDerived(d.staff, d.roles)};
+  // DEFAULT_CFG không có vaiTro, mà cả chục chỗ đọc thẳng S.cfg.vaiTro.find(...).
+  // Thiếu khoá này thì lúc cấu hình chưa kịp về, màn hình của nhân sự vỡ ngay.
+  const vaiTroMac = () => VAITRO_MAC_DINH.map(v=>({id:v.id, ten:v.ten||v.id, quyen:{...(v.quyen||{})}}));
+  if(!c) return {...d, roles:d.roles.map(normRole), vaiTro:vaiTroMac(), ...staffDerived(d.staff, d.roles)};
   const roles = migrateRoles(c, d);
   const staff = migrateStaff(c, d, roles);
   return {
@@ -2022,9 +2024,10 @@ const S = {
 };
 
 /* ===== AI ĐANG XEM =====
-   S.nhinNhu rỗng = chủ studio. Có giá trị = đang xem thử bằng mắt một nhân sự.
+   S.nhinNhu rỗng = chủ studio. Có giá trị = đang nhìn bằng mắt một nhân sự:
+   hoặc chủ studio xem thử, hoặc chính nhân sự đó đăng nhập (S.isOwner sai).
    Khi lên web thật, chỗ này thay bằng tài khoản đăng nhập, phần còn lại giữ nguyên. */
-function nguoiHienTai(){ return S.nhinNhu ? S.cfg.staff.find(x=>x.id===S.nhinNhu) : null; }
+function nguoiHienTai(){ return S.nhinNhu ? (S.cfg.staff||[]).find(x=>x.id===S.nhinNhu) : null; }
 function laChu(){ return S.isOwner && !S.nhinNhu; }
 function quyenCua(nv){
   const q={}; (nv.roles||[]).forEach(rid=>{
@@ -2061,14 +2064,15 @@ function renderNhinNhu(){
   el.innerHTML=`<label>Xem thử bằng mắt ai</label>
     <select id="nnSel"><option value="">Chủ studio (tôi)</option>${
       ds.map(x=>`<option value="${esc(x.id)}" ${S.nhinNhu===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
-    <div class="vai">${nv ? esc("Vai: "+((nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai nào"))
+    <div class="vai">${nv ? esc("Vai: "+((nv.roles||[]).map(r=>((S.cfg.vaiTro||[]).find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai nào"))
                            : "Thấy mọi thứ, duyệt được mọi buổi."}</div>`;
   $("nnSel").onchange=e=>{ S.nhinNhu=e.target.value||null; applyRole(); };
 }
 // Dải nhắc ở đầu màn hình khi đang xem thử
 function nnBarHtml(){
+  if(!S.isOwner) return "";          // nhân sự đăng nhập thì đây là mắt họ thật, không phải xem thử
   const nv=nguoiHienTai(); if(!nv) return "";
-  const vai=(nv.roles||[]).map(r=>(S.cfg.vaiTro.find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai";
+  const vai=(nv.roles||[]).map(r=>((S.cfg.vaiTro||[]).find(v=>v.id===r)||{}).ten||r).join(" + ")||"chưa có vai";
   return `<div class="nnbar">Đang xem thử bằng mắt <b>${esc(nv.name)}</b> · ${esc(vai)}
     <button type="button" id="nnThoat">Quay lại chủ studio</button></div>`;
 }
@@ -6596,7 +6600,19 @@ function stDangTai(){
   c.innerHTML=`<div class="card skl">${[62,48,70,40].map(w=>`<div class="sr"><i class="o"></i><i class="v" style="max-width:${w}%"></i><i class="v n"></i></div>`).join("")}
     <p class="note">Đang tải dữ liệu tháng ${thangChu(S.month)}…</p></div>`;
 }
-function stXong(){ document.body.classList.remove("dangTai"); const c=$("connBanner"); c.className="hidden"; c.innerHTML=""; }
+/* Người chỉ được xem thì giữ lại lời giải thích, không thì họ thấy nút Lưu
+   chết mà không hiểu vì sao. */
+function bangChiXem(){
+  const c=$("connBanner");
+  c.className="banner warn";
+  c.textContent="Tài khoản của bạn chỉ được xem, không nhập liệu được. Nhờ chủ studio mở quyền nếu bạn cần nhập.";
+}
+function stXong(){
+  document.body.classList.remove("dangTai");
+  const c=$("connBanner");
+  if(!S.canWrite) return bangChiXem();
+  c.className="hidden"; c.innerHTML="";
+}
 function stLoiMang(){
   document.body.classList.remove("dangTai");
   const c=$("connBanner"), t=S.lanCuoi, homNay=t && t.toDateString()===new Date().toDateString();
@@ -6719,9 +6735,14 @@ renderPeopleSelects(); resetForm(); fillDayRange(); render();
   if(!assets){ $("sAssetNote").textContent="Phiên này không tải được ảnh lên, nên chưa thêm được ảnh QR."; $("sAssetNote").classList.remove("hidden"); }
   S.isOwner = user ? !!(await user.isOwner()) : false;
   if(user){ try{ const w=await user.can("data.write"); if(w===false) S.canWrite=false; }catch(e){} }
+  /* Không phải chủ studio thì xem bằng mắt chính mình: mã nhân sự do kho dữ liệu
+     trả về, nhờ đó hệ vai trò trong Cài đặt quyết định người này thấy những gì. */
+  if(user && !S.isOwner && user.nhanSu){
+    try{ const ns=await user.nhanSu(); if(ns) S.nhinNhu=ns; }catch(e){}
+  }
   applyRole();
-  if(!db){ $("connBanner").className="banner warn"; $("connBanner").textContent="Không kết nối được kho dữ liệu. Hãy đăng nhập Claude rồi mở lại trang."; $("bSave").disabled=true; return; }
-  if(!S.canWrite){ $("connBanner").className="banner warn"; $("connBanner").textContent="Bạn đang ở chế độ chỉ xem. Nhờ chủ studio mời bạn với quyền Editor để nhập liệu."; }
+  if(!db){ $("connBanner").className="banner warn"; $("connBanner").textContent="Không kết nối được kho dữ liệu. Tải lại trang, nếu vẫn vậy thì báo chủ studio."; $("bSave").disabled=true; return; }
+  if(!S.canWrite) bangChiXem();
   if(S.isOwner) db.collection("thietbi").onSnapshot(s=>{ S.tb=snapList(s); if(S.tab==="ledger") renderAssets(); },e=>console.error(e));
   db.collection("khach").onSnapshot(s=>{ S.khach=snapList(s); khDatalist(); render(); },e=>console.error(e));
   if(S.isOwner) db.collection("taikhoan").onSnapshot(s=>{ S.taikhoan=snapList(s); render(); },e=>console.error(e));

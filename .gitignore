@@ -6,3 +6,7 @@ server.py
 
 .claude/
 .env*
+
+# Dữ liệu và bản sao lưu của máy chủ bản 2
+server/data/
+server/sao-luu/

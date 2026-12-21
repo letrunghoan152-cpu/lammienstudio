@@ -157,12 +157,13 @@
     fixEl(root);
     root.querySelectorAll('[src^="/_blob/"],[href^="/_blob/"]').forEach(fixEl);
   };
-  new MutationObserver((ms) => ms.forEach((m) => {
+  const theoDoiAnh = new MutationObserver((ms) => ms.forEach((m) => {
     if (m.type === "attributes") fixEl(m.target); else m.addedNodes.forEach(scan);
-  })).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href"] });
+  }));
+  theoDoiAnh.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "href"] });
 
   /* ---------- user, downloads ---------- */
-  const user = { isOwner: async () => true, can: async () => true };
+  const user = { isOwner: async () => true, can: async () => true, nhanSu: async () => null };
   const downloads = {
     async save({ filename, data }) {
       const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -173,7 +174,9 @@
   };
 
   const caps = { db, user, assets, downloads };
-  window.claude = { use: async (name) => caps[name] || null, __shim: true };
+  /* Lớp nối máy chủ thật, nếu có, sẽ tắt bộ theo dõi này đi — nếu không, hai bộ
+     cùng sửa một thẻ <img> sẽ giẫm chân nhau và ảnh mất hẳn src. */
+  window.claude = { use: async (name) => caps[name] || null, __shim: true, __theoDoiAnh: theoDoiAnh };
 
   /* Tiện ích cho demo: xoá sạch dữ liệu local. Gõ lmdemoReset() trong console. */
   window.lmdemoReset = () => { localStorage.removeItem(KEY); indexedDB.deleteDatabase("lmdemo_assets"); location.reload(); };

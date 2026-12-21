@@ -1,32 +1,26 @@
-/* Lam Miên bản 2 — kho dữ liệu thật trên Supabase.
-   Dựng đúng bộ API mà app đang gọi (claude.use("db"|"user"|"assets"|"downloads")),
+/* Lam Miên bản 2 — nối app vào máy chủ riêng (server/lam-mien.mjs).
+
+   Dựng đúng bộ API mà app đang gọi — claude.use("db"|"user"|"assets"|"downloads") —
    nên mã ứng dụng không phải sửa một dòng nào.
 
-   Cách chạy:
-   - Có v2/assets/lm-config.js khai báo window.LM_SUPABASE → chạy kho thật, có đăng nhập.
-   - Không có → tệp này tự rút lui, claude-shim.js tiếp quản và app chạy bản thử trên máy.
+   Tự biết mình đang ở đâu, không cần cấu hình:
+   - Trang do máy chủ của studio phục vụ  → hỏi /api/me thấy có, dùng kho thật, có đăng nhập.
+   - Mở bằng máy chủ tĩnh hoặc mở tệp     → /api/me không có, nhường lại cho claude-shim.js,
+                                            app chạy bản thử trong máy như cũ.
+   - Mở trong claude.ai                   → nhường cho runtime thật của Claude.
+   Vì vậy tệp này phải nạp SAU claude-shim.js.
 
-   Hình dạng dữ liệu: bảng lm_docs(col, id, data jsonb). Mỗi tài liệu một dòng,
-   giống hệt kho kiểu Firestore mà app vốn làm việc cùng. Xem v2/sql/lm-v2-schema.sql.
-
-   Đọc nhanh: toàn bộ tài liệu được nạp về một bản sao trong bộ nhớ lúc mở app,
-   rồi Realtime của Supabase giữ bản sao đó luôn mới. Mọi truy vấn where/orderBy
-   chạy trên bản sao nên tức thì và giữ nguyên ngữ nghĩa của bản thử. Ghi thì đẩy
-   thẳng lên Postgres, đồng thời sửa luôn bản sao để giao diện không phải chờ. */
+   Đọc nhanh: nạp cả kho về một bản sao trong bộ nhớ lúc mở app, rồi luồng /api/stream giữ
+   bản sao luôn mới. Mọi where/orderBy/onSnapshot chạy trên bản sao nên giữ nguyên ngữ nghĩa
+   của bản thử. Ghi thì gửi thẳng lên máy chủ và sửa bản sao trước cho giao diện khỏi chờ;
+   máy chủ từ chối thì trả bản sao về như cũ. */
 (function () {
-  const CFG = window.LM_SUPABASE;
-  if (!CFG || !CFG.url || !CFG.anonKey) return;   // chưa cấu hình: nhường cho claude-shim.js
-  if (window.claude && window.claude.use) return; // đang chạy trong Claude: không chen vào
+  const duoi = window.claude;                       // claude-shim.js, hoặc runtime thật của claude.ai
+  if (duoi && duoi.__artifact) return;              // đang trong claude.ai: không chen vào
 
-  const LIB = CFG.lib || "https://esm.sh/@supabase/supabase-js@2";
-  const BUCKET = CFG.bucket || "lm-assets";
-  const DOMAIN = CFG.loginDomain || "erp.lammienstudio.com";
-  const TRANG = 1000;                              // số dòng mỗi lượt nạp
-
-  let sb = null;        // client Supabase
-  let me = null;        // dòng lm_members của người đang đăng nhập
-  const store = {};     // "col/id" -> data
+  const store = {};                                 // "col/id" -> data
   const listeners = new Set();
+  let toi = null;                                   // {ten, laChu, duocGhi}
   let notifyT = null;
 
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -35,7 +29,7 @@
     let s = ""; for (let i = 0; i < 20; i++) s += c[Math.floor(Math.random() * c.length)];
     return s;
   };
-  const tach = (path) => { const i = path.indexOf("/"); return [path.slice(0, i), path.slice(i + 1)]; };
+  const tach = (p) => { const i = p.indexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
 
   function notify() {
     clearTimeout(notifyT);
@@ -45,6 +39,20 @@
     if (data === undefined) delete store[path]; else store[path] = clone(data);
     notify();
   }
+  async function goi(duong, tuychon) {
+    const r = await fetch(duong, { credentials: "same-origin", ...tuychon });
+    if (r.status === 401) { thongBaoHetPhien(); throw new Error("Phiên đăng nhập đã hết hạn."); }
+    if (!r.ok) {
+      let t = ""; try { t = (await r.json()).loi; } catch {}
+      throw new Error(t || `Máy chủ trả lỗi ${r.status}`);
+    }
+    return r.status === 204 ? null : r.json();
+  }
+  const loiGon = (e) => {
+    const m = String((e && e.message) || e);
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Mất kết nối tới máy chủ studio.";
+    return m;
+  };
 
   /* ---------------- màn đăng nhập ---------------- */
   function manDangNhap() {
@@ -73,16 +81,20 @@
       f.addEventListener("submit", async (e) => {
         e.preventDefault();
         const ten = u.value.trim(); if (!ten || !p.value) return;
-        const email = ten.includes("@") ? ten : ten + "@" + DOMAIN;
         nut.disabled = true; nut.textContent = "Đang vào…"; loi.hidden = true;
-        const { error } = await sb.auth.signInWithPassword({ email, password: p.value });
-        if (error) {
-          loi.textContent = /invalid/i.test(error.message)
-            ? "Sai tài khoản hoặc mật khẩu." : loiGon(error);
-          loi.hidden = false; nut.disabled = false; nut.textContent = "Đăng nhập";
-          p.select(); return;
+        try {
+          const r = await fetch("/api/login", {
+            method: "POST", credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ten, matkhau: p.value }),
+          });
+          const kq = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(kq.loi || `Máy chủ trả lỗi ${r.status}`);
+          toi = kq; n.remove(); xong(true);
+        } catch (err) {
+          loi.textContent = loiGon(err); loi.hidden = false;
+          nut.disabled = false; nut.textContent = "Đăng nhập"; p.select();
         }
-        n.remove(); xong();
       });
     });
   }
@@ -94,43 +106,40 @@
     n.querySelector(".lmAuthSub").textContent = thong;
     document.body.appendChild(n);
   }
+  let daBaoHetPhien = false;
+  function thongBaoHetPhien() {
+    if (daBaoHetPhien) return; daBaoHetPhien = true;
+    baoLoi("Phiên đăng nhập đã hết hạn. Tải lại trang để đăng nhập lại.");
+  }
 
   /* ---------------- nạp và theo dõi ---------------- */
   async function napHet() {
-    for (let tu = 0; ; tu += TRANG) {
-      const { data, error } = await sb.from("lm_docs").select("col,id,data").range(tu, tu + TRANG - 1);
-      if (error) throw error;
-      data.forEach((r) => { store[r.col + "/" + r.id] = r.data; });
-      if (data.length < TRANG) break;
-    }
+    const kq = await goi("/api/docs");
+    (kq.docs || []).forEach((d) => { store[d.col + "/" + d.id] = d.data; });
   }
   function theoDoi() {
-    sb.channel("lm_docs_all")
-      .on("postgres_changes", { event: "*", schema: "public", table: "lm_docs" }, (m) => {
-        const r = m.eventType === "DELETE" ? m.old : m.new;
-        if (!r || !r.col) return;
-        const path = r.col + "/" + r.id;
-        if (m.eventType === "DELETE") delete store[path]; else store[path] = r.data;
-        notify();
-      })
-      .subscribe();
+    const es = new EventSource("/api/stream", { withCredentials: true });
+    es.onmessage = (e) => {
+      let v; try { v = JSON.parse(e.data); } catch { return; }
+      const path = v.col + "/" + v.id;
+      if (v.kieu === "xoa") delete store[path]; else store[path] = v.data;
+      notify();
+    };
+    // EventSource tự nối lại khi đứt, chỉ cần ghi log cho biết
+    es.onerror = () => console.warn("[lm] luồng thay đổi đang đứt, sẽ tự nối lại");
   }
 
   /* ---------------- ghi ---------------- */
   async function day(path, data) {
     const [col, id] = tach(path);
     const truoc = clone(store[path]);
-    datLocal(path, data);                                  // hiện ngay, không bắt người dùng chờ
-    const { error } = data === undefined
-      ? await sb.from("lm_docs").delete().eq("col", col).eq("id", id)
-      : await sb.from("lm_docs").upsert({ col, id, data }, { onConflict: "col,id" });
-    if (error) { datLocal(path, truoc); throw new Error(loiGon(error)); }
-  }
-  function loiGon(e) {
-    const m = String((e && e.message) || e);
-    if (/row-level security|permission denied/i.test(m)) return "Tài khoản này không có quyền ghi.";
-    if (/Failed to fetch|NetworkError/i.test(m)) return "Không nối được máy chủ. Kiểm tra mạng rồi thử lại.";
-    return m;
+    datLocal(path, data);                            // hiện ngay, không bắt người dùng chờ
+    try {
+      if (data === undefined) await goi(`/api/docs/${col}/${id}`, { method: "DELETE" });
+      else await goi(`/api/docs/${col}/${id}`, {
+        method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(data),
+      });
+    } catch (e) { datLocal(path, truoc); throw new Error(loiGon(e)); }
   }
 
   /* ---------------- bộ truy vấn (giữ đúng ngữ nghĩa bản thử) ---------------- */
@@ -212,43 +221,43 @@
     doc: (path) => docRef(path),
   };
 
-  /* ---------------- ảnh: kho Supabase Storage ---------------- */
-  const urls = {};
-  async function blobUrl(id) {
-    if (urls[id]) return urls[id];
-    const { data } = await sb.storage.from(BUCKET).createSignedUrl(id, 60 * 60 * 8);
-    return (urls[id] = (data && data.signedUrl) || "");
-  }
+  /* ---------------- ảnh: để thẳng trên máy chủ ---------------- */
   const assets = {
     async upload(blob) {
-      const id = autoId();
-      const { error } = await sb.storage.from(BUCKET).upload(id, blob, {
-        contentType: (blob && blob.type) || "application/octet-stream", upsert: false,
+      const r = await fetch("/api/files", {
+        method: "POST", credentials: "same-origin",
+        headers: { "content-type": (blob && blob.type) || "application/octet-stream" },
+        body: blob,
       });
-      if (error) throw new Error(loiGon(error));
-      return { id };
+      const kq = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(loiGon(new Error(kq.loi || `Máy chủ trả lỗi ${r.status}`)));
+      return { id: kq.id };
     },
-    async delete(id) {
-      await sb.storage.from(BUCKET).remove([id]);
-      delete urls[id];
-    },
+    async delete(id) { try { await goi(`/api/files/${id}`, { method: "DELETE" }); } catch (e) { console.warn(e); } },
   };
-  /* <img src="/_blob/ID"> trong mã app được đổi sang đường dẫn ký tạm */
+  /* <img src="/_blob/ID"> trong mã app trỏ thẳng về /api/files/ID */
   function fixEl(el) {
+    if (!el.getAttribute) return;
     for (const attr of ["src", "href"]) {
-      const v = el.getAttribute && el.getAttribute(attr);
+      const v = el.getAttribute(attr);
       if (v && v.startsWith("/_blob/")) {
         const id = decodeURIComponent(v.slice(7));
         el.setAttribute("data-blob", id);
-        el.removeAttribute(attr);
-        blobUrl(id).then((u) => { if (u) el.setAttribute(attr, u); });
+        el.setAttribute(attr, "/api/files/" + encodeURIComponent(id));
+        return;
       }
+    }
+    /* Thẻ bị bộ theo dõi của claude-shim gỡ mất src trước khi ta kịp tắt nó đi:
+       data-blob còn đó nên vá lại được. */
+    const cu = el.getAttribute("data-blob");
+    if (cu && !el.getAttribute("src") && !el.getAttribute("href")) {
+      el.setAttribute(el.tagName === "A" ? "href" : "src", "/api/files/" + encodeURIComponent(cu));
     }
   }
   const scan = (root) => {
     if (root.nodeType !== 1) return;
     fixEl(root);
-    root.querySelectorAll('[src^="/_blob/"],[href^="/_blob/"]').forEach(fixEl);
+    root.querySelectorAll('[src^="/_blob/"],[href^="/_blob/"],[data-blob]').forEach(fixEl);
   };
   new MutationObserver((ms) => ms.forEach((m) => {
     if (m.type === "attributes") fixEl(m.target); else m.addedNodes.forEach(scan);
@@ -256,8 +265,10 @@
 
   /* ---------------- người dùng, tải tệp ---------------- */
   const user = {
-    isOwner: async () => !!(me && me.is_owner),
-    can: async (q) => (q === "data.write" ? !!(me && me.can_write) : true),
+    isOwner: async () => !!(toi && toi.laChu),
+    can: async (q) => (q === "data.write" ? !!(toi && toi.duocGhi) : true),
+    /* Mã nhân sự trong cài đặt của app, để biết người đăng nhập có vai gì */
+    nhanSu: async () => (toi && toi.nhanSu) || null,
   };
   const downloads = {
     async save({ filename, data }) {
@@ -270,30 +281,36 @@
 
   /* ---------------- khởi động ---------------- */
   const san = (async () => {
-    const { createClient } = await import(/* @vite-ignore */ LIB);
-    sb = createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-
-    let { data: { session } } = await sb.auth.getSession();
-    if (!session) { await manDangNhap(); ({ data: { session } } = await sb.auth.getSession()); }
-    if (!session) return false;
-
-    const { data: mem, error } = await sb.from("lm_members").select("*").eq("uid", session.user.id).maybeSingle();
-    if (error) { baoLoi("Không đọc được danh sách người dùng: " + loiGon(error)); return false; }
-    if (!mem) {
-      await sb.auth.signOut();
-      baoLoi("Tài khoản " + session.user.email + " chưa được thêm vào studio. Nhờ chủ studio cấp quyền rồi mở lại trang.");
-      return false;
+    let r;
+    try { r = await fetch("/api/me", { credentials: "same-origin" }); }
+    catch { return false; }                          // không có máy chủ: nhường cho bản thử
+    if (r.status === 404) return false;
+    /* Máy chủ tĩnh kiểu SPA trả về index.html cho mọi đường dẫn, kể cả /api/me.
+       Đọc không ra JSON thì coi như không có máy chủ, lùi về bản thử. */
+    if (r.status === 200) {
+      try { toi = await r.json(); } catch { return false; }
+      if (!toi || typeof toi.ten !== "string") return false;
     }
-    me = mem;
-    await napHet();
+    else if (r.status === 401) { if (!(await manDangNhap())) return false; }
+    else { baoLoi("Máy chủ studio trả lỗi " + r.status + "."); return false; }
+
+    /* Shim có bộ theo dõi ảnh riêng, trỏ vào IndexedDB rỗng. Tắt đi trước khi
+       app vẽ dữ liệu, không thì nó gỡ src của ảnh và không trả lại được. */
+    if (duoi && duoi.__theoDoiAnh) { try { duoi.__theoDoiAnh.disconnect(); } catch {} }
+    scan(document.documentElement);
+
+    try { await napHet(); } catch (e) { baoLoi("Không nạp được dữ liệu: " + loiGon(e)); return false; }
     theoDoi();
     return true;
-  })().catch((e) => { console.error("[lm-backend]", e); baoLoi("Không kết nối được kho dữ liệu: " + loiGon(e)); return false; });
+  })();
 
   const caps = { db, user, assets, downloads };
   window.claude = {
-    use: async (name) => ((await san) ? caps[name] || null : (name === "user" ? user : null)),
-    __supabase: true,
-    dangXuat: async () => { if (sb) await sb.auth.signOut(); location.reload(); },
+    use: async (name) => ((await san) ? caps[name] || null : (duoi ? duoi.use(name) : null)),
+    __server: true,
+    dangXuat: async () => {
+      try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch {}
+      location.reload();
+    },
   };
 })();
