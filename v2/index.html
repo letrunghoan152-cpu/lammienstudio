@@ -1575,10 +1575,10 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
     </div>
     <div class="card" data-muc="stk">
       <h2>Tài khoản truy cập</h2>
-      <p class="note">Mỗi nhân sự đăng nhập bằng một địa chỉ Gmail. Gắn email vào đúng người thì khi họ đăng nhập, app biết họ là ai và cho thấy đúng phần của họ.</p>
-      <div class="banner" style="margin:12px 0">Bản thử nghiệm chưa có đăng nhập thật. Danh sách này là sổ đăng ký: ai được vào, gắn với nhân sự nào. Khi chuyển sang web thật, người có email trong danh sách đăng nhập lần đầu là tự khớp vào đúng dòng.</div>
+      <p class="note">Sổ ghi chú nội bộ, để chủ studio nhớ ai dùng tài khoản nào. Quyền thật không đến từ đây.</p>
+      <div class="banner warn" style="margin:12px 0"><b>Thêm vào đây KHÔNG cấp quyền cho ai.</b> Đăng nhập đã chạy thật: tài khoản nằm trong Supabase Auth, quyền nằm ở bảng lm_members. Muốn thêm người, đặt lại mật khẩu hay cho ai nghỉ thì sửa file <b>Lam-Mien-Tai-Khoan.xlsx</b> rồi báo người dựng hệ thống áp giúp. Danh sách dưới chỉ là ghi chú.</div>
       <div class="scroll"><table id="tkTable"></table></div>
-      <button class="btn add" id="tkNew" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm tài khoản</button>
+      <button class="btn add" id="tkNew" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm vào sổ ghi chú</button>
     </div>
     <div class="card" data-muc="squyen">
       <div class="row"><h2 style="margin:0">Phân quyền</h2><span class="spacer"></span>
@@ -4743,8 +4743,13 @@ $("qLuu").addEventListener("click",async()=>{
 });
 
 /* ===== TÀI KHOẢN TRUY CẬP =====
-   Gắn một địa chỉ Gmail vào một nhân sự. Quyền của người đó đến từ các vai trò
-   của nhân sự ấy trong Cài đặt → Nhân sự, nên ở đây chỉ cần email và người. */
+   SỔ GHI CHÚ, KHÔNG PHẢI CỔNG VÀO. Viết từ thời bản thử, khi chưa có đăng nhập
+   thật. Giờ ai vào được là do bảng lm_members trong Supabase quyết định, mà bảng
+   đó không nằm trong lm_docs nên lớp db của app không với tới. Thêm một dòng ở
+   đây chỉ ghi vào kho "taikhoan" và không cấp quyền cho ai cả.
+   Sổ tài khoản thật là Lam-Mien-Tai-Khoan.xlsx ở gốc repo, áp bằng v2/tai-khoan.py.
+   Muốn màn này thành thật thì phải cho lm-supabase.js đọc lm_members ra, rồi
+   dựng lại bảng từ đó. */
 const emailHopLe = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||"").trim());
 function renderTaiKhoan(){
   $("tkNew").classList.toggle("hidden", !co("caidat.nhansu"));
@@ -4767,7 +4772,7 @@ function suaTaiKhoan(id){
   const t=id?S.taikhoan.find(x=>x.id===id):null;
   const ds=S.cfg.staff.filter(x=>x.active);
   $("khSheet").innerHTML=`<div class="head"><div><h2>${t?"Sửa tài khoản":"Thêm tài khoản"}</h2>
-      <span class="note">Email này sẽ dùng để đăng nhập khi app lên web</span></div>
+      <span class="note">Chỉ là ghi chú. Không cấp quyền đăng nhập cho ai.</span></div>
       <button class="close" data-kclose title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>
     <div class="f"><label>Địa chỉ Gmail</label><input id="tkMail" value="${esc(t?t.email:"")}" placeholder="ten@gmail.com">
       <div class="loi hidden" id="tkMailLoi"></div></div>
