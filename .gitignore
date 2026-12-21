@@ -12,4 +12,4 @@ server/data/
 server/sao-luu/
 
 # Sổ tài khoản nhân sự bản 2 — có mật khẩu thật, không bao giờ đưa lên git
-Lam-Mien-Tai-Khoan.xlsx
+Lam-Mien-Tai-Khoan*.xlsx
