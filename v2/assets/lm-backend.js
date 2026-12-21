@@ -17,6 +17,8 @@
 (function () {
   const duoi = window.claude;                       // claude-shim.js, hoặc runtime thật của claude.ai
   if (duoi && duoi.__artifact) return;              // đang trong claude.ai: không chen vào
+  const sb = (window.LM_KHO || {}).supabase || {};
+  if (sb.url && sb.anonKey) return;                 // đã chọn Supabase: nhường cho lm-supabase.js
 
   const store = {};                                 // "col/id" -> data
   const listeners = new Set();

@@ -1608,10 +1608,13 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
-<!-- Kho dữ liệu. Thứ tự này bắt buộc: claude-shim.js dựng bản thử trong máy,
-     rồi lm-backend.js giành lấy nếu thấy máy chủ studio trả lời /api/me. -->
+<!-- Kho dữ liệu. Thứ tự này bắt buộc, mỗi tầng giành quyền của tầng dưới:
+     claude-shim.js dựng bản thử trong máy → lm-backend.js lấy nếu máy chủ
+     studio trả lời /api/me → lm-supabase.js lấy nếu lm-config.js có khoá. -->
+<script src="assets/lm-config.js"></script>
 <script src="claude-shim.js"></script>
 <script src="assets/lm-backend.js"></script>
+<script src="assets/lm-supabase.js"></script>
 <script>
 /* ===== CALC START ===== */
 const DEFAULT_CFG = {
