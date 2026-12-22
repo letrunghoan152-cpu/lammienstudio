@@ -156,7 +156,7 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .tt.hoantien{background:var(--lm-bad-wash);color:var(--lm-bad);border-color:var(--lm-bad-line)}
 .ttbtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
 /* Hộp xác nhận riêng của app: khung sandbox chặn confirm() của trình duyệt */
-#hoiModal{z-index:120}   /* luôn nổi trên bảng chi tiết */
+#hoiModal{z-index:170}   /* câu hỏi xác nhận luôn nổi trên cửa sổ đã mở nó */
 /* Thanh bước của form nhập đơn */
 .wstep{display:flex;align-items:flex-start;margin:16px 0 22px}
 .wstep .wb{flex:1;position:relative;text-align:center;background:none;border:0;padding:0;font:inherit;color:var(--lm-ink-soft);cursor:pointer}
@@ -573,7 +573,7 @@ table.bkt .bar i{display:block;height:100%;border-radius:999px}
 .khSum .l{font-size:var(--lm-fs-tag);text-transform:uppercase;letter-spacing:.04em;color:var(--lm-ink-soft);font-weight:650}
 .khSum .v{font-size:var(--lm-fs-card);font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
 #khModal{z-index:120}
-.modal{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center}
+.modal{position:fixed;inset:0;z-index:110;display:flex;align-items:flex-end;justify-content:center}
 .modalBg{position:absolute;inset:0;background:rgba(28,34,48,.45)}
 .sheet{position:relative;background:var(--lm-surface);border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:16px 16px 24px;box-shadow:0 -4px 30px rgba(0,0,0,.15)}
 @media(min-width:720px){.modal{align-items:center}.sheet{border-radius:16px;max-height:85vh}}
@@ -858,7 +858,7 @@ details.rsec>.body>.card{border-radius:0;border-left:0;border-right:0;border-top
 details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 .src{display:inline-block;margin-top:3px}
 
-.qrFull{position:fixed;inset:0;z-index:9;background:rgba(28,34,48,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+.qrFull{position:fixed;inset:0;z-index:160;background:rgba(28,34,48,.7);display:flex;align-items:center;justify-content:center;padding:20px}
 .qrFull img{max-width:100%;max-height:80vh;background:var(--lm-surface);border-radius:12px;padding:10px}
 .viz svg{display:block;width:100%;height:auto;overflow:visible}
 .viz text{font-family:inherit;fill:var(--lm-ink-soft)}
@@ -917,11 +917,11 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
   .rsolo .plwrap{display:grid;grid-template-columns:minmax(0,1500px) minmax(240px,1fr);gap:26px;align-items:start}
   .rsolo .plwrap>.note{margin:0;position:sticky;top:12px}
 }
-.tip{position:fixed;z-index:20;background:var(--lm-ink);color:#fff;padding:7px 10px;border-radius:8px;font-size:var(--lm-fs-label);pointer-events:none;opacity:0;transition:opacity .12s;max-width:240px;line-height:1.35}
+.tip{position:fixed;z-index:150;background:var(--lm-ink);color:#fff;padding:7px 10px;border-radius:8px;font-size:var(--lm-fs-label);pointer-events:none;opacity:0;transition:opacity .12s;max-width:240px;line-height:1.35}
 .tip.show{opacity:1}
 .tip b{color:#fff}
 .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--lm-ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:var(--lm-fs-table);opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast{position:fixed;left:50%;bottom:18px;z-index:200;transform:translateX(-50%);background:var(--lm-ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:var(--lm-fs-table);opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .hidden{display:none!important}
 .btn.sm{padding:7px 13px;min-height:38px;font-size:var(--lm-fs-table)}
@@ -4069,6 +4069,14 @@ function openBooking(b){
       ${(canEditMonth()&&co("lich.sua"))?`<button class="btn ghost" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>`:""}
       <span class="spacer"></span>${ttPhuHtml(b)}</div>`;
   $("bkModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+  moCuaSo($("bkSheet"));
+}
+/* Mở một cửa sổ: con trỏ bàn phím chuyển vào trong, ô vừa bấm ngoài trang thôi được chọn */
+function moCuaSo(sh){
+  if(!sh) return;
+  if(document.activeElement && document.activeElement!==document.body && !sh.contains(document.activeElement)) document.activeElement.blur();
+  sh.setAttribute("tabindex","-1");
+  requestAnimationFrame(()=>{ const n=sh.querySelector("[autofocus]")||sh.querySelector(".close")||sh; try{ n.focus({preventScroll:true}); }catch(e){} });
 }
 function formInSheet(){ return $("bForm").parentElement !== $("bkCard"); }
 function editInSheet(b){
