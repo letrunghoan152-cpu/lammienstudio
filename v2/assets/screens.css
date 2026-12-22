@@ -927,3 +927,41 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
   .phBar .close{position:absolute;top:10px;right:12px}
 }
 /* bảng phiếu riêng đã bỏ, chỉ giữ kiểu số phiếu dùng trong cửa sổ phiếu */
+
+/* ===== Ô buổi chụp trong lịch: nền đặc, chữ trắng =====
+   Trước đây nền chỉ tô nhạt nên nhìn mờ, khó phân biệt. Nay tô đặc như lịch Google:
+   mỗi gói (hoặc trạng thái, hoặc nhân sự) một mảng màu rõ, chữ trắng nổi hẳn lên. */
+#bkPC .pcEv, #bkPC .pcM .pill{border:0;color:#fff}
+#bkPC .pcEv{padding:9px 12px;box-shadow:0 1px 2px rgba(28,34,48,.22);transition:filter .12s ease, box-shadow .12s ease}
+#bkPC .pcEv.sm{padding:6px 9px}
+#bkPC .pcEv .nm, #bkPC .pcM .pill b{color:#fff}
+#bkPC .pcEv .gi, #bkPC .pcEv .ns, #bkPC .pcM .pill span{color:rgba(255,255,255,.93)}
+#bkPC .pcEv .tt{background:rgba(255,255,255,.22);color:#fff;border:0;font-weight:600}
+#bkPC .pcEv .ttx{color:rgba(255,255,255,.92)}
+#bkPC .pcEv:hover{filter:brightness(.92);box-shadow:0 3px 12px rgba(28,34,48,.26);z-index:20}
+#bkPC .pcEv.chong{box-shadow:-3px 0 0 var(--lm-surface),0 1px 4px rgba(28,34,48,.26)}
+#bkPC .pcEv.chong:hover{box-shadow:-3px 0 0 var(--lm-surface),0 3px 12px rgba(28,34,48,.3)}
+#bkPC .pcM .pill{padding:4px 8px}
+
+#bkPC .pcEv.g0, #bkPC .pcM .pill.g0{background:var(--lm-pkg-1-dam)}
+#bkPC .pcEv.g1, #bkPC .pcM .pill.g1{background:var(--lm-pkg-2-dam)}
+#bkPC .pcEv.g2, #bkPC .pcM .pill.g2{background:var(--lm-pkg-3-dam)}
+#bkPC .pcEv.g3, #bkPC .pcM .pill.g3{background:var(--lm-pkg-4-dam)}
+#bkPC .pcEv.g4, #bkPC .pcM .pill.g4{background:var(--lm-pkg-5-dam)}
+#bkPC .pcEv.g5, #bkPC .pcM .pill.g5{background:var(--lm-pkg-6-dam)}
+#bkPC .pcEv.t_datcoc,   #bkPC .pcM .pill.t_datcoc{background:var(--lm-tt-datcoc)}
+#bkPC .pcEv.t_chupxong, #bkPC .pcM .pill.t_chupxong{background:var(--lm-tt-chupxong)}
+#bkPC .pcEv.t_giaoanh,  #bkPC .pcM .pill.t_giaoanh{background:var(--lm-tt-giaoanh)}
+#bkPC .pcEv.t_hoantien, #bkPC .pcM .pill.t_hoantien{background:var(--lm-tt-hoantien)}
+#bkPC .pcEv.huy, #bkPC .pcM .pill.huy{background:var(--lm-tt-huy);opacity:.7}
+#bkPC .pcEv.huy .nm, #bkPC .pcM .pill.huy b{color:#fff;text-decoration:line-through}
+
+/* Chú thích màu dưới lịch dùng đúng màu của ô */
+#bkPC .ttleg i.g0{background:var(--lm-pkg-1-dam)} #bkPC .ttleg i.g1{background:var(--lm-pkg-2-dam)}
+#bkPC .ttleg i.g2{background:var(--lm-pkg-3-dam)} #bkPC .ttleg i.g3{background:var(--lm-pkg-4-dam)}
+#bkPC .ttleg i.g4{background:var(--lm-pkg-5-dam)} #bkPC .ttleg i.g5{background:var(--lm-pkg-6-dam)}
+#bkPC .ttleg i.t_datcoc{background:var(--lm-tt-datcoc);border-color:transparent;border-style:solid}
+#bkPC .ttleg i.t_chupxong{background:var(--lm-tt-chupxong)}
+#bkPC .ttleg i.t_giaoanh{background:var(--lm-tt-giaoanh)}
+#bkPC .ttleg i.t_hoantien{background:var(--lm-tt-hoantien)}
+#bkPC .ttleg i.t_huy{background:var(--lm-tt-huy)}
