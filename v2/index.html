@@ -1072,7 +1072,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <symbol id="ic-sua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16.2 3.9a2.1 2.1 0 0 1 3 3L9 17.1l-4 1 1-4z"></path><path d="M14.5 5.8l3 3"></path></symbol>
 <symbol id="ic-xoa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6.5V4.3h5v2.2"></path><path d="M6.6 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h5.8a1.6 1.6 0 0 0 1.6-1.5l.9-13"></path><path d="M10.4 10.5v6.4M13.6 10.5v6.4"></path></symbol>
 <symbol id="ic-luu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.4a1.9 1.9 0 0 1 1.9-1.9h9.3L20.5 8v10.6a1.9 1.9 0 0 1-1.9 1.9H6.4a1.9 1.9 0 0 1-1.9-1.9z"></path><path d="M8 3.5v5h7v-5M8 20.5v-6h8v6"></path></symbol>
-<symbol id="ic-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"></path><path d="M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="7" y="14.5" width="10" height="6" rx="1.4"></rect></symbol>
+<symbol id="ic-anh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.2"></rect><circle cx="8.6" cy="10" r="1.6"></circle><path d="M3.4 16.6l4.3-4a1.7 1.7 0 0 1 2.3 0l3.6 3.4m0 0l2-1.9a1.7 1.7 0 0 1 2.3 0l2.1 2"></path></symbol><symbol id="ic-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"></path><path d="M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="7" y="14.5" width="10" height="6" rx="1.4"></rect></symbol>
 <symbol id="ic-taixuong" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11.3M7.8 10.8L12 15l4.2-4.2"></path><path d="M4.5 17.5v1.6a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.6"></path></symbol>
 <symbol id="ic-dong" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></symbol>
 <symbol id="ic-thuyetminh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.4c0-2.3 2.6-3.9 5-3.9h3.4v12.9H17c-2.4 0-5 1.1-5 3.3"></path><path d="M12 7.4c0-2.3-2.6-3.9-5-3.9H3.6v12.9H7c2.4 0 5 1.1 5 3.3"></path></symbol>
@@ -1117,21 +1117,6 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <p class="note">Mở tab Bảng lương để xem phiếu lương và chi tiết từng ca.</p></div>
   </section>
 
-  <section id="tab-phieu" class="hidden">
-    <div class="pgSub"><span class="note">Phiếu đã lập giữ nguyên nội dung lúc lập. Đổi mẫu chỉ áp dụng cho phiếu lập về sau.</span></div>
-    <div class="card tbl">
-      <div class="cHd khTool">
-        <div class="srch"><svg class="ic" aria-hidden="true"><use href="#ic-tim"></use></svg><input id="phTim" placeholder="Tìm số phiếu, mã đơn hoặc tên khách…" aria-label="Tìm phiếu"></div>
-        <div class="chips" id="phLoc">
-          <button type="button" class="chip on" data-f="all">Tất cả</button>
-          <button type="button" class="chip" data-f="chua">Chưa lập phiếu</button>
-          <button type="button" class="chip" data-f="roi">Đã lập phiếu</button>
-        </div>
-      </div>
-      <div class="scroll"><table id="phBang" class="pht"></table></div>
-      <p class="cFt" id="phTong"></p>
-    </div>
-  </section>
   <section id="tab-khach" class="hidden">
     <div class="pgSub"><span class="note">Hồ sơ từng người, tính trên toàn bộ lịch sử chứ không riêng tháng đang xem.</span><span class="spacer"></span>
       <button class="btn add" id="khNew"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm khách</button></div>
@@ -2073,7 +2058,6 @@ const NAV=[
   {nhom:"", muc:[
     {tab:"dash",    id:"", ten:"Tổng quan", ic:"tongquan"},
     {tab:"booking", id:"", ten:"Lịch chụp", ic:"lich"},
-    {tab:"phieu",   id:"", ten:"Phiếu xác nhận", ic:"phieu", quyen:"lich.xem.tatca"},
     {tab:"khach",   id:"", ten:"Khách hàng", ic:"khach"}]},
   {nhom:"Tiền", muc:[
     {tab:"ledger",  id:"lg",  ten:"Sổ thu chi", ic:"so"},
@@ -2093,12 +2077,12 @@ const NAV=[
     {tab:"settings", id:"spkg",   ten:"Gói chụp", ic:"goi"},
     {tab:"settings", id:"scat",   ten:"Danh mục chi", ic:"danhmuc"},
     {tab:"settings", id:"sstaff", ten:"Nhân sự", ic:"nhansu"},
-    {tab:"settings", id:"sstudio", ten:"Phiếu xác nhận", ic:"mauphieu"},
+    {tab:"settings", id:"sstudio", ten:"Mẫu phiếu xác nhận", ic:"mauphieu"},
     {tab:"settings", id:"stk",     ten:"Tài khoản truy cập", ic:"taikhoan"},
     {tab:"settings", id:"squyen",  ten:"Phân quyền", ic:"phanquyen"},
     {tab:"settings", id:"xls",     ten:"Xuất Excel", ic:"excel"}]}
 ];
-const TAT_CA_TAB=["dash","booking","phieu","khach","ledger","ung","report","payroll","settings"];
+const TAT_CA_TAB=["dash","booking","khach","ledger","ung","report","payroll","settings"];
 const mucDuoc = m => tabDuoc(m.tab) && (!m.quyen || co(m.quyen));
 function renderNav(){
   let h="";
@@ -2794,7 +2778,7 @@ function bkMatch(b){
     if(S.range==="no" && bookingOwed(b)<=0) return false;
     if(BK_VIEC[S.range] && !BK_VIEC[S.range].khop(b)) return false;
   }
-  if(S.q && laTimMa(S.q)) return khopMa(b,S.q);
+  if(S.q && laTimMa(S.q)) return khopMa(b,S.q) || khopPhieu(b,S.q);
   if(S.q){
     const pk=pkgOf(S.cfg,b.pkg), pk2=b.pkg2?pkgOf(S.cfg,b.pkg2):null;
     const d=b.date||"", dd=d.slice(8,10), mm=d.slice(5,7), yy=d.slice(0,4);
@@ -2803,6 +2787,7 @@ function bkMatch(b){
                       `${Number(dd)}.${Number(mm)}.${yy}`, `${yy}.${mm}.${dd}`,
                       DOW[new Date(d+"T00:00:00").getDay()]] : [];
     const hay=" "+sepq([b.customer, pk&&pk.name, pk2&&pk2.name, b.note, timeLabel(b.time), ...ngay,
+      phMaSo(b),
       ...(S.cfg.roles||[]).flatMap(ro=>((normAssign(b,S.cfg)[ro.id])||[]).map(x=>x.name))].filter(Boolean).join(" "));
     const q=sepq(S.q);
     // Gõ ngày thì khớp từ đầu số, để "3.11" không ra nhầm 13.11 và 23.11
@@ -3360,54 +3345,18 @@ $("uAnhO").addEventListener("drop",e=>{ const d=e.target.closest("#uDrop"); if(!
   e.preventDefault(); d.classList.remove("over"); uNhanAnh(e.dataTransfer.files&&e.dataTransfer.files[0]); });
 $("uAnhO").addEventListener("click",e=>{ if(e.target.id==="uAnhBo"){ U.anh=""; uVeAnh(); } });
 
-/* ===== Trang riêng: danh sách phiếu xác nhận của tháng ===== */
-function renderPhieuTab(){
-  const ds=buoiThayDuoc([...S.bookings]).filter(b=>ttOf(b)!=="huy")
-    .sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
-  const coPhieu=b=>phCuaBuoi(b.id);
-  const loc=S.phLoc||"all", tim=khNorm(($("phTim")&&$("phTim").value)||"");
-  const ls=ds.filter(b=>{
-    if(loc==="chua" && coPhieu(b)) return false;
-    if(loc==="roi" && !coPhieu(b)) return false;
-    if(!tim) return true;
-    const pf=coPhieu(b);
-    return khNorm(b.customer).includes(tim) || khNorm(b.ma||"").includes(tim) || khNorm((pf&&pf.so)||"").includes(tim);
-  });
-  const daLap=ds.filter(coPhieu).length;
-  $("phTong").textContent = `${ds.length} buổi trong tháng · ${daLap} đã lập phiếu · ${ds.length-daLap} chưa lập. Bấm một dòng để mở phiếu.`;
-  document.querySelectorAll("#phLoc .chip").forEach(c=>c.classList.toggle("on", c.dataset.f===loc));
-  $("phBang").innerHTML = !ls.length
-    ? `<tbody><tr><td class="tdTrong">${ds.length
-        ? trongHtml("tim","Không có buổi nào khớp.","Đổi từ khoá tìm hoặc bộ lọc.","")
-        : trongHtml("phieu","Chưa có buổi nào trong tháng này.","Có buổi chụp rồi mới lập được phiếu xác nhận.","")}</td></tr></tbody>`
-    : `<thead><tr><th>Số phiếu</th><th>Khách</th><th>Ngày chụp</th>
-         <th class="n">Tổng phiếu</th><th class="n">Còn lại</th><th>Trạng thái</th><th></th></tr></thead>
-       <tbody>${ls.map(b=>{ const pf=coPhieu(b), tong=bookingTotal(b), con=Math.max(0,tong-bookingPaid(b));
-        return `<tr data-pb="${esc(b.id)}" class="click" tabindex="0">
-          <td>${pf?`<span class="soPh">${esc(pf.so)}</span>`:'<span class="note">—</span>'}</td>
-          <td><b>${esc(b.customer||"(chưa có tên)")}</b>${b.ma?`<div class="sub mono">${esc(b.ma)}</div>`:""}</td>
-          <td class="d">${dmy(b.date)}${b.time?`<div class="sub">${esc(b.time)}</div>`:""}</td>
-          <td class="n">${fmt(tong)}</td>
-          <td class="n ${con?"owe":""}">${con?fmt(con):"0đ"}</td>
-          <td>${pf?'<span class="tt u_duyet">Đã lập phiếu</span>':'<span class="tt u_cho">Chưa lập phiếu</span>'}</td>
-          <td class="n"><button type="button" class="btn sm ghost" data-pb2="${esc(b.id)}">${pf?"Mở phiếu":"Lập phiếu"}</button></td>
-        </tr>`; }).join("")}</tbody>`;
-}
-$("phLoc").addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(!c) return;
-  S.phLoc=c.dataset.f; renderPhieuTab(); });
-$("phTim").addEventListener("input",()=>renderPhieuTab());
-$("phBang").addEventListener("click",e=>{ const r=e.target.closest("[data-pb2]")||e.target.closest("[data-pb]"); if(!r) return;
-  const id=r.dataset.pb2||r.dataset.pb; const b=S.bookings.find(x=>x.id===id); if(b) phMo(b); });
-
 /* ===== Phiếu xác nhận dịch vụ gửi khách ===== */
 const PH = {bid:null, d:null};
 const phStudio = () => ({...DEFAULT_CFG.studio, ...(S.cfgLive&&S.cfgLive.studio||{}), ...((S.cfg&&S.cfg.studio)||{})});
 const phTien = n => (Math.round(Number(n)||0)).toLocaleString("vi-VN");
-const phCuaBuoi = id => (S.phieu||[]).find(x=>x.bookingId===id);
-function phMaMoi(b){
-  const d=(b.date||today()).replace(/-/g,"");
-  const chu="ABCDEFGHJKLMNPQRSTUVWXYZ", r=n=>Array.from({length:n},()=>chu[Math.floor(Math.random()*chu.length)]).join("");
-  return `${(phStudio().tienTo||"HD").toUpperCase()}-${d}-${r(4)}-${r(3)}`;
+/* Số phiếu đi theo mã đơn, chỉ đổi tiền tố: LM-261222-02 → HD-261222-02.
+   Nhờ vậy phiếu không cần lưu mà số vẫn y nguyên mỗi lần mở, khách đọc số nào
+   là tra ra đúng buổi đó. Buổi cũ chưa có mã thì ghép từ ngày chụp và mã buổi. */
+function phMaSo(b){
+  const tt=(phStudio().tienTo||"HD").toUpperCase();
+  if(b.ma) return tt+"-"+String(b.ma).replace(/^[A-Za-z]+-/,"");
+  const d=(b.date||today()).replace(/-/g,"").slice(2);
+  return `${tt}-${d}-${String(b.id||"").slice(-4).toUpperCase()}`;
 }
 const THU={0:"Chủ Nhật",1:"Thứ Hai",2:"Thứ Ba",3:"Thứ Tư",4:"Thứ Năm",5:"Thứ Sáu",6:"Thứ Bảy"};
 function phNgayDep(iso){ if(!iso) return "—"; const d=new Date(iso+"T00:00:00"); return `${THU[d.getDay()]}, ${dmy(iso)}`; }
@@ -3427,19 +3376,21 @@ function phGoiYNoiDung(b){
   return L.join("\n");
 }
 function phMo(b){
-  const cu=phCuaBuoi(b.id), st=phStudio(), kh=khCuaBuoi(b);
+  const st=phStudio(), kh=khCuaBuoi(b);
   PH.bid=b.id;
-  PH.d = cu ? {...cu} : {
-    bookingId:b.id, month:b.month||(b.date||"").slice(0,7), so:phMaMoi(b), ngayLap:today(),
-    tenKhach:b.customer||"", sdt:(kh&&kh.phone)||"", email:"", diaDiem:"",
+  // Phiếu không lưu ở đâu cả: mỗi lần mở là dựng lại đúng theo buổi chụp lúc này
+  PH.d = {
+    bookingId:b.id, month:b.month||(b.date||"").slice(0,7), so:phMaSo(b), ngayLap:today(),
+    tenKhach:b.customer||"", sdt:(kh&&kh.phone)||"", diaDiem:"",
     noiDung:phGoiYNoiDung(b) || st.ghiChu || "", dieuKhoan:st.dieuKhoan||""
   };
   phVe(); $("phModal").classList.remove("hidden");
+  phNapAnh().catch(()=>{});   // nạp sẵn để lúc bấm Chép ảnh là có ngay
 }
 function phDong(){ $("phModal").classList.add("hidden"); PH.bid=null; PH.d=null; }
 function phDoc(){
   const g=id=>document.getElementById(id); if(!g("phTen")) return; const d=PH.d;
-  d.tenKhach=g("phTen").value.trim(); d.sdt=g("phSdt").value.trim(); d.email=g("phEmail").value.trim();
+  d.tenKhach=g("phTen").value.trim(); d.sdt=g("phSdt").value.trim();
   d.diaDiem=g("phDiaDiem").value.trim(); d.noiDung=g("phNoiDung").value; d.dieuKhoan=g("phDieuKhoan").value;
 }
 /* Bảng tiền trên phiếu: đơn giá là giá niêm yết, chênh lệch hiện ở cột Giảm */
@@ -3514,12 +3465,11 @@ function phA4Html(b, dIn, stIn){
     <div class="a4Two">
       <div><div class="a4H">Khách hàng</div>
         <div class="a4Kv2"><span>Họ tên</span><b>${esc(d.tenKhach||"—")}</b></div>
-        <div class="a4Kv2"><span>Điện thoại</span><b>${esc(d.sdt||"—")}</b></div>
-        <div class="a4Kv2"><span>Email</span><b>${esc(d.email||"—")}</b></div></div>
+        <div class="a4Kv2"><span>Điện thoại</span><b>${esc(d.sdt||"—")}</b></div></div>
       <div><div class="a4H">Buổi chụp</div>
         <div class="a4Kv2"><span>Ngày chụp</span><b>${esc(phNgayDep(b.date))}</b></div>
         <div class="a4Kv2"><span>Giờ chụp</span><b>${esc(phGioDep(b))}</b></div>
-        <div class="a4Kv2"><span>Địa điểm</span><b>${esc(d.diaDiem||"—")}</b></div></div>
+        <div class="a4Kv2"><span>Địa điểm</span><b>${esc(d.diaDiem||st.diaChi||"—")}</b></div></div>
     </div>
     <table class="a4Tb"><thead><tr><th>Mô tả</th><th class="r">SL</th><th class="r">Đơn giá</th>
       ${giam?'<th class="r">Giảm</th>':""}<th class="r">Thành tiền</th></tr></thead>
@@ -3550,10 +3500,9 @@ function phVe(){
     <div class="phBar" data-print-hide="true">
       <div><b>Phiếu xác nhận dịch vụ</b><div class="note mono">${esc(d.so)}</div></div>
       <span class="spacer"></span>
-      <button type="button" class="btn ghost" id="phDongBo">Lấy lại từ buổi chụp</button>
-      <button type="button" class="btn ghost" id="phTin">Bản tin nhắn</button>
-      <button type="button" class="btn ghost" id="phIn"><svg class="ic" aria-hidden="true"><use href="#ic-in"></use></svg>In hoặc lưu PDF</button>
-      <button type="button" class="btn" id="phLuu"><svg class="ic" aria-hidden="true"><use href="#ic-luu"></use></svg>Lưu phiếu</button>
+      <button type="button" class="btn ghost" id="phTin" title="Chép bản chữ gọn vào bộ nhớ tạm, dán vào Zalo cho khách đọc"><span class="phDai">Bản tin nhắn</span><span class="phNgan">Tin nhắn</span></button>
+      <button type="button" class="btn" id="phAnh" title="Chép ảnh phiếu vào bộ nhớ tạm, dán thẳng vào Zalo"><svg class="ic" aria-hidden="true"><use href="#ic-anh"></use></svg>Chép ảnh</button>
+      <button type="button" class="btn ghost" id="phIn" title="Mở hộp in của máy. Chọn “Lưu thành PDF” nếu muốn file PDF."><svg class="ic" aria-hidden="true"><use href="#ic-in"></use></svg><span class="phDai">In hoặc lưu PDF</span><span class="phNgan">In / PDF</span></button>
       <button type="button" class="close" data-phdong title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button>
     </div>
     <div class="phBody">
@@ -3561,7 +3510,6 @@ function phVe(){
         <div class="card"><h2 style="font-size:16px">Khách và buổi chụp</h2>
           <div class="f2"><div class="f"><label for="phTen">Tên khách</label><input id="phTen" value="${esc(d.tenKhach)}"></div>
             <div class="f"><label for="phSdt">Điện thoại / Zalo</label><input id="phSdt" value="${esc(d.sdt)}"></div></div>
-          <div class="f"><label for="phEmail">Email</label><input id="phEmail" value="${esc(d.email)}" placeholder="Bỏ trống nếu khách không dùng email"></div>
           <div class="f"><label for="phDiaDiem">Địa điểm</label><input id="phDiaDiem" value="${esc(d.diaDiem)}" placeholder="Bỏ trống nếu chụp tại studio"></div>
           <p class="note">Ngày giờ và tiền lấy thẳng từ buổi chụp, sửa ở phần Lịch chụp thì phiếu đổi theo.</p>
         </div>
@@ -3572,6 +3520,12 @@ function phVe(){
         <div class="card"><h2 style="font-size:16px">Điều khoản</h2>
           <textarea id="phDieuKhoan" rows="5">${esc(d.dieuKhoan)}</textarea>
           <p class="note">Nhiều dòng thì phiếu tự đánh số thứ tự. Sửa mẫu mặc định ở Cài đặt, mục Thông tin studio.</p>
+        </div>
+        <div class="card phGiup"><h2 style="font-size:16px">Phiếu này không cần lưu</h2>
+          <p>Phiếu luôn lấy thẳng từ buổi chụp: tên khách, ngày giờ, gói, tiền đã trả, còn lại. Sửa buổi chụp bên <b>Lịch chụp</b> thì mở phiếu ra là đã đúng, không phải lưu lại lần nào.</p>
+          <p><b>Số phiếu đi theo mã đơn</b> — phiếu này là ${esc(d.so)}${b.ma?`, buổi chụp là ${esc(b.ma)}`:""}. Khách đọc số nào, anh gõ số đó vào ô tìm bên Lịch chụp là ra đúng buổi.</p>
+          <p><b>Mấy ô bên trên chỉ dùng cho lần gửi này</b>, ví dụ ghi thêm địa điểm chụp tại nhà khách. Đóng phiếu là về lại đúng theo buổi chụp. Muốn đổi hẳn thì sửa ở Lịch chụp, hoặc sửa mẫu chung ở Cài đặt, mục Mẫu phiếu xác nhận.</p>
+          <p><b>Chép ảnh</b> — chép nguyên tờ phiếu thành ảnh vào bộ nhớ tạm, dán thẳng vào Zalo, Messenger. Máy nào không cho chép ảnh thì app tải file JPG về. <b>Bản tin nhắn</b> — chép bản chữ gọn. <b>In hoặc lưu PDF</b> — mở hộp in của máy.</p>
         </div>
       </div>
       <div class="phXem">${phA4Html(b)}</div>
@@ -3595,23 +3549,49 @@ function phTinNhan(b){
   if(st.camOn) L.push("", st.camOn);
   return L.join("\n");
 }
-async function phLuu(){
-  phDoc(); const b=S.bookings.find(x=>x.id===PH.bid); if(!b) return;
-  if(!co("lich.sua")){ toast("Anh không có quyền sửa."); return; }
-  const d={...PH.d, bookingId:b.id, month:b.month||(b.date||"").slice(0,7), updatedAt:new Date().toISOString()};
-  const cu=phCuaBuoi(b.id);
-  if(!cu) d.createdAt=new Date().toISOString();
-  try{
-    // một buổi một phiếu, nên lấy luôn mã buổi làm mã phiếu trong kho dữ liệu
-    await S.db.collection("phieu").doc(b.id).set(d);
-    ghiNhatKy("booking", b.id, "sua", `${cu?"Sửa":"Lập"} phiếu xác nhận ${d.so} — ${b.customer||""}`, []);
-    toast("Đã lưu phiếu");
-    const i=(S.phieu||[]).findIndex(x=>x.bookingId===b.id);
-    if(i>=0) S.phieu[i]={...S.phieu[i], ...d}; else (S.phieu=S.phieu||[]).push({id:b.id, ...d});
-    if(S.tab==="phieu") renderPhieuTab();
-  }catch(err){ handleWriteErr(err); }
+/* ===== Chép phiếu thành ảnh để dán vào Zalo =====
+   Dùng html-to-image: trình duyệt tự vẽ đúng tờ phiếu đang xem, nên ảnh giống hệt bản in. */
+function phNapAnh(){
+  if(window.htmlToImage) return Promise.resolve(window.htmlToImage);
+  return phNapAnh.p ||= new Promise((ok,hong)=>{
+    const s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.13/html-to-image.min.js"; s.crossOrigin="anonymous";
+    s.integrity="sha512-iZ2ORl595Wx6miw+GuadDet4WQbdSWS3JLMoNfY8cRGoEFy6oT3G9IbcrBeL6AfkgpA51ETt/faX6yLV+/gFJg==";
+    const loi=()=>{ phNapAnh.p=null; s.remove(); const e=new Error("thuvien"); e.code="thuvien"; hong(e); };
+    s.onload=()=>window.htmlToImage?ok(window.htmlToImage):loi(); s.onerror=loi;
+    document.head.appendChild(s);
+  });
 }
-
+let phFontCss=null;   // phông chữ nhúng vào ảnh, lấy một lần rồi dùng lại cho nhanh
+async function phAnhBlob(kieu){
+  const el=$("phSheet") && $("phSheet").querySelector(".a4");
+  if(!el) throw new Error("khong-co-phieu");
+  const lib=await phNapAnh();
+  if(phFontCss===null){ try{ phFontCss=await lib.getFontEmbedCSS(el); }catch(e){ phFontCss=false; } }
+  const o={pixelRatio:2.5, backgroundColor:"#FFFFFF", style:{boxShadow:"none",margin:"0"}, ...(phFontCss?{fontEmbedCSS:phFontCss}:{})};
+  if(kieu!=="jpg") return lib.toBlob(el,o);
+  // bản JPG để tải về: toBlob của thư viện luôn ra PNG, nên đi đường toJpeg rồi tự đổi thành tệp
+  const url=await lib.toJpeg(el,{...o,quality:.92});
+  return await (await fetch(url)).blob();
+}
+async function phTaiAnh(){
+  const b=await phAnhBlob("jpg"), u=URL.createObjectURL(b), a=document.createElement("a");
+  a.href=u; a.download=`Phieu-${(PH.d&&PH.d.so)||"xac-nhan"}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),8000);
+}
+function phChepAnh(){
+  const bt=$("phAnh"); if(!bt || phChepAnh.dangLam) return;
+  const nhan=bt.innerHTML; phChepAnh.dangLam=true; bt.disabled=true; bt.textContent="Đang tạo ảnh…";
+  const xong=()=>{ phChepAnh.dangLam=false; bt.disabled=false; bt.innerHTML=nhan; };
+  const loiChu=e=>e && e.code==="thuvien" ? "Không tải được bộ tạo ảnh, anh kiểm tra mạng rồi thử lại" : "Chưa tạo được ảnh phiếu, anh thử lại giúp";
+  const taiVe=err=>phTaiAnh().then(()=>toast("Máy không cho chép thẳng ảnh — đã tải file JPG về cho anh"))
+      .catch(e=>toast(loiChu(e&&e.code?e:err))).finally(xong);
+  // ClipboardItem phải dựng ngay trong lúc bấm, nếu không Safari chặn
+  if(!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)){ taiVe(); return; }
+  navigator.clipboard.write([new ClipboardItem({"image/png": phAnhBlob("png")})])
+    .then(()=>{ toast("Đã chép ảnh phiếu, dán thẳng vào Zalo là được"); xong(); })
+    .catch(taiVe);
+}
 /* ===== Cửa sổ Thêm / sửa một lần thanh toán ===== */
 const TTP = {bid:null, idx:null, d:null};
 const ttpLoai = {coc:"Đặt cọc", tt:"Thanh toán", bu:"Trả nốt"};
@@ -4085,7 +4065,7 @@ function openBooking(b){
 
     ${laChu()?nhatKyHtml(b.id):""}
     <div class="bkActs">
-      ${co("lich.xem.tatca")?`<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Lập phiếu xác nhận</button>`:""}
+      ${co("lich.xem.tatca")?`<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Phiếu xác nhận</button>`:""}
       ${(canEditMonth()&&co("lich.sua"))?`<button class="btn ghost" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>`:""}
       <span class="spacer"></span>${ttPhuHtml(b)}</div>`;
   $("bkModal").classList.remove("hidden"); document.body.style.overflow="hidden";
@@ -4238,11 +4218,8 @@ $("bkModal").addEventListener("click",e=>{
 });
 $("phModal").addEventListener("click",e=>{
   if(e.target.closest("[data-phdong]")) return phDong();
-  if(e.target.closest("#phLuu")) return phLuu();
   if(e.target.closest("#phIn")){ phDoc(); phVe(); setTimeout(()=>window.print(),80); return; }
-  if(e.target.closest("#phDongBo")){ const b=S.bookings.find(x=>x.id===PH.bid); if(!b) return;
-    const kh=khCuaBuoi(b); PH.d.tenKhach=b.customer||""; PH.d.sdt=(kh&&kh.phone)||PH.d.sdt;
-    PH.d.noiDung=phGoiYNoiDung(b); phVe(); toast("Đã lấy lại từ buổi chụp"); return; }
+  if(e.target.closest("#phAnh")){ if(phChepAnh.dangLam) return; phDoc(); phVe(); phChepAnh(); return; }
   if(e.target.closest("#phTin")){ const b=S.bookings.find(x=>x.id===PH.bid); if(!b) return;
     phDoc(); const t=phTinNhan(b);
     navigator.clipboard.writeText(t).then(()=>toast("Đã chép bản tin nhắn, dán vào Zalo là được"))
@@ -4511,6 +4488,8 @@ function maMoi(isoTao, daCo){
 // Chuỗi tìm kiếm có phải đang gõ mã đơn không: có chữ LM, hoặc từ 6 chữ số trở lên
 const laTimMa = q => /lm/i.test(q) || maChuan(q).replace(/\D/g,"").length>=6;
 const khopMa = (b,q) => !!b.ma && maChuan(b.ma).includes(maChuan(q));
+// Số phiếu xác nhận cũng tìm được ngay ở ô tìm của Lịch chụp
+const khopPhieu = (b,q) => maChuan(phMaSo(b)).includes(maChuan(q));
 function maHtml(b){ return b.ma ? `<span class="ma">${esc(b.ma)}</span>` : ""; }
 async function chepMa(ma){
   try{ await navigator.clipboard.writeText(ma); toast("Đã chép mã "+ma); }
@@ -6724,7 +6703,6 @@ function render(){
   if(S.tab==="dash") renderDash();
   if(S.tab==="booking") renderBookings();
   if(S.tab==="ung") renderUng();
-  if(S.tab==="phieu") renderPhieuTab();
   if(S.tab==="khach") renderKhach();
   if(S.tab==="settings" && S.muc==="stk") renderTaiKhoan();
   if(S.tab==="settings" && S.muc==="squyen") lmPhanQuyen.ve();
@@ -6811,7 +6789,7 @@ function stQuyenVaKhoa(){
 }
 function subscribeMonth(){
   S.unsubs.forEach(u=>{try{u()}catch(e){}}); S.unsubs=[];
-  S.bookings=[]; S.phieu=[]; S.ungchi=[]; S.adjusts=[]; S.ledger=[]; S.nhatky=[]; S.lock=null; S.bal=null; S.balPrev=null;
+  S.bookings=[]; S.ungchi=[]; S.adjusts=[]; S.ledger=[]; S.nhatky=[]; S.lock=null; S.bal=null; S.balPrev=null;
   if(!S.db) return;
   const m=S.month, onErr=e=>{ console.error(e); stLoiMang(); };
   stDangTai();
@@ -6819,7 +6797,6 @@ function subscribeMonth(){
   const ok=()=>{ S.lanCuoi=new Date(); if(first){ first=false; clearTimeout(timer); stXong(); } };
   S.unsubs.push(S.db.collection("bookings").where("month","==",m).onSnapshot(s=>{ok(); S.bookings=snapList(s); khHopNhat(); render();},onErr));
   S.unsubs.push(S.db.collection("ungchi").where("month","==",m).onSnapshot(s=>{S.ungchi=snapList(s); if(S.tab==="ung") renderUng(); if(S.tab==="dash") renderDash();},onErr));
-  S.unsubs.push(S.db.collection("phieu").where("month","==",m).onSnapshot(s=>{S.phieu=snapList(s); if(S.tab==="phieu") renderPhieuTab();},onErr));
   S.unsubs.push(S.db.collection("nhatky").where("thang","==",m).onSnapshot(s=>{S.nhatky=snapList(s); render();},onErr));
   S.unsubs.push(S.db.doc("locks/"+m).onSnapshot(d=>{S.lock=d.exists?d.data():null; if(syncCfg()){ renderPkgChips(); renderPreview(); } render();},onErr));
   if(S.isOwner) S.unsubs.push(S.db.collection("adjust").where("month","==",m).onSnapshot(s=>{S.adjusts=snapList(s); render();},onErr));

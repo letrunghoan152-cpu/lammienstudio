@@ -516,11 +516,7 @@ table.kht .khTag{margin-left:8px}
 /* ===================== PHIẾU XÁC NHẬN ===================== */
 #tab-phieu{max-width:1180px}
 #tab-phieu .pgSub{margin-bottom:14px} #tab-phieu .pgSub .note{font-size:14px}
-table.pht{min-width:860px}
-table.pht td b{font-weight:600}
-table.pht td.d{color:var(--lm-ink-soft);white-space:nowrap}
-table.pht td.owe{color:var(--lm-warn)}
-.soPh,table.pht .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.soPh{font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .soPh{background:#F1EEE7;border-radius:5px;padding:3px 8px;white-space:nowrap}
 /* cửa sổ lập phiếu: cột soạn 300–420px, cột xem trước nền #EFECE4 */
 .phBody{grid-template-columns:minmax(300px,420px) minmax(0,1fr)}
@@ -916,3 +912,18 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
 .gioWheel .wit.on{color:var(--lm-ink);font-weight:650}
 .gioWheel .wsep{align-self:center;font-size:17px;font-weight:650;color:var(--lm-ink);
   padding:0 2px;pointer-events:none;position:relative;z-index:1}
+
+/* Phiếu xác nhận: thẻ giải thích mấy nút ở thanh trên */
+.phGiup{background:var(--lm-surface-alt)}
+.phGiup p{margin:8px 0 0;font-size:var(--lm-fs-label);line-height:1.6;color:var(--lm-ink-soft)}
+.phGiup p b{color:var(--lm-ink)}
+.phNgan{display:none}
+@media(max-width:600px){
+  .phBar{gap:6px;padding:10px 12px}
+  .phBar .btn{padding:9px 11px;min-height:40px;font-size:13.5px}
+  .phDai{display:none} .phNgan{display:inline}
+  /* nút đóng nằm gọn ở góc, khỏi chiếm thêm một hàng */
+  .phBar{position:relative;padding-right:52px}
+  .phBar .close{position:absolute;top:10px;right:12px}
+}
+/* bảng phiếu riêng đã bỏ, chỉ giữ kiểu số phiếu dùng trong cửa sổ phiếu */
