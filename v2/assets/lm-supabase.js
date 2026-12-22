@@ -27,6 +27,7 @@
 
   let sb = null;        // client Supabase
   let me = null;        // dòng lm_members của người đang đăng nhập
+  let phien = null;     // phiên đăng nhập, để biết đăng nhập lúc nào
   const store = {};     // "col/id" -> data
   const listeners = new Set();
   let notifyT = null;
@@ -57,7 +58,7 @@
         '<div class="lmAuthBox">' +
           '<div class="lmAuthBrand">LAM MIÊN STUDIO</div>' +
           '<h1>Vận hành studio</h1>' +
-          '<p class="lmAuthSub">Đăng nhập bằng tài khoản studio cấp.</p>' +
+          '<p class="lmAuthSub"></p>' +
           '<form>' +
             '<label for="lmAuthU">Tài khoản</label>' +
             '<input id="lmAuthU" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="tên đăng nhập">' +
@@ -68,6 +69,9 @@
           '</form>' +
         '</div>';
       document.body.appendChild(n);
+      /* Vừa bấm "Đổi tài khoản" thì nói rõ, để người dùng biết không phải bị văng ra */
+      let cu = ""; try { cu = sessionStorage.getItem("lm_doi_tk") || ""; sessionStorage.removeItem("lm_doi_tk"); } catch (e) {}
+      n.querySelector(".lmAuthSub").textContent = cu ? "Đã đăng xuất " + cu + ". Đăng nhập tài khoản khác." : "Đăng nhập bằng tài khoản studio cấp.";
       const f = n.querySelector("form"), u = n.querySelector("#lmAuthU"),
             p = n.querySelector("#lmAuthP"), loi = n.querySelector(".lmAuthErr"),
             nut = n.querySelector("button");
@@ -270,6 +274,10 @@
     can: async (q) => (q === "data.write" ? !!(me && me.can_write) : true),
     /* Mã nhân sự trong cài đặt của app, để hệ vai trò biết người này là ai */
     nhanSu: async () => (me && me.staff_id) || null,
+    /* Cho ô tài khoản ở góc menu */
+    taiKhoan: async () => me && { uid: me.uid, email: me.email || (phien && phien.user.email) || "",
+      ten: String(me.email || (phien && phien.user.email) || "").split("@")[0], chu: !!me.is_owner, ghi: !!me.can_write,
+      nhanSu: me.staff_id || null, vaoLuc: (phien && phien.user.last_sign_in_at) || null, doiMatKhau: true },
 
     /* Quản lý tài khoản. Mọi việc đều đi qua hàm máy chủ lm-tai-khoan, vì tạo tài
        khoản và đặt mật khẩu cần khoá quản trị, mà khoá đó không được nằm trong mã
@@ -328,7 +336,7 @@
         : " chưa được thêm vào studio. Nhờ chủ studio cấp quyền rồi mở lại trang."));
       return false;
     }
-    me = mem;
+    me = mem; phien = session;
     /* Shim có bộ theo dõi ảnh riêng trỏ vào IndexedDB rỗng. Tắt trước khi app vẽ
        dữ liệu, không thì nó gỡ src của ảnh /_blob/ và không trả lại được. */
     if (duoi && duoi.__theoDoiAnh) { try { duoi.__theoDoiAnh.disconnect(); } catch {} }

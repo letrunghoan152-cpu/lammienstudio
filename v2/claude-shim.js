@@ -200,7 +200,32 @@
       return { email: ten ? ten + DUOI : m.email };
     },
   };
-  const user = { isOwner: async () => true, can: async () => true, nhanSu: async () => null, thanhVien };
+  /* Đăng nhập thử: mặc định là chủ studio. Bấm Đăng xuất hay Đổi tài khoản thì hiện màn
+     chọn tài khoản mẫu (không có mật khẩu), để xem app dưới mắt từng người. */
+  const KEY_DANG = "lmdemo_dang";
+  let dang = null; try { dang = sessionStorage.getItem(KEY_DANG); } catch (e) {}
+  const toiDemo = () => tk.find((x) => x.uid === dang && !x.khoa && x.co_quyen) || tk[0];
+  const san = dang !== "__ra" ? Promise.resolve() : new Promise((xong) => {
+    const ds = tk.filter((x) => !x.khoa && x.co_quyen), cu = (() => { try { return sessionStorage.getItem("lm_doi_tk") || ""; } catch (e) { return ""; } })();
+    const n = document.createElement("div"); n.id = "lmAuth";
+    n.innerHTML = '<div class="lmAuthBox"><div class="lmAuthBrand">LAM MIÊN STUDIO · BẢN DEMO</div><h1>Đăng nhập</h1>' +
+      '<p class="lmAuthSub">' + (cu ? "Đã đăng xuất " + cu + ". " : "") + 'Bản demo: bấm vào một tài khoản để vào, không cần mật khẩu. Trên erp thật sẽ phải gõ tên đăng nhập và mật khẩu.</p>' +
+      '<div class="lmDemoDs">' + ds.map((x) => '<button type="button" data-uid="' + x.uid + '"><b>' + x.email.split("@")[0] + '</b><span>' +
+        (x.is_owner ? "Chủ studio" : x.can_write ? "Nhập liệu" : "Chỉ xem") + '</span></button>').join("") + '</div></div>';
+    document.body.appendChild(n);
+    n.addEventListener("click", (e) => { const b = e.target.closest("button[data-uid]"); if (!b) return;
+      dang = b.dataset.uid; try { sessionStorage.setItem(KEY_DANG, dang); sessionStorage.removeItem("lm_doi_tk"); } catch (e2) {}
+      n.remove(); xong(); });
+  });
+  thanhVien.toi = () => toiDemo().uid;
+  const user = {
+    isOwner: async () => !!toiDemo().is_owner,
+    can: async (q) => (q === "data.write" ? !!toiDemo().can_write : true),
+    nhanSu: async () => (toiDemo().is_owner ? null : toiDemo().staff_id),
+    taiKhoan: async () => { const m = toiDemo(); return { uid: m.uid, email: m.email, ten: m.email.split("@")[0], chu: !!m.is_owner,
+      ghi: !!m.can_write, nhanSu: m.staff_id, vaoLuc: m.vao_luc, doiMatKhau: true }; },
+    thanhVien,
+  };
   const downloads = {
     async save({ filename, data }) {
       const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -213,7 +238,8 @@
   const caps = { db, user, assets, downloads };
   /* Lớp nối máy chủ thật, nếu có, sẽ tắt bộ theo dõi này đi — nếu không, hai bộ
      cùng sửa một thẻ <img> sẽ giẫm chân nhau và ảnh mất hẳn src. */
-  window.claude = { use: async (name) => caps[name] || null, __shim: true, __theoDoiAnh: theoDoiAnh };
+  window.claude = { use: async (name) => { await san; return caps[name] || null; }, __shim: true, __theoDoiAnh: theoDoiAnh,
+    dangXuat: async () => { try { sessionStorage.setItem(KEY_DANG, "__ra"); } catch (e) {} location.reload(); } };
 
   /* Tiện ích cho demo: xoá sạch dữ liệu local. Gõ lmdemoReset() trong console. */
   window.lmdemoReset = () => { localStorage.removeItem(KEY); localStorage.removeItem(KEY_TK); indexedDB.deleteDatabase("lmdemo_assets"); location.reload(); };

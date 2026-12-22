@@ -152,9 +152,6 @@ input.bad:focus, select.bad:focus, textarea.bad:focus, [aria-invalid="true"]:foc
 .ck input[type=checkbox]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--lm-primary-wash) }
 @media (prefers-reduced-motion:reduce){ .ck input[type=checkbox], .ck input[type=checkbox]::after{ transition:none } }
 
-/* Ô tích vuông (ma trận phân quyền): 20px bo 5px — đã có ở .qtbl, chỉ chỉnh bo góc + focus */
-.qtbl input[type=checkbox]{ border-radius:5px }
-.qtbl input[type=checkbox]:focus-visible{ outline:none; box-shadow:0 0 0 3px var(--lm-primary-wash) }
 
 /* ---------- Bảng ---------- */
 table{ width:100%; border-collapse:collapse; font-size:var(--lm-fs-table) }
@@ -221,3 +218,8 @@ tr.click:focus-visible td{ background:var(--lm-surface-sunk) }
 #lmAuth button:disabled{opacity:.6;cursor:default}
 #lmAuth .lmAuthErr{margin:-4px 0 12px;padding:9px 11px;border-radius:9px;background:var(--lm-bad-wash,#FDECEC);
   color:var(--lm-bad);font-size:var(--lm-fs-label)}
+/* bản demo: chọn tài khoản mẫu thay cho ô mật khẩu */
+#lmAuth .lmDemoDs{display:flex;flex-direction:column;gap:8px}
+#lmAuth .lmDemoDs button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:0 14px;border:1px solid var(--lm-border);border-radius:10px;background:var(--lm-surface);color:var(--lm-ink);font-weight:600;cursor:pointer}
+#lmAuth .lmDemoDs button:hover{border-color:var(--lm-primary);background:var(--lm-primary-wash)}
+#lmAuth .lmDemoDs span{font-weight:400;font-size:var(--lm-fs-label);color:var(--lm-ink-soft)}

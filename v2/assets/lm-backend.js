@@ -272,6 +272,7 @@
     can: async (q) => (q === "data.write" ? !!(toi && toi.duocGhi) : true),
     /* Mã nhân sự trong cài đặt của app, để biết người đăng nhập có vai gì */
     nhanSu: async () => (toi && toi.nhanSu) || null,
+    taiKhoan: async () => toi && { ten: toi.ten, email: "", chu: !!toi.laChu, ghi: !!toi.duocGhi, nhanSu: toi.nhanSu || null, doiMatKhau: false },
   };
   const downloads = {
     async save({ filename, data }) {
