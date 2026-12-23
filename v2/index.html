@@ -6,7 +6,7 @@
 <title>Lam Miên Studio — bản 2 (thử nghiệm)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="/assets/tokens.css">
 <style>:root{
   /* Bí danh cũ → token. Mã mới dùng thẳng var(--lm-*); bí danh chỉ giữ cho chuỗi HTML dựng trong JS. */
   --paper:var(--lm-bg); --card:var(--lm-surface); --ink:var(--lm-ink); --muted:var(--lm-ink-soft); --line:var(--lm-border); --lam:var(--lm-primary); --lam-soft:var(--lm-primary-wash); --warn:var(--lm-warn); --warn-soft:var(--lm-warn-wash); --ok:var(--lm-good); --ok-soft:var(--lm-good-wash); --bad:var(--lm-bad); --r:var(--lm-r-lg); --sp1:var(--lm-s1); --sp2:var(--lm-s2); --sp3:var(--lm-s3); --sp4:var(--lm-s4); --sp5:var(--lm-s5); --r-s:var(--lm-r-sm); --r-pill:var(--lm-r-pill); --sh-raise:var(--lm-shadow-row); --sh-modal:var(--lm-shadow-modal); --ring:var(--lm-primary-wash); --gridln:var(--lm-border-soft); --s1:var(--lm-pkg-1); --s2:var(--lm-pkg-2); --s3:var(--lm-pkg-3); --s4:var(--lm-pkg-4); --s5:var(--lm-pkg-5); --s6:var(--lm-pkg-6); --s7:var(--lm-pkg-1);
@@ -1038,8 +1038,8 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
   .hrow,.t1,.kpi{transition:border-color .2s,box-shadow .2s}
 }
 </style>
-<link rel="stylesheet" href="assets/components.css">
-<link rel="stylesheet" href="assets/screens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/screens.css">
 </head>
 <body>
 <!-- Bộ icon Lam Miên, thiết kế 12/2026. Nét 1,5px ở cỡ 20px, đơn sắc theo màu chữ.
@@ -1581,13 +1581,13 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <!-- Kho dữ liệu. Thứ tự này bắt buộc, mỗi tầng giành quyền của tầng dưới:
      claude-shim.js dựng bản thử trong máy → lm-backend.js lấy nếu máy chủ
      studio trả lời /api/me → lm-supabase.js lấy nếu lm-config.js có khoá. -->
-<script src="assets/lm-config.js"></script>
-<script src="claude-shim.js"></script>
-<script src="assets/lm-backend.js"></script>
-<script src="assets/lm-supabase.js"></script>
-<script src="assets/lm-excel.js"></script>
-<script src="assets/lm-phanquyen.js"></script>
-<script src="assets/lm-taikhoan.js"></script>
+<script src="/assets/lm-config.js"></script>
+<script src="/claude-shim.js"></script>
+<script src="/assets/lm-backend.js"></script>
+<script src="/assets/lm-supabase.js"></script>
+<script src="/assets/lm-excel.js"></script>
+<script src="/assets/lm-phanquyen.js"></script>
+<script src="/assets/lm-taikhoan.js"></script>
 <script>
 /* ===== CALC START ===== */
 const DEFAULT_CFG = {
@@ -2120,6 +2120,7 @@ function apDungMuc(tab){
 }
 function chonMuc(tab, muc){
   S.tab=tab; S.muc=muc||"";
+  ghiUrl(true);
   document.querySelectorAll(".chiToiGhi").forEach(x=>x.remove());
   TAT_CA_TAB.forEach(t=>$("tab-"+t).classList.toggle("hidden", t!==tab));
   // trong một tab, chỉ hiện thẻ của mục đang chọn
@@ -3059,6 +3060,7 @@ function syncBkView(){
   const kh=S.bkView==="kh"; $("pcMau").classList.toggle("hidden",kh); $("pcMauLbl").classList.toggle("hidden",kh);
 }
 function renderBookings(){
+  ghiUrl(false);
   $("bkNew").classList.toggle("hidden", !co("lich.tao"));
   syncBkView();
   $("bkKH").classList.toggle("hidden", S.bkView!=="kh"); $("bkPC").classList.toggle("hidden", S.bkView!=="pc");
@@ -4566,6 +4568,7 @@ async function bảoĐảmKhách(ten){
   return id;
 }
 function renderKhach(){
+  ghiUrl(false);
   $("khNew").classList.toggle("hidden", !co("khach.sua"));
   napToanBoBuoi();
   const anT=anTien();
@@ -5762,6 +5765,7 @@ $("lSave").addEventListener("click",async()=>{
 $("lFilter").addEventListener("change",()=>{ document.querySelectorAll(".chiToiGhi").forEach(x=>x.remove()); renderLedger(); });
 function kpi(label,val,sub,cls){ return `<div class="kpi ${cls||""}"><small>${label}</small><b>${val}</b>${sub?`<span>${esc(sub)}</span>`:""}</div>`; }
 function renderLedger(){
+  ghiUrl(false);
   if(!S.isOwner) return;
   if(!S.lForm.inited){ S.lForm.inited=true; resetLedgerForm(); }
   const R=computeReport(S.cfg,S.bookings,S.ledger,S.adjusts);
@@ -6871,7 +6875,130 @@ function animIn(el){
 document.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ") return;
   const tr=e.target.closest&&e.target.closest("tr.click[tabindex]"); if(!tr||e.target!==tr) return;
   e.preventDefault(); tr.click(); });
+
+/* ===== ĐƯỜNG DẪN TRÊN THANH ĐỊA CHỈ =====
+   Mỗi mục trong menu có một địa chỉ riêng (/lich-chup, /so-thu-chi…), bộ lọc đi
+   kèm dạng ?thang=2026-12&xem=tuan. Nhờ vậy F5 vẫn đúng chỗ, copy link gửi được,
+   nút Back/Forward của trình duyệt chạy đúng.
+   Ba quy tắc: URL có gì thì theo nấy · đổi mục thì THÊM vào lịch sử, đổi bộ lọc
+   thì THAY tại chỗ · lúc đang xử lý Back/Forward thì tuyệt đối không ghi gì thêm,
+   nếu không là mất nút Forward. */
+const DUONG = [
+  ["dash","","/"],                    ["booking","","/lich-chup"],       ["khach","","/khach-hang"],
+  ["ledger","lg","/so-thu-chi"],      ["ledger","bal","/so-du"],         ["ledger","tb","/thiet-bi"],
+  ["ung","","/tam-ung"],
+  ["payroll","pt","/luong/bang-tong"],["payroll","padj","/luong/thuong-khau-tru"],["payroll","slips","/luong/phieu-luong"],
+  ["report","rtq","/bao-cao/suc-khoe"],["report","rbd","/bao-cao/bieu-do"],["report","rkq","/bao-cao/ket-qua"],
+  ["settings","sroles","/cai-dat/vai-tro"],  ["settings","spkg","/cai-dat/goi-chup"],
+  ["settings","scat","/cai-dat/danh-muc-chi"],["settings","sstaff","/cai-dat/nhan-su"],
+  ["settings","sstudio","/cai-dat/mau-phieu"],["settings","stk","/cai-dat/tai-khoan"],
+  ["settings","squyen","/cai-dat/phan-quyen"],["settings","xls","/cai-dat/xuat-excel"]
+];
+const XEM_URL = {"danh-sach":["kh",null], "ngay":["pc","ngay"], "tuan":["pc","tuan"], "thang":["pc","thang"]};
+const MAU_URL = {"goi":"goi", "nhan-su":"ns", "trang-thai":"tt"};
+const LOC_URL = {"hom-nay":"today", "7-ngay":"7", "cuoi-tuan":"wk", "con-no":"no", "chon-ngay":"cus",
+                 "thieu-thong-tin":"thieu", "chua-phan-cong":"chuapc", "cho-xac-nhan":"chochup", "cho-giao-anh":"chogiao"};
+const LOC_SO_URL = {"chi":"chi", "thu":"thu", "tien-tui":"tui", "vuot-ngan-sach":"over", "rut-ca-nhan":"rut"};
+const LOC_KH_URL = {"quay-lai":"lai", "con-no":"no", "lau-chua-quay-lai":"nguoi"};
+const nguoc = o => Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));
+
+let URL_IM = true;          // true = đang áp dụng URL, đừng ghi ngược trở lại
+const duongCua = (tab,muc) => (DUONG.find(d=>d[0]===tab && d[1]===(muc||"")) || DUONG.find(d=>d[0]===tab) || DUONG[0])[2];
+const mucCuaDuong = p => { const d=DUONG.find(x=>x[2]===p); return d ? {tab:d[0], muc:d[1]} : null; };
+function duongChuan(p){
+  p=(p||"/").replace(/\/index\.html$/,"/").replace(/\/+$/,"");
+  return p==="" ? "/" : p.toLowerCase();
+}
+/* Dựng lại địa chỉ từ trạng thái đang xem */
+function urlHienTai(){
+  const q=new URLSearchParams(), coDemo=new URLSearchParams(location.search).has("demo");
+  if(S.month && S.month!==today().slice(0,7)) q.set("thang", S.month);
+  if(S.tab==="booking"){
+    const xem = S.bkView==="pc" ? S.pcView : "danh-sach";
+    if(xem!=="danh-sach") q.set("xem", xem);
+    if(S.bkView==="pc"){
+      if(S.pcMau && S.pcMau!=="goi") q.set("mau", nguoc(MAU_URL)[S.pcMau]||S.pcMau);
+      if(S.pcView!=="thang" && S.pcDay) q.set("ngay", S.pcDay);
+    }else{
+      if(S.range && S.range!=="all") q.set("loc", nguoc(LOC_URL)[S.range]||S.range);
+      if(S.range==="cus"){ q.set("tu",String(S.from)); q.set("den",String(S.to)); }
+      if(S.q) q.set("tim", S.q);
+      if(S.bkPage>1) q.set("trang", String(S.bkPage));
+    }
+  }
+  if(S.tab==="ledger" && S.muc==="lg"){
+    const f=(S.lLoc || ($("lFilter")&&$("lFilter").value) || "all");
+    if(f!=="all") q.set("loc", nguoc(LOC_SO_URL)[f]||f);
+  }
+  if(S.tab==="khach"){
+    const tim=($("khSearch")&&$("khSearch").value||"").trim();
+    if(tim) q.set("tim", tim);
+    if(S.khLoc && S.khLoc!=="all") q.set("loc", nguoc(LOC_KH_URL)[S.khLoc]||S.khLoc);
+  }
+  let qs=q.toString();
+  if(coDemo) qs = qs ? "demo&"+qs : "demo";          // giữ nguyên chế độ xem thử
+  return duongCua(S.tab,S.muc) + (qs?"?"+qs:"");
+}
+function ghiUrl(them){
+  if(URL_IM || !window.history || !history.pushState) return;
+  const u=urlHienTai();
+  if(u === location.pathname+location.search) return;
+  try{ history[them?"pushState":"replaceState"]({lm:1}, "", u); }catch(e){}
+}
+/* Đồng bộ mấy nút lọc theo trạng thái, để mở link lọc sẵn thì nút cũng sáng đúng */
+function dongBoNutLoc(){
+  document.querySelectorAll("#bkRange button").forEach(x=>x.classList.toggle("on", x.dataset.r===S.range));
+  if($("bkCus")) $("bkCus").classList.toggle("hidden", S.range!=="cus");
+  if($("bkQ")){ $("bkQ").value=S.q||""; $("bkQClr").classList.toggle("hidden", !S.q); }
+  if($("bkSort")) $("bkSort").value=S.sort||"new";
+  if($("khSearch") && S.khTim!=null){ $("khSearch").value=S.khTim; S.khTim=null; }
+}
+/* Đọc địa chỉ và dựng lại đúng màn hình đó.
+   quayLai = true khi người dùng bấm Back/Forward: lúc đó chỉ đọc, không ghi lại. */
+function dongHetCuaSo(){
+  let coDong=false;
+  document.querySelectorAll(".modal:not(.hidden)").forEach(m=>{ m.classList.add("hidden"); coDong=true; });
+  if(window.lmTaiKhoan && lmTaiKhoan.dong) try{ lmTaiKhoan.dong(); }catch(e){}
+  if(coDong){ document.body.style.overflow=""; if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } }
+  return coDong;
+}
+function apDungUrl(quayLai){
+  URL_IM = true;
+  if(quayLai) dongHetCuaSo();
+  try{
+    const r = mucCuaDuong(duongChuan(location.pathname)) || {tab:"dash", muc:""};
+    const q = new URLSearchParams(location.search);
+    const th = q.get("thang");
+    if(th && /^\d{4}-(0[1-9]|1[0-2])$/.test(th) && th!==S.month){
+      S.month=th; setMonthUI(th);
+      if(S.db) subscribeMonth();            // lúc mới mở trang thì phần khởi động tự gọi, khỏi gọi thừa
+    }
+    if(r.tab==="booking"){
+      const xem=XEM_URL[q.get("xem")||"danh-sach"];
+      if(xem){ S.bkView=xem[0]; if(xem[1]) S.pcView=xem[1]; }
+      const ngay=q.get("ngay"); if(/^\d{4}-\d{2}-\d{2}$/.test(ngay||"")) S.pcDay=ngay;
+      const mau=q.get("mau"); if(MAU_URL[mau]) S.pcMau=MAU_URL[mau];
+      const loc=q.get("loc"); S.range = LOC_URL[loc] || "all";
+      if(S.range==="cus"){ const a=Number(q.get("tu")), b=Number(q.get("den"));
+        if(a>0) S.from=a; if(b>0) S.to=b; }
+      S.q = q.get("tim") || "";
+      const tr=Number(q.get("trang")||1); S.bkPage = tr>0 ? tr : 1;
+    }
+    if(r.tab==="ledger" && r.muc==="lg"){ const f=LOC_SO_URL[q.get("loc")]; S.lLoc = f || "all"; }
+    if(r.tab==="khach"){ S.khLoc = LOC_KH_URL[q.get("loc")] || "all"; S.khTim = q.get("tim") || ""; }
+    dongBoNutLoc();
+    if(quayLai){
+      const m=NAV.flatMap(g=>g.muc).find(x=>x.tab===r.tab && (x.id||"")===(r.muc||""));
+      if(m && mucDuoc(m)) chonMuc(r.tab, r.muc); else applyRole();
+    }else{ S.tab=r.tab; S.muc=r.muc; }    // lúc mới mở trang: applyRole() sẽ mở đúng mục này
+  }finally{ URL_IM=false; }
+  // mục không có quyền, đường dẫn viết hoa, thừa dấu / … : sửa lại địa chỉ cho khớp màn hình
+  if(quayLai) ghiUrl(false);
+}
+addEventListener("popstate", ()=>apDungUrl(true));
+
 renderPeopleSelects(); resetForm(); fillDayRange(); render();
+apDungUrl(false);            // đọc địa chỉ TRƯỚC khi tải dữ liệu, tránh gọi hai lần
 (async()=>{
   const [db,user,assets]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("assets")]);
   S.db=db; S.user=user; S.assets=assets;
@@ -6884,6 +7011,7 @@ renderPeopleSelects(); resetForm(); fillDayRange(); render();
     try{ const ns=await user.nhanSu(); if(ns) S.nhinNhu=ns; }catch(e){}
   }
   applyRole();
+  URL_IM=false; ghiUrl(false);     // dọn lại địa chỉ: đường dẫn lạ hoặc mục không có quyền
   lmTaiKhoan.nap(user);
   if(!db){ $("connBanner").className="banner warn"; $("connBanner").textContent="Không kết nối được kho dữ liệu. Tải lại trang, nếu vẫn vậy thì báo chủ studio."; $("bSave").disabled=true; return; }
   if(!S.canWrite) bangChiXem();

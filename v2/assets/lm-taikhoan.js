@@ -139,7 +139,7 @@
   }
 
   window.lmTaiKhoan = {
-    ve,
+    ve, dong,
     async nap(user) { try { TK.tt = user && user.taiKhoan ? await user.taiKhoan() : null; } catch (e) { console.error(e); TK.tt = null; } ve(); },
   };
 })();

@@ -11,10 +11,12 @@ tam = Path(sys.argv[1])
 trang = tam / "index.html"
 
 def dong_dau(m):
-    ma = hashlib.sha256((tam / m[2]).read_bytes()).hexdigest()[:10]
+    # m[2] có dấu / ở đầu (đường dẫn tuyệt đối, cần cho các địa chỉ nhiều tầng
+    # như /luong/bang-tong), còn file nằm ở gốc thư mục deploy nên bỏ dấu / khi đọc.
+    ma = hashlib.sha256((tam / m[2].lstrip("/")).read_bytes()).hexdigest()[:10]
     return f'{m[1]}{m[2]}?v={ma}"'
 
-html, n = re.subn(r'((?:src|href)=")((?:assets/)?[\w-]+\.(?:js|css))"', dong_dau,
+html, n = re.subn(r'((?:src|href)=")(/?(?:assets/)?[\w-]+\.(?:js|css))"', dong_dau,
                   trang.read_text(encoding="utf-8"))
 if n < 7:
     sys.exit(f"Chỉ đóng dấu được {n} tệp css/js, cần ít nhất 7. Dừng deploy.")

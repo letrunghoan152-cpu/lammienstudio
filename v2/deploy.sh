@@ -26,6 +26,9 @@ cat > "$TAM/vercel.json" <<'JSON'
   "buildCommand": null,
   "outputDirectory": ".",
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/((?!assets/|_blob/|api/|.*\\.[a-zA-Z0-9]{2,5}$).*)", "destination": "/index.html" }
+  ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
