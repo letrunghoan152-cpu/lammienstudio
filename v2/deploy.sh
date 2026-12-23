@@ -27,7 +27,7 @@ cat > "$TAM/vercel.json" <<'JSON'
   "outputDirectory": ".",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/((?!assets/|_blob/|api/|.*\\.[a-zA-Z0-9]{2,5}$).*)", "destination": "/index.html" }
+    { "source": "/:duong((?!assets/|_blob/|api/).*)", "destination": "/" }
   ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
