@@ -44,13 +44,6 @@
   --lm-pkg-5: #C4405A;  --lm-pkg-5-wash: #FBEFF1;  --lm-pkg-5-line: #EDCDD4;
   --lm-pkg-6: #0E7FA8;  --lm-pkg-6-wash: #EBF5F9;  --lm-pkg-6-line: #C6DFEA;
 
-  /* Bản đậm của sáu màu gói, dùng cho ô buổi chụp trong lịch: nền đặc, chữ trắng.
-     Mọi màu dưới đây đều đạt độ tương phản ≥ 5 với chữ trắng, đọc được cả khi ô nhỏ. */
-  --lm-pkg-1-dam: #2E6DCC;  --lm-pkg-2-dam: #0D7C63;  --lm-pkg-3-dam: #9A6200;
-  --lm-pkg-4-dam: #984BC6;  --lm-pkg-5-dam: #C03F58;  --lm-pkg-6-dam: #0D779E;
-  --lm-tt-datcoc: #5B6475;  --lm-tt-chupxong: #A6570B;  --lm-tt-giaoanh: #2E4A7D;
-  --lm-tt-hoantien: #A33A3A;  --lm-tt-huy: #726E67;
-
   /* Chữ */
   --lm-font: "Be Vietnam Pro", system-ui, sans-serif;
   --lm-fs-page:  22px;   /* tiêu đề trang, 700 */
