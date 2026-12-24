@@ -84,6 +84,7 @@ nav.tabs{ display:flex; flex-direction:column; gap:2px; background:transparent; 
 .tkThe{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 8px;border:1px solid transparent;border-radius:11px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .tkThe:hover,.tkThe[aria-expanded="true"]{background:var(--lm-surface-sunk);border-color:var(--lm-border)}
 .tkTheChu{flex:1;min-width:0;line-height:1.3}
+.tkTheChu b, .tkTheChu small, .pqVaiChu b, .nsT > span, #bkPC .pcEv .nm, #bkPC .pcEv .ns{padding-top:.2em;margin-top:-.2em}      /* chừa chỗ cho dấu trên chữ hoa (Ả, Ấ, Ễ), khung rút gọn không cắt mất */
 .tkTheChu b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tkTheChu small{display:block;font-size:12px;color:var(--lm-ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tkMui{flex:none;color:var(--lm-ink-soft);transform:rotate(-90deg);transition:transform .15s}
@@ -969,9 +970,9 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
 #bkPC .pcM .cell{padding:6px 4px}
 #bkPC .pcM .pill{padding:4px 6px;gap:5px;line-height:1.3}
 #bkPC .pcM .pill::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--o-cham)}
-#bkPC .pcM .pill b{flex:none;display:block;font-weight:700;font-variant-numeric:tabular-nums}
+#bkPC .pcM .pill b{flex:none;display:block;overflow:visible;font-weight:700;font-variant-numeric:tabular-nums}
 #bkPC .pcM .pill b::before{display:none}
-#bkPC .pcM .pill span{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-weight:500;color:var(--lm-ink)}
+#bkPC .pcM .pill span{flex:1;min-width:0;padding-top:.2em;margin-top:-.2em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-weight:500;color:var(--lm-ink)}
 #bkPC .pcM .pill.huy span{color:var(--lm-ink-muted);text-decoration:line-through}
 }
 @media(min-width:901px) and (max-width:1700px){      /* laptop: giờ một hàng, tên trọn hàng dưới; màn rất rộng thì chung một hàng */
