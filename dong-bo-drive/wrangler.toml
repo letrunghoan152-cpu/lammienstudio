@@ -3,15 +3,15 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
-# Bật khi thử xong với thư mục thử:
-# [triggers]
-# crons = ["* * * * *"]   # mỗi phút hỏi lại một lần, phòng khi Google báo sót
+[triggers]
+crons = ["* * * * *"]   # mỗi phút hỏi lại một lần, phòng khi Google báo sót
 
 [vars]
-THU_MUC_TONG = ""   # thư mục thử trước. Thư mục "2026": 1gcoKbBwwiN78Gg3xrfy9FBztiqxZ16iy
+THU_MUC_TONG = "10DDGE75KT9kWsdoCAonggBfNUL8B7Qbo"   # "Thử đồng bộ web". Thư mục "2026": 1gcoKbBwwiN78Gg3xrfy9FBztiqxZ16iy
 DIA_CHI = "https://lammien-sync.lammien.workers.dev"
+GOOGLE_CLIENT_ID = "782249574464-5u5gsj9bcpc6gefl46a40mifl8penbin.apps.googleusercontent.com"   # không phải khoá bí mật
 EMAIL_STUDIO = "lammienstudio22@gmail.com"
 SUPABASE_URL = "https://nhwuyoeegzzzfqsdwgmd.supabase.co"
 
 # Bí mật, nạp bằng `npx wrangler secret put TÊN`, không ghi vào đây:
-#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SUPABASE_SERVICE_KEY, MA_BAO
+#   GOOGLE_CLIENT_SECRET, SUPABASE_SERVICE_KEY, MA_BAO

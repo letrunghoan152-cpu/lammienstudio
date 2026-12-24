@@ -1,0 +1,36 @@
+import worker from '../src/index.js';
+const { tai, taoLink } = worker; let hong = 0, dat = 0;
+const kt = (t, a, b = true) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? dat++ : hong++; console.log(ok ? '  đạt ' : '  HỎNG', t, ok ? '' : JSON.stringify([a, b])); };
+const env = { KHOA_LINK: 'k'.repeat(40), DIA_CHI: 'https://s.dev', DIA_CHI_TAI: 'https://cdn.x', NGUON: 'https://erp.x, http://localhost:4178', SUPABASE_URL: 'https://kho', SUPABASE_ANON: 'an' };
+const than = new Uint8Array(1000).map((_, i) => i); let goi = [], tra = null; const kho = new Map(), cho = [];
+const dem = { match: async r => { const c = kho.get(r.url); if (!c) return; const g = r.headers.get('Range'); if (!g) return new Response(c.b, { headers: c.h }); const [a, z] = g.slice(6).split('-').map(Number); return new Response(c.b.slice(a, z + 1), { status: 206, headers: { ...c.h, 'Content-Length': String(z - a + 1), 'Content-Range': `bytes ${a}-${z}/${c.b.length}` } }); },
+  put: async (r, v) => { kho.set(r.url, { b: new Uint8Array(await v.arrayBuffer()), h: Object.fromEntries(v.headers) }); } };
+const f = async (u, o = {}) => { u = String(u); goi.push([u, o.headers || {}]); if (tra) { const x = tra(u, o); if (x) return x; }
+  if (u.startsWith('https://kho')) return o.headers.Authorization.includes('nhanvien') ? Response.json([{ id: 'tep1234567', ten: 'Ảnh cưới Hoà "1".jpg', md5: 'abc' }]) : Response.json([]);
+  if (u.includes('thumbnailLink')) return Response.json({ thumbnailLink: 'https://lh3/x=s220' });
+  if (u.startsWith('https://lh3')) return new Response(than.slice(0, 50), { headers: { 'Content-Type': 'image/jpeg', 'Content-Length': '50' } });
+  const g = o.headers.Range; return new Response(g ? than.slice(0, 10) : than, { status: g ? 206 : 200, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': g ? '10' : '1000', ...(g ? { 'Content-Range': 'bytes 0-9/1000' } : {}) } }); };
+const di = async (url, o = {}) => { const r = await tai(new Request(url, o), env, { waitUntil: p => cho.push(p) }, { the: async () => 't', boThe() {}, fetch_: f, dem }); const b = new Uint8Array(await r.arrayBuffer()); await Promise.all(cho.splice(0)); return { ma: r.status, h: r.headers, b }; };
+const T = { id: 'tep1234567', ten: 'Ảnh cưới Hoà "1".jpg', md5: 'abcdef0123456' }, L = await taoLink(env, T, 'g');
+let r = await di(L); kt('tải lần đầu: đủ tệp, từ Drive', [r.ma, r.b.length, r.h.get('X-Nguon')], [200, 1000, 'drive']);
+kt('giữ đúng tên có dấu ngay lần đầu', [r.h.get('Content-Disposition').startsWith('attachment; filename="Anh cuoi Hoa _1_.jpg"'), decodeURIComponent(r.h.get('Content-Disposition').split("UTF-8''")[1])], [true, T.ten]);
+r = await di(L); kt('lần sau lấy từ bộ đệm', [r.ma, r.b.length, r.h.get('X-Nguon')], [200, 1000, 'dem']);
+r = await di(L, { headers: { Range: 'bytes=100-199' } }); kt('tải nối tiếp từ bộ đệm', [r.ma, r.b.length, r.b[0], r.h.get('X-Nguon')], [206, 100, 100, 'dem']);
+kt('sửa link thì chặn', [(await di(L.replace('tep1234567', 'tep7654321'))).ma, (await di(L.replace('/g/', '/x/'))).ma, (await di(L.replace(/[^/]+$/, 'khac.jpg'))).ma, (await di('https://cdn.x/t/g/zz/0/xx/tep1234567/a')).ma, (await di(L + '/them')).ma], Array(5).fill(403));
+kt('khoá khác thì chặn', (await di(await taoLink({ ...env, KHOA_LINK: 'z'.repeat(40) }, T, 'g'))).ma, 403);
+kt('hết hạn thì chặn', (await di(await taoLink(env, T, 'g', Date.now() - 13 * 36e5))).ma, 410);
+kt('mở lại trong cùng khung giờ: link không đổi', await taoLink(env, T, 'n', 864e5 * 9 + 1e3), await taoLink(env, T, 'n', 864e5 * 9 + 8e7));
+kt('tệp bị thay bản mới: không lấy nhầm bản cũ', (await di(await taoLink(env, { ...T, md5: 'moimoimoi' }, 'g'))).h.get('X-Nguon'), 'drive');
+r = await di(await taoLink(env, T, 'n')); kt('ảnh nhỏ', [r.ma, r.b.length, r.h.get('Content-Disposition').startsWith('inline'), goi.at(-1)[0]], [200, 50, true, 'https://lh3/x=s480']);
+const xin = (o, body = { ids: ['tep1234567'], kieu: 'g' }) => di('https://cdn.x/link', { method: 'POST', body: JSON.stringify(body), headers: { Origin: 'https://erp.x', ...o } });
+kt('xin link: chưa đăng nhập', (await xin({})).ma, 401);
+r = await xin({ Authorization: 'Bearer a.nhanvien.c' }); const lk = JSON.parse(new TextDecoder().decode(r.b)).links.tep1234567; kt('xin link: nhân viên', [r.ma, (await di(lk)).ma, r.h.get('Access-Control-Allow-Origin')], [200, 200, 'https://erp.x']);
+r = await xin({ Authorization: 'Bearer a.nguoila.c' }); kt('xin link: người lạ không được gì', JSON.parse(new TextDecoder().decode(r.b)).links, {});
+kt('xin link: yêu cầu bậy', (await xin({ Authorization: 'Bearer a.nhanvien.c' }, { ids: ['a),id=neq.(x'], kieu: 'g' })).ma, 400);
+kt('web lạ không được đọc', (await di(L, { headers: { Origin: 'https://la.com' } })).h.get('Access-Control-Allow-Origin'), null);
+const T2 = await taoLink(env, { ...T, id: 'tepkhac1234' }, 'g'); let n = 0; tra = u => u.includes('tepkhac') && ++n < 3 ? new Response('{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}', { status: 403 }) : null; kt('Drive nghẽn thì tự thử lại', [(await di(T2)).ma, n], [200, 3]);
+tra = u => u.includes('teplon') ? new Response(than, { headers: { 'Content-Type': 'video/mp4', 'Content-Length': '90000000' } }) : null; const truoc = kho.size; await di(await taoLink(env, { ...T, id: 'teplon12345' }, 'x')); kt('tệp lớn: gửi thẳng, không lưu đệm', kho.size, truoc);
+tra = u => u.includes('tepmat') ? new Response('{}', { status: 404 }) : u.includes('tephet') ? new Response('downloadQuotaExceeded', { status: 403 }) : u.includes('tephtml') ? new Response('<script>', { headers: { 'Content-Type': 'text/html' } }) : null;
+kt('tệp đã xoá, tệp hết lượt tải: báo rõ', [(await di(await taoLink(env, { ...T, id: 'tepmat12345' }, 'g'))).ma, (await di(await taoLink(env, { ...T, id: 'tephet12345' }, 'g'))).ma], [404, 503]);
+kt('tệp lạ không chạy được trong trình duyệt', (await di(await taoLink(env, { ...T, id: 'tephtml12345' }, 'x'))).h.get('Content-Disposition').startsWith('attachment'), true);
+console.log(`${dat} đạt, ${hong} hỏng`); process.exit(hong ? 1 : 0);

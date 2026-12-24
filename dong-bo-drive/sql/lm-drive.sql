@@ -79,7 +79,7 @@ create or replace function lm_drive_bat_dau(p_goc text, p_ten text, p_token text
 $$ begin
      update lm_drive_tt set goc = p_goc, luot = luot + 1, dang_quet = true, bu_them = 0, bo_di = 0,
             trang_token = coalesce(p_token, trang_token) where id = 1;
-     delete from lm_drive_viec;
+     delete from lm_drive_viec where so is not null;   -- Supabase chặn DELETE không có WHERE khi gọi qua API
      insert into lm_drive_files (id, cha, ten, loai, luot)
        select p_goc, null, p_ten, 'thu_muc', luot from lm_drive_tt
        on conflict (id) do update set luot = excluded.luot, da_xoa = false, cha = null, ten = excluded.ten;

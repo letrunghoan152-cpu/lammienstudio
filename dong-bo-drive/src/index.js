@@ -1,5 +1,6 @@
 // Cloudflare Worker "lammien-sync": nghe Google báo thay đổi, và tự hỏi lại mỗi phút.
 import { chay } from './dong-bo.js';
+import { tai, taoLink } from './tai.js';
 
 let the = { t: '', het: 0 };
 const QUYEN = 'https://www.googleapis.com/auth/drive';
@@ -95,9 +96,10 @@ const worker = {
       return new Response(null, { status: 204 });
     }
     if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
+    if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: () => { the = { t: '', het: 0 }; } });
     return new Response('lammien-sync', { status: p === '/' ? 200 : 404 });
   },
 };
 // Cloudflare không nhận hàm lẻ xuất từ tệp chính, nên bài thử lấy hai hàm này qua worker.
-worker.dungCu = dungCu; worker.noi = noi;
+worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink;
 export default worker;
