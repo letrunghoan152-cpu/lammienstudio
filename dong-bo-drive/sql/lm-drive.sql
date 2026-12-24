@@ -206,7 +206,7 @@ alter table lm_drive_tt    enable row level security;
 alter table lm_drive_viec  enable row level security;
 drop policy if exists lm_drive_files_read on lm_drive_files;
 drop policy if exists lm_drive_tt_read on lm_drive_tt;
-create policy lm_drive_files_read on lm_drive_files for select using (lm_is_member());
+create policy lm_drive_files_read on lm_drive_files for select using ((select lm_is_member()));   -- kiểm một lần cho cả câu lệnh
 create policy lm_drive_tt_read    on lm_drive_tt    for select using (lm_is_member());
 -- Không có quyền ghi nào cho trình duyệt. Chỉ máy đồng bộ (service key) gọi được các hàm trên.
 do $$ declare f regprocedure; begin
@@ -226,3 +226,24 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
+
+-- ---------- 9. Cây thư mục kèm số ảnh cho màn Quản lí album ----------
+-- Không trả từng tệp: kho hơn 100.000 ảnh, tệp chỉ nạp khi mở thư mục.
+create or replace function lm_kho_cay() returns jsonb
+  language plpgsql stable security definer set search_path = public as
+$$ begin
+     if not lm_is_member() then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     return (
+       with t as (
+         select cha, count(*) filter (where loai = 'anh') a, count(*) filter (where loai = 'video') v,
+                count(*) filter (where loai not in ('anh','video')) k, sum(kich_thuoc) b,
+                (array_agg(id order by ten) filter (where loai = 'anh'))[1:3] m
+           from lm_drive_files where not da_xoa and loai <> 'thu_muc' group by cha)
+       select jsonb_build_object(
+         'goc', (select goc from lm_drive_tt where id = 1),
+         'dang_quet', (select dang_quet from lm_drive_tt where id = 1),
+         'tm', coalesce(jsonb_agg(jsonb_build_array(f.id, f.cha, f.ten, coalesce(t.a,0), coalesce(t.v,0), coalesce(t.k,0), coalesce(t.b,0), coalesce(to_jsonb(t.m), '[]'::jsonb))), '[]'::jsonb))
+       from lm_drive_files f left join t on t.cha = f.id where f.loai = 'thu_muc' and not f.da_xoa);
+   end $$;
+revoke all on function lm_kho_cay() from public, anon;
+grant execute on function lm_kho_cay() to authenticated;

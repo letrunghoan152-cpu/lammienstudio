@@ -351,6 +351,7 @@
   window.claude = {
     use: async (name) => ((await san) ? caps[name] || null : (duoi ? duoi.use(name) : null)),
     __supabase: true,
+    kho: async () => ((await san) ? sb : null),   // lm-khoanh.js đọc bảng Drive bằng phiên đang đăng nhập
     dangXuat: async () => { if (sb) await sb.auth.signOut(); location.reload(); },
   };
 })();

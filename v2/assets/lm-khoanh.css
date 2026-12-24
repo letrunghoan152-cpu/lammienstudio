@@ -534,3 +534,5 @@ body.incl #tab-kho #upb{display:none}
 #tab-kho #top,#tab-kho #hd,#tab-kho #bar,#tab-kho #body{padding-inline:0}}
 /* Điện thoại: nút bấm cao từ 44px */
 @media(max-width:820px){#tab-kho .cr,#tab-kho .ka-seg button,#tab-kho button.ka-chip,#tab-kho .qk button,#tab-kho .t button,#tab-kho .ph .nm .ib,#tab-kho #ka-menu button{min-height:44px}}
+#tab-kho .ka-them{display:flex;justify-content:center;padding:22px 0}
+#tab-kho #bell[hidden]{display:none}

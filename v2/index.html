@@ -2079,8 +2079,8 @@ const NAV=[
     {tab:"dash",    id:"", ten:"Tổng quan", ic:"tongquan"},
     {tab:"booking", id:"", ten:"Lịch chụp", ic:"lich"},
     {tab:"khach",   id:"", ten:"Khách hàng", ic:"khach"},
-    // Kho ảnh mới có giao diện, chưa nối Drive: chỉ hiện khi xem thử (?demo)
-    ...(window.LM_KHO && LM_KHO.demo ? [{tab:"kho", id:"", ten:"Quản lí album", ic:"anh"}] : [])]},
+    // Kho ảnh cần Supabase để đọc danh sách Drive; ?demo thì chạy dữ liệu mẫu
+    ...(window.LM_KHO && (LM_KHO.demo || (LM_KHO.supabase && LM_KHO.supabase.url)) ? [{tab:"kho", id:"", ten:"Quản lí album", ic:"anh"}] : [])]},
   {nhom:"Tiền", muc:[
     {tab:"ledger",  id:"lg",  ten:"Sổ thu chi", ic:"so"},
     {tab:"ledger",  id:"bal", ten:"Số dư cuối tháng", ic:"sodu", quyen:"sodu.xem"},
@@ -2165,7 +2165,8 @@ function tabDuoc(t){
   const q=TAB_QUYEN[t];
   if(q==="__chu")   return laChu();
   if(q==="__lich")  return co("lich.xem.tatca")||co("lich.xem.cuaminh");
-  if(q==="__anh")   return co("anh.xem.tatca")||co("anh.xem.cuaminh");
+  // Ảnh thật: trước mắt chỉ chủ studio. Mở cho nhân sự sau khi gắn album với buổi chụp và chặn được ở máy chủ.
+  if(q==="__anh")   return LM_KHO.demo ? co("anh.xem.tatca")||co("anh.xem.cuaminh") : laChu();
   if(q==="__luong") return co("luong.xem.tatca")||co("luong.xem.cuaminh");
   return co(q);
 }
