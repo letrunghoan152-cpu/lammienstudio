@@ -536,3 +536,7 @@ body.incl #tab-kho #upb{display:none}
 @media(max-width:820px){#tab-kho .cr,#tab-kho .ka-seg button,#tab-kho button.ka-chip,#tab-kho .qk button,#tab-kho .t button,#tab-kho .ph .nm .ib,#tab-kho #ka-menu button{min-height:44px}}
 #tab-kho .ka-them{display:flex;justify-content:center;padding:22px 0}
 #tab-kho #bell[hidden]{display:none}
+#tab-kho #upb .lo{margin:10px 0 0;font-size:14px;color:var(--lm-bad)}
+#tab-kho #upb .lo .b{margin-top:8px;display:flex}
+/* Cột ảnh hẹp: đường dẫn xuống dòng riêng, không bị ô tìm kiếm bóp lại */
+@media(max-width:1180px){#tab-kho #top{flex-wrap:wrap}#tab-kho #crumb:not(:empty){order:9;flex:1 0 100%}#tab-kho #q{flex:1;max-width:none}}

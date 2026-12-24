@@ -2,7 +2,7 @@
 //   drive(duong, {q, body}) : gọi Drive API, trả JSON; lỗi thì ném ra {status, message}
 //   kho(ham, thamSo)        : gọi hàm SQL lm_drive_*
 const TM = 'application/vnd.google-apps.folder';
-const COT = 'id,name,mimeType,parents,trashed,size,md5Checksum,modifiedTime,imageMediaMetadata(width,height)';
+export const COT = 'id,name,mimeType,parents,trashed,explicitlyTrashed,size,md5Checksum,modifiedTime,imageMediaMetadata(width,height)';
 const RAC = /^(\.|~\$|Thumbs\.db$|desktop\.ini$)|\.(tmp|part|crdownload)$/i;
 const CHUNG = { supportsAllDrives: 'true', includeItemsFromAllDrives: 'true' };
 
@@ -14,7 +14,7 @@ export const loai = f => {
   if (/spreadsheet|excel|csv/.test(m)) return 'bang_tinh';
   return 'khac';
 };
-const dong = f => ({
+export const dong = f => ({
   id: f.id, cha: f.parents?.[0] ?? null, ten: f.name, loai: loai(f), mime: f.mimeType,
   kich_thuoc: f.size ?? null, md5: f.md5Checksum ?? null,
   rong: f.imageMediaMetadata?.width ?? null, cao: f.imageMediaMetadata?.height ?? null, sua_luc: f.modifiedTime ?? null,
@@ -26,14 +26,15 @@ async function docThayDoi(drive, kho, token, con) {
   while (con()) {
     const d = await drive('/changes', { q: { ...CHUNG, pageToken: token, pageSize: 500, includeRemoved: 'true',
       fields: `nextPageToken,newStartPageToken,changes(fileId,removed,file(${COT}))` } });
-    const song = [], mat = [];
+    const song = [], mat = [], rac = [];
     for (const c of d.changes || []) {
       if (!c.fileId) continue;
+      if (!c.removed && c.file?.trashed && c.file.explicitlyTrashed && giu(c.file)) rac.push(c.fileId);   // để web bày ra ở mục Thùng rác
       if (c.removed || !c.file || c.file.trashed || !giu(c.file)) mat.push(c.fileId); else song.push(dong(c.file));
     }
     const moi = d.nextPageToken || d.newStartPageToken;
     if (!moi) throw new Error('Drive không trả mốc mới');
-    if (song.length || mat.length || moi !== token) await kho('lm_drive_ap_dung', { p_tep: song, p_mat: mat, p_token: moi });
+    if (song.length || mat.length || moi !== token) await kho('lm_drive_ap_dung', { p_tep: song, p_mat: mat, p_token: moi, p_rac: rac });
     token = moi;
     if (!d.nextPageToken) return true;
   }

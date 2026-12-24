@@ -1,6 +1,7 @@
 // Cloudflare Worker "lammien-sync": nghe Google báo thay đổi, và tự hỏi lại mỗi phút.
 import { chay } from './dong-bo.js';
 import { tai, taoLink } from './tai.js';
+import { sua } from './sua.js';
 
 let the = { t: '', het: 0 };
 const QUYEN = 'https://www.googleapis.com/auth/drive';
@@ -66,11 +67,11 @@ function dungCu(env, fetch_ = fetch) {
     if (!r.ok) throw new Error(`Kho ${ham}: ${chu.slice(0, 200)}`);
     return chu ? JSON.parse(chu) : null;
   };
-  const drive = async (duong, { q = {}, body } = {}) => {
+  const drive = async (duong, { q = {}, body, method = body ? 'POST' : 'GET' } = {}) => {
     const u = new URL('https://www.googleapis.com/drive/v3' + duong);
     for (const k in q) u.searchParams.set(k, q[k]);
     for (let lan = 0; ; lan++) {
-      const r = await goi(u, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      const r = await goi(u, { method, body: body && JSON.stringify(body),
         headers: { Authorization: 'Bearer ' + await layThe(env, goi, kho), 'Content-Type': 'application/json' } });
       if (r.ok) return r.status === 204 ? {} : r.json().catch(() => ({}));
       const chu = await r.text();
@@ -97,9 +98,12 @@ const worker = {
     }
     if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
     if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: () => { the = { t: '', het: 0 }; } });
+    if (p === '/sua' && SAN(env)) { const c = dungCu(env);
+      // Lượt đồng bộ chạy kèm dùng chung 50 lệnh gọi của gói miễn phí, nên chỉ cho nó một phần
+      return sua(req, env, ctx, { ...c, the: () => layThe(env, fetch, c.kho), boThe: () => { the = { t: '', het: 0 }; }, chayLai: () => chay(dungCu({ ...env, TOI_DA_LENH: 24 })) }); }
     return new Response('lammien-sync', { status: p === '/' ? 200 : 404 });
   },
 };
 // Cloudflare không nhận hàm lẻ xuất từ tệp chính, nên bài thử lấy hai hàm này qua worker.
-worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink;
+worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink; worker.sua = sua;
 export default worker;

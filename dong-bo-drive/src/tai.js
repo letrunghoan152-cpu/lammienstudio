@@ -21,10 +21,10 @@ export async function taoLink(env, tep, kieu, luc = Date.now()) {
   return `${(env.DIA_CHI_TAI || env.DIA_CHI).replace(/\/$/, '')}/t/${kieu}/${han}/${ban}/${ky}/${tep.id}/${encodeURIComponent(ten)}`;
 }
 
-const cors = (req, env) => { const o = req.headers.get('Origin'), ok = o && (env.NGUON || '').split(',').map(s => s.trim()).includes(o);
+export const cors = (req, env) => { const o = req.headers.get('Origin'), ok = o && (env.NGUON || '').split(',').map(s => s.trim()).includes(o);
   return { Vary: 'Origin', ...(ok ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET,HEAD,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,Range',
     'Access-Control-Expose-Headers': 'Content-Length,Content-Range,Accept-Ranges,Content-Disposition', 'Access-Control-Max-Age': '86400' } : {}) }; };
-const loi = (ma, chu, h) => new Response(JSON.stringify({ loi: chu }), { status: ma, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+export const loi = (ma, chu, h) => new Response(JSON.stringify({ loi: chu }), { status: ma, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 // Nhân viên xin link. Hỏi kho bằng chính phiên của họ, nên RLS quyết định họ thấy tệp nào.
 async function xinLink(req, env, fetch_, h) {

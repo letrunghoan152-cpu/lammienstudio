@@ -21,6 +21,8 @@ create table if not exists lm_drive_files (
   luot       int not null default 0,
   cap_nhat   timestamptz not null default now()
 );
+alter table lm_drive_files add column if not exists rac boolean not null default false;   -- chính mục này bị bỏ thùng rác (không phải bị kéo theo)
+create index if not exists lm_drive_files_rac_idx on lm_drive_files (cap_nhat desc) where rac;
 create index if not exists lm_drive_files_cha_idx on lm_drive_files (cha) where not da_xoa;
 
 create table if not exists lm_drive_tt (
@@ -39,6 +41,7 @@ create table if not exists lm_drive_tt (
   khoa_ma       text,
   khoa_den      timestamptz not null default 'epoch'
 );
+alter table lm_drive_tt add column if not exists goc_sua text;   -- web chỉ được sửa bên trong thư mục này. Trống là khoá hết
 insert into lm_drive_tt (id) values (1) on conflict do nothing;
 
 -- Việc quét còn dở. Đứt giữa chừng thì lần sau làm tiếp từ đây.
@@ -107,7 +110,7 @@ $$ declare v_luot int; begin
                               (excluded.cha, excluded.ten, excluded.md5, excluded.sua_luc) then now() else f.cap_nhat end,
          cha = excluded.cha, ten = excluded.ten, loai = excluded.loai, mime = excluded.mime,
          kich_thuoc = excluded.kich_thuoc, md5 = excluded.md5, rong = excluded.rong, cao = excluded.cao,
-         sua_luc = excluded.sua_luc, luot = excluded.luot, da_xoa = false
+         sua_luc = excluded.sua_luc, luot = excluded.luot, da_xoa = false, rac = false
        returning f.id, f.loai
      )
      select g.id, coalesce(c.da_xoa, true), g.loai from ghi g left join cu c on c.id = g.id;
@@ -153,15 +156,17 @@ create or replace function lm_drive_mat(p_ids text[]) returns int
 $$ declare n int; begin
      with recursive cay as (
        select f.id from lm_drive_files f where f.id = any(p_ids) and not f.da_xoa
-         and f.id is distinct from (select goc from lm_drive_tt where id = 1)
+         and not exists (select 1 from lm_drive_tt t where t.id = 1 and f.id in (t.goc, t.goc_sua))
        union select f.id from lm_drive_files f join cay on f.cha = cay.id where not f.da_xoa)
      update lm_drive_files f set da_xoa = true, cap_nhat = now() from cay where f.id = cay.id;
      get diagnostics n = row_count; return n;
    end $$;
 
 -- ---------- 5. Nhận các thay đổi mới ----------
--- p_tep: mục còn sống. p_mat: mục bị xoá hoặc bỏ thùng rác. p_token: mốc mới.
-create or replace function lm_drive_ap_dung(p_tep jsonb, p_mat text[], p_token text) returns void
+-- p_tep: mục còn sống. p_mat: mục bị xoá hoặc bỏ thùng rác. p_token: mốc mới (null: giữ mốc cũ, dùng khi web vừa sửa).
+-- p_rac: những mục trong p_mat còn khôi phục được.
+drop function if exists lm_drive_ap_dung(jsonb, text[], text);
+create or replace function lm_drive_ap_dung(p_tep jsonb, p_mat text[], p_token text, p_rac text[] default '{}') returns void
   language plpgsql set search_path = public as
 $$ declare v_con jsonb := p_tep; v_nhan jsonb; v_tm text[] := '{}'; v_moi text[]; begin
      perform lm_drive_mat(p_mat);
@@ -181,7 +186,8 @@ $$ declare v_con jsonb := p_tep; v_nhan jsonb; v_tm text[] := '{}'; v_moi text[]
      perform lm_drive_mat((select array_agg(x->>'id') from jsonb_array_elements(v_con) x));
      -- Thư mục mới: đọc cả bên trong, vì Drive không báo riêng từng tệp có sẵn trong đó
      if cardinality(v_tm) > 0 then perform lm_drive_them_viec(v_tm); end if;
-     update lm_drive_tt set trang_token = p_token where id = 1;
+     update lm_drive_files f set rac = f.id = any(p_rac) where f.id = any(p_mat) and f.da_xoa and f.rac is distinct from (f.id = any(p_rac));
+     update lm_drive_tt set trang_token = coalesce(p_token, trang_token) where id = 1;
    end $$;
 
 -- ---------- 6. Kết thúc quét toàn bộ ----------
@@ -199,6 +205,18 @@ $$ declare v_luot int; v_thieu text[]; v_tong int; begin
        update lm_drive_tt set bo_di = lm_drive_mat(v_thieu), dang_quet = false, quet_xong = now(), canh_bao = null where id = 1;
      end if;
    end $$;
+
+-- ---------- 6b. Web sửa Drive: mục nào nằm trong thư mục được phép ----------
+-- cay: từ chính mục đó ngược lên tới thư mục được phép sửa. Không nằm trong đó thì không trả dòng nào.
+create or replace function lm_drive_trong(p_ids text[]) returns jsonb
+  language sql stable set search_path = public as
+$$ with recursive len as (
+     select f.id as muc, f.id, f.cha, array[f.id] as cay from lm_drive_files f where f.id = any(p_ids)
+     union all
+     select l.muc, f.id, f.cha, l.cay || f.id from len l join lm_drive_files f on f.id = l.cha
+       where f.loai = 'thu_muc' and not f.da_xoa and not f.id = any(l.cay))
+   select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'cha', f.cha, 'loai', f.loai, 'da_xoa', f.da_xoa, 'cay', l.cay)), '[]')
+     from len l join lm_drive_files f on f.id = l.muc where l.id = (select goc_sua from lm_drive_tt where id = 1) $$;
 
 -- ---------- 7. Quyền ----------
 alter table lm_drive_files enable row level security;
@@ -241,6 +259,7 @@ $$ begin
            from lm_drive_files where not da_xoa and loai <> 'thu_muc' group by cha)
        select jsonb_build_object(
          'goc', (select goc from lm_drive_tt where id = 1),
+         'sua', (select case when lm_is_owner() then goc_sua end from lm_drive_tt where id = 1),   -- web được sửa trong thư mục nào
          'dang_quet', (select dang_quet from lm_drive_tt where id = 1),
          'tm', coalesce(jsonb_agg(jsonb_build_array(f.id, f.cha, f.ten, coalesce(t.a,0), coalesce(t.v,0), coalesce(t.k,0), coalesce(t.b,0), coalesce(to_jsonb(t.m), '[]'::jsonb))), '[]'::jsonb))
        from lm_drive_files f left join t on t.cha = f.id where f.loai = 'thu_muc' and not f.da_xoa);

@@ -37,7 +37,7 @@ function driveGia({ trang = 5 } = {}) {
 async function khoMoi() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
-    create function lm_is_member() returns boolean language sql as 'select true';`);
+    create function lm_is_member() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';`);
   await db.exec(SQL); await db.exec(SQL); // chạy hai lần: phải không lỗi
   const kho = async (ham, ts) => { const k = Object.keys(ts); const r = await db.query(`select ${ham}(${k.map((x, i) => `${x} => $${i + 1}`)}) as r`, k.map(x => ts[x] && typeof ts[x] === 'object' && !(Array.isArray(ts[x]) && x !== 'p_tep') ? JSON.stringify(ts[x]) : x === 'p_tep' ? JSON.stringify(ts[x]) : ts[x])); return r.rows[0]?.r ?? null; };
   const song = async () => new Set((await db.query('select id from lm_drive_files where not da_xoa')).rows.map(r => r.id));
