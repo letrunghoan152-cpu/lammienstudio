@@ -383,8 +383,9 @@ body.incl #tab-kho #upb{display:none}
 #tab-kho .pipe .on{box-shadow:0 0 0 2px var(--lm-primary)}
 #tab-kho .pipe .dot{width:9px;height:9px}
 #tab-kho .at{background:var(--lm-surface);border:1px solid var(--lm-border);border-radius:12px;overflow:hidden}
-#tab-kho .al{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr) minmax(170px,1.3fr) minmax(0,.8fr) minmax(0,.9fr) 178px;gap:14px;border:0;border-bottom:1px solid #EFEBE3;border-radius:0;margin:0;padding:12px 16px;cursor:pointer}
+#tab-kho .al{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(74px,.8fr) minmax(158px,1.1fr) minmax(50px,.5fr) minmax(108px,1.1fr) 156px;gap:12px;border:0;border-bottom:1px solid #EFEBE3;border-radius:0;margin:0;padding:12px 16px;cursor:pointer}
 #tab-kho .al:last-child{border-bottom:0}
+#tab-kho .a5 .nsT{border-radius:13px}#tab-kho .a5 .nsT > span{white-space:normal}
 #tab-kho .al:not(.ah):hover{background:var(--lm-surface-alt)}
 #tab-kho .al.ah{background:var(--lm-surface-alt);cursor:default;font-size:13px;font-weight:600;color:#5E6069;padding-block:11px}
 #tab-kho .ah span:last-child, #tab-kho .a6{text-align:right}

@@ -2147,7 +2147,7 @@ function chonMuc(tab, muc){
   renderNav(); render(); animIn(sec);
   if(tab==="settings" && S.muc==="stk") napThanhVien().then(renderTaiKhoan);   // mở màn là lấy danh sách mới nhất
   if(tab==="settings" && S.muc==="xls") lmXuat.mo();
-  sec.scrollIntoView({block:"nearest"});
+  scrollTo(0,0);      // mở trang nào cũng từ đầu trang; việc cần chỉ tới một chỗ thì chiVao() tự cuộn sau
 }
 $("tabs").addEventListener("click", e=>{
   const g=e.target.closest("button[data-nhom]");
@@ -6688,7 +6688,7 @@ function pcTheoThang(all){
     h+=`<div class="cell ${ds===t?"today":""}" data-day="${ds}"><span class="dn">${d}</span>`
       + e.slice(0,CAP).map(b=>{
           const tt=ttOf(b);
-          return `<span class="pill ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}" title="${esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+TT[tt])}"><b>${esc(b.customer||pcTen(b))}</b><span>${esc(b.time||"")}</span></span>`;
+          return `<span class="pill ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}" title="${esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+TT[tt])}"><b>${esc(b.time||"—")}</b><span>${esc(b.customer||pcTen(b))}</span></span>`;
         }).join("")
       + (e.length>CAP?`<span class="more">+${e.length-CAP} lịch khác</span>`:"")
       + `</div>`;
@@ -6746,7 +6746,7 @@ function renderPhanCong(){
       : S.khAllTrang==="dangnap" ? ' <span class="note">Đang tải buổi của tháng bên cạnh…</span>'
       : ' <b style="color:var(--warn)">Chưa tải được buổi của tháng bên cạnh.</b>';
   $("pcHint").innerHTML = S.pcView==="thang"
-      ? "Bấm vào một ngày để mở khung giờ của ngày đó. Bấm vào tên buổi để xem chi tiết."
+      ? "Bấm vào một ngày để mở khung giờ của ngày đó. Bấm vào một buổi để xem chi tiết."
       : "Các buổi trùng giờ xếp cạnh nhau. Bấm vào một buổi để xem chi tiết." + nhacLan;
   const chuGoi=pcChuGiai(all);
   const chuTT = S.pcMau==="tt" ? `<span class="note">buổi huỷ vẽ mờ và gạch ngang</span>`
