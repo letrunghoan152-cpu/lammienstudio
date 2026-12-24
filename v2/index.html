@@ -2,7 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F4EF">
 <title>Lam Miên Studio — bản 2 (thử nghiệm)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,7 +163,7 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .wstep .wb{flex:1;position:relative;text-align:center;background:none;border:0;padding:0;font:inherit;color:var(--lm-ink-soft);cursor:pointer}
 .wstep .wb::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:2px;background:var(--lm-border)}
 .wstep .wb:first-child::before{display:none}
-.wstep .wb i{display:block;width:34px;height:34px;line-height:30px;border-radius:50%;margin:0 auto 7px;border:2px solid var(--lm-border);background:var(--lm-surface);font-style:normal;font-weight:700;font-size:var(--lm-fs-table);position:relative;z-index:1;transition:all .18s}
+.wstep .wb i{display:block;width:34px;height:34px;line-height:30px;border-radius:50%;margin:0 auto 7px;border:2px solid var(--lm-border);background:var(--lm-surface);font-style:normal;font-weight:700;font-size:var(--lm-fs-table);position:relative;z-index:1;transition:background-color .18s,border-color .18s,color .18s}
 .wstep .wb span{display:block;font-size:var(--lm-fs-label);line-height:1.3}
 .wstep .wb.done i{border-color:var(--lm-primary);background:var(--lm-primary);color:#fff}
 .wstep .wb.done::before{background:var(--lm-primary)}
@@ -273,7 +274,7 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .step3 .st{position:relative;background:none;border:0;padding:4px 2px 0;cursor:pointer;text-align:center;font:inherit;color:var(--lm-ink-soft)}
 .step3 .st::before{content:"";position:absolute;top:19px;left:-50%;width:100%;height:2px;background:var(--lm-border)}
 .step3 .st:first-child::before{display:none}
-.step3 .st i{display:block;width:32px;height:32px;line-height:28px;border-radius:50%;margin:0 auto 6px;border:2px solid var(--lm-border);background:var(--lm-surface);font-style:normal;font-weight:700;font-size:var(--lm-fs-label);position:relative;z-index:1;transition:all .18s}
+.step3 .st i{display:block;width:32px;height:32px;line-height:28px;border-radius:50%;margin:0 auto 6px;border:2px solid var(--lm-border);background:var(--lm-surface);font-style:normal;font-weight:700;font-size:var(--lm-fs-label);position:relative;z-index:1;transition:background-color .18s,border-color .18s,color .18s}
 .step3 .st span{display:block;font-size:var(--lm-fs-tag);line-height:1.3}
 .step3 .st.done i{border-color:var(--lm-primary);background:var(--lm-primary);color:#fff}
 .step3 .st.done::before{background:var(--lm-primary)}
@@ -291,7 +292,7 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .ttbox{border:1px solid var(--lm-border);border-radius:12px;padding:12px 14px;margin:12px 0 2px;background:var(--lm-surface-sunk)}
 /* Thanh thu tiền */
 .pbar{height:7px;border-radius:99px;background:var(--lm-border-soft);overflow:hidden;margin:9px 0 11px}
-.pbar>i{display:block;height:100%;background:var(--lm-primary);border-radius:99px;transition:width .3s}
+.pbar>i{display:block;height:100%;background:var(--lm-primary);border-radius:99px}
 .pbar.full>i{background:var(--ok,var(--lm-good))}
 .pnums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pnums div span{display:block;font-size:var(--lm-fs-tag);color:var(--lm-ink-soft);margin-bottom:2px}
@@ -651,8 +652,8 @@ table.bkt .bar i{display:block;height:100%;border-radius:999px}
 .ttpAnh img{max-width:100%;max-height:220px;border:1px solid var(--lm-border);border-radius:10px;display:block}
 .ttpBl{flex:none;line-height:0}
 .ttpBl img{width:34px;height:34px;object-fit:cover;border:1px solid var(--lm-border);border-radius:7px}
-.sttWrap{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:20px;align-items:start}
-@media(max-width:1100px){ .sttWrap{grid-template-columns:1fr} }
+.sttWrap{display:grid;grid-template-columns:minmax(360px,520px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1100px){ .sttWrap{grid-template-columns:minmax(0,1fr)} }
 .sttCol .card{margin:0 0 14px}
 .sttXem{position:sticky;top:12px;background:var(--lm-border-soft);border:1px solid var(--lm-border);border-radius:12px;padding:16px}
 .sttXem>.note{margin:0 0 12px}
@@ -675,8 +676,8 @@ table.bkt .bar i{display:block;height:100%;border-radius:999px}
 .rtBox ul,.rtBox ol{margin:4px 0;padding-left:20px}
 .swt{position:relative;display:inline-block;width:46px;height:26px;flex:none}
 .swt input{opacity:0;width:0;height:0;position:absolute}
-.swt span{position:absolute;inset:0;background:#D8D3C8;border-radius:999px;transition:.15s;cursor:pointer}
-.swt span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:var(--lm-surface);border-radius:50%;transition:.15s}
+.swt span{position:absolute;inset:0;background:#D8D3C8;border-radius:999px;transition:background-color .15s;cursor:pointer}
+.swt span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:var(--lm-surface);border-radius:50%;transition:transform .15s}
 .swt input:checked+span{background:var(--lm-primary)}
 .swt input:checked+span:before{transform:translateX(20px)}
 #phModal{z-index:120}
@@ -728,8 +729,8 @@ table.bkt .bar i{display:block;height:100%;border-radius:999px}
   #phModal .modalBg,.phBar,.phEdit{display:none !important}
   .sheet.ph{width:auto;height:auto;box-shadow:none;display:block}
   .phBody{display:block}
-  .phXem{padding:0;background:none;display:block;overflow:visible}
-  .a4{width:auto;min-height:0;box-shadow:none;padding:0}
+  .phXem{padding:0 !important;height:auto !important;background:none;display:block;overflow:visible !important}
+  .a4{width:auto;min-height:0;box-shadow:none;padding:0;transform:none !important}
   @page{size:A4;margin:14mm}
 }
 #ttpModal{z-index:130}
@@ -845,11 +846,6 @@ details.more>.body .role:first-child{margin-top:0}
 #bkSheet .saverow{position:sticky;bottom:0;background:var(--lm-surface);border-top:1px solid var(--lm-border);margin:12px -26px -24px;padding:12px 26px;z-index:3;box-shadow:0 -8px 14px rgba(255,255,255,.95)}
 @media(max-width:899px){#bkSheet .saverow{margin:12px -4px 0;padding:10px 4px 4px;box-shadow:none}}
 .card.hero{background:var(--lm-primary);color:#fff;border-color:var(--lm-primary)}
-.hero .heroTtl{font-size:var(--lm-fs-label);letter-spacing:.4px;text-transform:uppercase;opacity:.75;margin-bottom:6px}
-.hero .heroLine{font-size:var(--lm-fs-card);line-height:1.6}
-.hero .heroLine b{font-size:var(--lm-fs-card)}
-.hero .heroLine .pos{color:#9fe6c6}.hero .heroLine .neg{color:#ffb3a7}
-.hero .heroSub{margin-top:10px;font-size:var(--lm-fs-label);line-height:1.55;opacity:.85;border-top:1px solid rgba(255,255,255,.2);padding-top:9px}
 details.rsec{border-style:solid;background:transparent;margin:14px 0}
 details.rsec>summary{padding:13px 14px;background:var(--lm-surface);border-radius:10px}
 details.rsec[open]>summary{border-radius:10px 10px 0 0;border-bottom:1px solid var(--lm-border)}
@@ -929,7 +925,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 .btn.mini .ic{width:15px;height:15px}
 /* ===== Tab Tổng quan ===== */
 .gbar{position:relative;height:10px;background:rgba(255,255,255,.22);border-radius:99px;margin-top:14px;overflow:hidden}
-.gfill{height:100%;background:#9fe6c6;border-radius:99px;transition:width .4s}
+.gfill{height:100%;background:#9fe6c6;border-radius:99px}
 .gmark{position:absolute;top:-3px;width:2px;height:16px;background:rgba(255,255,255,.8)}
 .glbl{display:flex;font-size:var(--lm-fs-label);opacity:.85;margin-top:7px}
 .card.todo h2{display:flex;align-items:center;gap:8px}
@@ -1006,9 +1002,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
    đúng lúc rồi gỡ ra. Người bật "giảm chuyển động" trong hệ điều hành thì tắt hết. */
 @media (prefers-reduced-motion: no-preference){
   @keyframes aIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
-  @keyframes aSheet{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
-  @keyframes aBg{from{opacity:0}to{opacity:1}}
-  @keyframes aBar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes aBar{from{transform:scaleX(0)}to{transform:none}}
 
   .anim-in{animation:aIn .24s cubic-bezier(.22,.7,.3,1) both}
   .anim-in>*{animation:aIn .3s cubic-bezier(.22,.7,.3,1) both}
@@ -1016,24 +1010,18 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
   .anim-in>*:nth-child(3){animation-delay:.08s}
   .anim-in>*:nth-child(4){animation-delay:.115s}
   .anim-in>*:nth-child(n+5){animation-delay:.145s}
-  .anim-in .meter i,.anim-in .gfill,.anim-in .bar i,.anim-in .t1 .meter i{animation:aBar .6s .12s cubic-bezier(.3,.85,.3,1) both}
+  .anim-in .meter i,.anim-in .gfill,.anim-in .bar i,.anim-in .t1 .meter i{transform-origin:0 50%;animation:aBar .6s .12s cubic-bezier(.3,.85,.3,1) both}
 
-  .modal:not(.hidden) .modalBg{animation:aBg .18s ease both}
-  .modal:not(.hidden) .sheet{animation:aSheet .28s cubic-bezier(.22,.7,.3,1) both}
-  @media(min-width:900px){
-    .modal:not(.hidden) .sheet{animation:aCuaSo .22s cubic-bezier(.22,.7,.3,1) both}
-    @keyframes aCuaSo{from{opacity:0;transform:scale(.965) translateY(10px)}to{opacity:1;transform:none}}
-  }
+  /* Mở, đóng cửa sổ và hộp trượt: xem assets/ios.css */
 
   /* phản hồi khi bấm và khi rê chuột */
   .btn,.chip,.seg button,nav.tabs button,.close,.step button,button.x,.fchev{
-    transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .08s}
+    transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform var(--lm-t-nhan) ease-out}
   .btn:active,.chip:active,.seg button:active,nav.tabs button:active,.close:active,
-  .step button:active,button.x:active{transform:translateY(1px) scale(.985)}
+  .step button:active,button.x:active{transform:scale(.97)}
   .card{transition:border-color .2s,box-shadow .2s}
   tr.click{transition:background-color .13s}
   input,select,textarea{transition:border-color .14s,box-shadow .14s,background-color .14s}
-  .fold>.fhead{transition:margin-bottom .18s}
   details.more>summary::before,.stf>summary::before{transition:transform .2s}
   .hrow,.t1,.kpi{transition:border-color .2s,box-shadow .2s}
 }
@@ -1041,6 +1029,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <link rel="stylesheet" href="/assets/components.css">
 <link rel="stylesheet" href="/assets/screens.css">
 <link rel="stylesheet" href="/assets/lm-khoanh.css">
+<link rel="stylesheet" href="/assets/ios.css">
 </head>
 <body>
 <!-- Bộ icon Lam Miên, thiết kế 12/2026. Nét 1,5px ở cỡ 20px, đơn sắc theo màu chữ.
@@ -1114,7 +1103,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
     <div class="kpis" id="dKpis"></div>
     <div id="dBal"></div>
     <div class="card"><h2>Doanh thu 14 ngày gần nhất</h2><div id="dDays"></div></div>
-    <div class="card"><h2>Nhân sự tháng này</h2><div class="scroll"><table id="dStaff"></table></div>
+    <div class="card"><h2>Nhân sự tháng này</h2><div class="scroll"><table id="dStaff" class="tNs"></table></div>
       <p class="note">Mở tab Bảng lương để xem phiếu lương và chi tiết từng ca.</p></div>
   </section>
 
@@ -1837,7 +1826,7 @@ const TT_NGAN = {datcoc:"cọc", chupxong:"đã chụp", giaoanh:"đã giao", hu
 function mauGoi(b){
   const tt=ttOf(b); if(tt==="huy") return "huy";
   if(S.pcMau==="tt") return "t_"+tt;
-  if(S.pcMau==="ns"){ const n=(pcPeople(b)[0]||{}).ten||""; return n?("g"+(chiSoNguoi(n)%6)):"g5"; }
+  if(S.pcMau==="ns"){ const n=(pcPeople(b)[0]||{}).ten||""; return n?`nsM ns${nsSo(n)}`:"huy0"; }
   const i=(S.cfg.packages||[]).findIndex(p=>p.id===b.pkg);
   return "g"+((i<0?0:i)%6);
 }
@@ -1848,6 +1837,12 @@ function chiSoNguoi(ten){
   let h=0; for(const c of String(ten)) h=(h*31+c.charCodeAt(0))>>>0;
   return h;
 }
+const nsSo = ten => chiSoNguoi(ten)%12;                      // số màu trong bảng 12 màu ở tokens.css
+/* Nhãn tên nhân sự có màu riêng. o.vai: chữ phụ, o.ngoai: người thuê ngoài, o.html: tên đã tô chữ tìm */
+function nsTag(ten,o={}){
+  return `<span class="nsT ns${nsSo(ten)}${o.ngoai?" ngoai":""}"><span>${o.html||esc(ten)}</span>${o.vai?`<small>${esc(o.vai)}</small>`:""}</span>`;
+}
+const laNhanSu = ten => (S.cfg.staff||[]).some(x=>x.name===ten);
 function tenGoi(b){ const p=pkgOf(S.cfg,b.pkg); return p?p.name:(b.pkg||"Khác"); }
 const ttOf = b => (b && TT[b.trangThai]) ? b.trangThai : ((b && b.status==="cancel") ? "huy" : "giaoanh");
 const ttTen = b => TT[ttOf(b)];
@@ -2111,7 +2106,7 @@ function renderNav(){
   NAV.forEach(g=>{
     const ds=g.muc.filter(mucDuoc); if(!ds.length) return;
     const chua = ds.some(m=>m.tab===S.tab && (!m.id || S.muc===m.id));
-    const mo = !g.nhom || chua || S.navMo.has(g.nhom);
+    const mo = !g.nhom || chua || S.navMo.has(g.nhom) || gonMan();   // hộp Menu trên điện thoại hiện hết
     if(g.nhom) h+=`<button type="button" class="tgrp ${mo?"mo":""}" data-nhom="${esc(g.nhom)}" aria-expanded="${mo}">${esc(g.nhom)}<svg class="ic"><use href="#ic-chevron"></use></svg></button>`;
     if(!mo) return;
     ds.forEach(m=>{
@@ -2123,6 +2118,7 @@ function renderNav(){
   $("tabs").innerHTML=h;
   { const dang=NAV.flatMap(g=>g.muc).filter(mucDuoc).find(m=>S.tab===m.tab && (!m.id || S.muc===m.id));
     const t=$("pgTitle"); if(t) t.textContent = dang ? tenMuc(dang) : ""; }
+  if(window.lmIos) lmIos.capNhat();
 }
 // Vài mục đổi tên theo người đang xem
 function tenMuc(m){
@@ -3018,7 +3014,7 @@ function renderXemLai(){
   const p1=pkgOf(S.cfg,b.pkg), niem=Number(p1&&p1.price)||0;
   const giam=niem && b.price<niem ? niem-b.price : 0;
   const ai=Object.entries(b.assign||{}).flatMap(([r,ls])=>(ls||[]).filter(x=>x&&x.name)
-      .map(x=>`${(roleById(r)||{}).name||r}: ${x.name}`));
+      .map(x=>nsTag(x.name,{vai:(roleById(r)||{}).name||r,ngoai:x.ngoai})));
   const sua=k=>`<button type="button" class="ctEdit" data-wb="${k}"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa</button>`;
   const d=kv;
   $("bXemLai").innerHTML=`
@@ -3034,7 +3030,7 @@ function renderXemLai(){
     <div class="xl"><div class="xh"><h3>Lịch chụp${co("lich.phancong")?" và nhân sự":""}</h3>${sua(2)}</div>
       ${d("Ngày", `${esc(["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(b.date+"T00:00:00").getDay()])}, ${dmy(b.date)}`)}
       ${d("Giờ", `${esc(b.time)} → ${esc(p2hm(hm2p(b.time)+phutCua(b)))} · ${esc(lenLabel(phutCua(b)))}`)}
-      ${co("lich.phancong") ? d("Nhân sự", ai.length?esc(ai.join(" · ")):'<span class="tag w">chưa phân công</span>')
+      ${co("lich.phancong") ? d("Nhân sự", ai.length?`<span class="nsO">${ai.join("")}</span>`:'<span class="tag w">chưa phân công</span>')
                             : d("Nhân sự", '<span class="note">chủ studio xếp sau</span>')}
       ${b.note?d("Ghi chú", esc(b.note)):""}</div>
     <div class="xl"><div class="xh"><h3>Dịch vụ</h3>${sua(3)}</div>
@@ -3155,7 +3151,7 @@ function bkDongHtml(b,cfg,anT,xemCong){
   const dw=b.date?DOW[new Date(b.date+"T00:00:00").getDay()]:"";
   const den=b.time?p2hm(hm2p(b.time)+phutCua(b)):"";
   const ng=pcPeople(b);
-  const nhan = ng.length ? ng.map(p=>`${esc(p.vai)}: ${hlight(p.ten)}`).join("<br>") : `<span class="tag w">chưa phân công</span>`;
+  const nhan = `<div class="nsO">${ng.length ? ng.map(p=>nsTag(p.ten,{vai:p.vai.replace(" · thuê ngoài",""),ngoai:p.ngoai,html:hlight(p.ten)})).join("") : `<span class="tag w">chưa phân công</span>`}</div>`;
   const tong=bookingTotal(b), tra=bookingPaid(b), pt=tong?Math.round(tra/tong*100):0, du=pt>=100;
   const thanhToan = anT ? "" : `<td class="tt2"><div class="tr"><span>Tổng</span><b>${fmt(tong)}</b></div>
       <div class="bar"><i style="width:${Math.min(100,pt)}%" class="${du?"du":"thieu"}"></i></div>
@@ -3264,7 +3260,7 @@ function renderUng(){
         const tt=x.trangThai||"cho", nut=uNut(x);
         return `<tr>
           <td class="d">${dmy(x.date)}</td>
-          ${laChu()?`<td class="ng">${esc(x.nguoi||"—")}</td>`:""}
+          ${laChu()?`<td class="ng">${x.nguoi?nsTag(x.nguoi):"—"}</td>`:""}
           <td><div>${esc(x.note||uCatName(x.cat))}${x.anh?` · <a href="/_blob/${esc(x.anh)}" target="_blank" rel="noopener">xem hoá đơn</a>`:""}</div>
             <div class="sub">${esc(uCatName(x.cat))} · ${x.nguon==="tui"?`tiền túi${x.daHoan?", đã hoàn":""}`:"quỹ studio"}</div></td>
           <td class="n">${fmt(x.amount)}</td>
@@ -3411,7 +3407,7 @@ function phMo(b){
     tenKhach:b.customer||"", sdt:(kh&&kh.phone)||"", diaDiem:"",
     noiDung:phGoiYNoiDung(b) || st.ghiChu || "", dieuKhoan:st.dieuKhoan||""
   };
-  phVe(); $("phModal").classList.remove("hidden");
+  phVe(); $("phModal").classList.remove("hidden"); phVuaMan();
   phNapAnh().catch(()=>{});   // nạp sẵn để lúc bấm Chép ảnh là có ngay
 }
 function phDong(){ $("phModal").classList.add("hidden"); PH.bid=null; PH.d=null; }
@@ -3557,6 +3553,7 @@ function phVe(){
       </div>
       <div class="phXem">${phA4Html(b)}</div>
     </div>`;
+  phVuaMan();
 }
 function phTinNhan(b){
   const d=PH.d, st=phStudio(), rows=phDongTien(b), tong=rows.reduce((t,x)=>t+x.tien,0);
@@ -3576,6 +3573,13 @@ function phTinNhan(b){
   if(st.camOn) L.push("", st.camOn);
   return L.join("\n");
 }
+/* Điện thoại: thu tờ A4 vừa bề ngang; bấm vào phiếu để xem cỡ thật, bấm lần nữa thu lại */
+function phVuaMan(){
+  const x=document.querySelector("#phModal .phXem"), a=x&&x.querySelector(".a4"); if(!a||!x.clientWidth) return;
+  const k=gonMan()&&!x.classList.contains("to")?Math.min(1,(x.clientWidth-32)/794):1;
+  a.style.transform=k<1?`scale(${k})`:""; x.style.height=k<1?Math.ceil(a.offsetHeight*k+32)+"px":"";
+}
+$("phModal").addEventListener("click",e=>{ const x=e.target.closest(".phXem"); if(x&&gonMan()){ x.classList.toggle("to"); phVuaMan(); } });
 /* ===== Chép phiếu thành ảnh để dán vào Zalo =====
    Dùng html-to-image: trình duyệt tự vẽ đúng tờ phiếu đang xem, nên ảnh giống hệt bản in. */
 function phNapAnh(){
@@ -3595,7 +3599,7 @@ async function phAnhBlob(kieu){
   if(!el) throw new Error("khong-co-phieu");
   const lib=await phNapAnh();
   if(phFontCss===null){ try{ phFontCss=await lib.getFontEmbedCSS(el); }catch(e){ phFontCss=false; } }
-  const o={pixelRatio:2.5, backgroundColor:"#FFFFFF", style:{boxShadow:"none",margin:"0"}, ...(phFontCss?{fontEmbedCSS:phFontCss}:{})};
+  const o={pixelRatio:2.5, backgroundColor:"#FFFFFF", style:{boxShadow:"none",margin:"0",transform:"none"}, ...(phFontCss?{fontEmbedCSS:phFontCss}:{})};
   if(kieu!=="jpg") return lib.toBlob(el,o);
   // bản JPG để tải về: toBlob của thư viện luôn ra PNG, nên đi đường toJpeg rồi tự đổi thành tệp
   const url=await lib.toJpeg(el,{...o,quality:.92});
@@ -4043,8 +4047,8 @@ function openBooking(b){
               : ro.basis==="percent" ? `${esc(ro.name)} · ${fmtN(ro.rate)}% × ${fmt(l.qty)}`
               : `${esc(ro.name)} · ${fmtN(l.qty)} ${esc(ro.unit)}`;
       const tien = free ? "" : (chot||nhom) ? fmt(l.pay) : "";
-      nsCards.push(`<div class="fvIt"><div class="fvAv${l.ngoai?" ng":""}">${esc(chuSo(l.name))}</div>
-        <div class="gr"><div class="fvRow1"><span class="nm">${esc(l.name)}</span>${tag}</div>
+      nsCards.push(`<div class="fvIt"><div class="fvAv ns${nsSo(l.name)}${l.ngoai?" ng":""}">${esc(chuSo(l.name))}</div>
+        <div class="gr"><div class="fvRow1">${nsTag(l.name,{ngoai:l.ngoai})}${tag}</div>
         <div class="sub">${d}${l.extra?` + cộng thêm ${fmt(l.extra)}${l.xnote?` (${esc(l.xnote)})`:""}`:""}</div></div>
         <div class="amt${(chot&&!free)?"":" mut"}">${tien}</div></div>`);
     });
@@ -4095,7 +4099,7 @@ function openBooking(b){
       ${co("lich.xem.tatca")?`<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Phiếu xác nhận</button>`:""}
       ${(canEditMonth()&&co("lich.sua"))?`<button class="btn ghost" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>`:""}
       <span class="spacer"></span>${ttPhuHtml(b)}</div>`;
-  $("bkModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+  $("bkModal").classList.remove("hidden");
   moCuaSo($("bkSheet"));
 }
 /* Mở một cửa sổ: con trỏ bàn phím chuyển vào trong, ô vừa bấm ngoài trang thôi được chọn */
@@ -4113,7 +4117,7 @@ function editInSheet(b){
   $("bkCard").classList.add("hidden");
   S.sheetEdit=b.id;
   loadForm(b);
-  $("bkModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+  $("bkModal").classList.remove("hidden");
   $("bkSheet").scrollTop=0;
 }
 function newInSheet(date){
@@ -4124,7 +4128,7 @@ function newInSheet(date){
   S.sheetEdit=null; resetForm();
   if(date) setFormDate(date);
   renderPreview();
-  $("bkModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+  $("bkModal").classList.remove("hidden");
   $("bkSheet").scrollTop=0; $("bCustomer").focus();
 }
 $("bkNew").addEventListener("click",()=>newInSheet(S.bkView==="pc"&&S.pcView!=="thang"?S.pcDay:""));
@@ -4147,8 +4151,9 @@ function backToDetail(){
 function closeBooking(){
   ctDong();
   const wasEdit=formInSheet();
+  if(wasEdit && window.lmIos) lmIos.giuHinh($("sheetSlot"));   // hộp trượt xuống vẫn còn nội dung, không xẹp
   formHome(); if(wasEdit) resetForm();
-  $("bkModal").classList.add("hidden"); document.body.style.overflow="";
+  $("bkModal").classList.add("hidden");
 }
 /* ===== duyệt buổi chụp — chỉ chủ studio ===== */
 const BUOC=[["datcoc","Đã đặt cọc"],["chupxong","Đã chụp xong"],["giaoanh","Đã giao ảnh"]];
@@ -4264,7 +4269,7 @@ $("phModal").addEventListener("click",e=>{
 });
 $("phModal").addEventListener("input",e=>{ if(!PH.d) return;
   if(e.target.closest(".phEdit")){ phDoc(); const b=S.bookings.find(x=>x.id===PH.bid);
-    if(b){ const x=document.querySelector("#phModal .phXem"); if(x) x.innerHTML=phA4Html(b); } } });
+    if(b){ const x=document.querySelector("#phModal .phXem"); if(x){ x.innerHTML=phA4Html(b); phVuaMan(); } } } });
 $("ttpModal").addEventListener("click",e=>{
   if(e.target.closest("[data-ttpdong]")) return ttpDong();
   if(e.target.closest("#ttpSave")) return ttpLuu();
@@ -4650,9 +4655,9 @@ function renderKhach(){
         <td><div class="kh"><span class="av ${g?"g"+g:""}">${esc(ini(k.ten))}</span><div class="g"><b>${esc(k.ten)}</b>${s.n>=2?`<span class="khTag">quay lại ${s.n} lần</span>`:""}
           <div class="sub">${esc(k.phone||"—")}${k.ghiChu?` · ${esc(k.ghiChu)}`:""}</div></div></div></td>
         <td>${gk?`<span class="dv"><i class="g${g}"></i>${esc((p&&p.name)||gk)}</span>`:'<span class="note">—</span>'}</td>
-        <td class="n">${s.n}${s.huy?`<span class="note"> +${s.huy} huỷ</span>`:""}</td>`
-      + (anT?"":`<td class="n">${fmt(s.tong)}</td><td class="n ${s.no?"owe":""}">${s.no?fmt(s.no):"—"}</td>`)
-      + `<td class="gan">${s.lan?`${dmy(s.lan)}<div class="sub${khLau(s)?" khLau":""}">${esc(khCachDay(s.lan))}</div>`:"—"}</td></tr>`; }).join("");
+        <td class="n" data-l="Số buổi">${s.n}${s.huy?`<span class="note"> +${s.huy} huỷ</span>`:""}</td>`
+      + (anT?"":`<td class="n" data-l="Đã chi">${fmt(s.tong)}</td><td class="n ${s.no?"owe":""}" data-l="Còn nợ">${s.no?fmt(s.no):"—"}</td>`)
+      + `<td class="gan" data-l="Gần nhất">${s.lan?`${dmy(s.lan)}<div class="sub${khLau(s)?" khLau":""}">${esc(khCachDay(s.lan))}</div>`:"—"}</td></tr>`; }).join("");
 }
 $("khLoc").addEventListener("click",e=>{ const b=e.target.closest("button[data-f]"); if(!b) return;
   S.khLoc=b.dataset.f; renderKhach(); });
@@ -4694,11 +4699,11 @@ function moKhach(id){
     </div>
     ${k.ghiChu?kv("Ghi chú", esc(k.ghiChu)):""}
     <h3>Lịch sử buổi chụp${s.buoi.length?` · ${s.buoi.length} buổi`:""}</h3>
-    ${bs.length?`<div class="scroll"><table>
+    ${bs.length?`<div class="scroll"><table class="lsKh">
       <tr><th>Ngày</th><th>Buổi chụp</th>${anT?"":`<th class="n">Tổng tiền</th>`}<th>Trạng thái</th></tr>
       ${bs.map(b=>`<tr tabindex="0" class="click" data-buoi="${esc(b.id)}">
         <td><b>${esc((b.date||"").slice(8,10))}.${esc((b.date||"").slice(5,7))}</b><div class="note">${esc((b.date||"").slice(0,4))}${b.time?" · "+esc(timeLabel(b.time)):""}</div></td>
-        <td>${b.ma?maHtml(b)+" ":""}${esc(b.tenJob||(pkgOf(S.cfg,b.pkg)||{}).name||b.pkg||"—")}<div class="note">${esc(whoShort(b,S.cfg).names.join(" · ")||"chưa phân công")}</div></td>
+        <td>${b.ma?maHtml(b)+" ":""}${esc(b.tenJob||(pkgOf(S.cfg,b.pkg)||{}).name||b.pkg||"—")}<div class="nsO">${whoShort(b,S.cfg).names.map(n=>nsTag(n)).join("")||'<span class="note">chưa phân công</span>'}</div></td>
         ${anT?"":`<td class="n">${fmt(bookingTotal(b))}${bookingOwed(b)>0?`<div class="note" style="color:var(--warn)">nợ ${fmt(bookingOwed(b))}</div>`:""}</td>`}
         <td><span class="tt ${ttOf(b)}">${esc(ttTen(b))}</span></td></tr>`).join("")}
       </table></div><p class="note" style="margin-top:6px">Bấm một dòng để mở chi tiết buổi đó.</p>`
@@ -5035,7 +5040,7 @@ function renderPayroll(){
   $("pTable").innerHTML = `<tr><th>Người</th><th class="n colm">Tiền công</th><th class="n colm">Lương cứng</th><th class="n colm">Điều chỉnh</th><th class="n">Thực nhận</th></tr>` +
     grp.map(g=>`<tr class="gsec"><td>${esc(g.name)}<span class="note"> · ${g.ps.length} người</span></td><td class="n colm">${gsum(g,"work")?fmt(gsum(g,"work")):""}</td><td class="n colm">${gsum(g,"base")?fmt(gsum(g,"base")):""}</td><td class="n colm">${gsum(g,"adjTotal")?fmt(gsum(g,"adjTotal")):""}</td><td class="n">${fmt(gsum(g,"total"))}</td></tr>`
       + g.ps.map(p=>{ const bd=breakdown(p), ml=mline(p);
-        return `<tr><td><b>${esc(p.name)}</b>${bd?`<div class="note bd">${bd}</div>`:""}${ml?`<div class="note bdm">${ml}</div>`:""}</td><td class="n colm">${workOf(p)?fmt(workOf(p)):"—"}</td><td class="n colm">${p.base?fmt(p.base):"—"}</td><td class="n colm">${p.adjTotal?fmt(p.adjTotal):"—"}</td><td class="n"><b>${fmt(p.total)}</b></td></tr>`;
+        return `<tr><td>${nsTag(p.name)}${bd?`<div class="note bd">${bd}</div>`:""}${ml?`<div class="note bdm">${ml}</div>`:""}</td><td class="n colm">${workOf(p)?fmt(workOf(p)):"—"}</td><td class="n colm">${p.base?fmt(p.base):"—"}</td><td class="n colm">${p.adjTotal?fmt(p.adjTotal):"—"}</td><td class="n"><b>${fmt(p.total)}</b></td></tr>`;
       }).join("")).join("") +
     `<tr class="gtot"><td><b>TỔNG PHẢI TRẢ</b></td><td class="n colm">${fmt(paid.reduce((t,p)=>t+workOf(p),0))}</td><td class="n colm">${fmt(sum(paid,"base"))}</td><td class="n colm">${fmt(sum(paid,"adjTotal"))}</td><td class="n"><b>${fmt(R.grand)}</b></td></tr>` +
     unpaid.map(p=>{
@@ -5047,7 +5052,7 @@ function renderPayroll(){
   {const cong=S.adjusts.reduce((t,a)=>t+((ADJ_SIGN[a.type]||1)>0?Number(a.amount)||0:0),0);
    const tru=S.adjusts.reduce((t,a)=>t+((ADJ_SIGN[a.type]||1)<0?Number(a.amount)||0:0),0);
    fstat("padj", S.adjusts.length?`${S.adjusts.length} khoản${cong?` · +${fmt(cong)}`:""}${tru?` · −${fmt(tru)}`:""}`:"chưa có khoản nào");}
-  $("aTable").innerHTML = S.adjusts.length ? `<tr><th>Người</th><th>Nội dung</th><th class="n">Số tiền</th><th></th></tr>` + S.adjusts.map(a=>`<tr data-id="${esc(a.id)}"><td>${esc(a.person)}</td><td>${esc(adjLabel(a.type))}${a.note?": "+esc(a.note):""}</td><td class="n">${fmt((ADJ_SIGN[a.type]||1)*a.amount)}</td><td><button class="btn danger" data-act="del" style="padding:4px 10px;min-height:30px">Xoá</button></td></tr>`).join("") : `<tr><td class="note">Chưa có khoản nào.</td></tr>`;
+  $("aTable").innerHTML = S.adjusts.length ? `<tr><th>Người</th><th>Nội dung</th><th class="n">Số tiền</th><th></th></tr>` + S.adjusts.map(a=>`<tr data-id="${esc(a.id)}"><td>${nsTag(a.person)}</td><td>${esc(adjLabel(a.type))}${a.note?": "+esc(a.note):""}</td><td class="n">${fmt((ADJ_SIGN[a.type]||1)*a.amount)}</td><td><button class="btn danger" data-act="del" style="padding:4px 10px;min-height:30px">Xoá</button></td></tr>`).join("") : `<tr><td class="note">Chưa có khoản nào.</td></tr>`;
 
   const slipHtml = p=>{
     const st=staffByName(p.name)||{}, hasCa=Object.keys(slipRows(p.name)).length>0;
@@ -5056,7 +5061,7 @@ function renderPayroll(){
     const ini=(w.length>1?w[w.length-2][0]+w[w.length-1][0]:(w[0]||"?").slice(0,2)).toUpperCase();
     const vai=cfg.roles.filter(ro=>roleAmt(p,ro.id)).map(ro=>ro.name).join(" + ") || (p.base?"Lương cứng":"");
     const [yy,mm]=(S.month||"").split("-");
-    return `<div class="slip"><div class="head"><span class="ini">${esc(ini)}</span>
+    return `<div class="slip"><div class="head"><span class="ini ns${nsSo(p.name)}">${esc(ini)}</span>
       <div class="who"><h3>${esc(p.name)}</h3><span class="note">${esc(vai)}${vai?" · ":""}tháng ${mm}/${yy}</span></div>
       <div class="tn"><span>Thực nhận</span><b class="total">${fmt(p.total)}</b></div></div>
     <div class="lines">${slipLines(p).map(([l,v])=>`<div class="line"><span>${esc(l)}</span><b class="${/^[−-]/.test(v)?"neg":""}">${esc(v)}</b></div>`).join("")}
@@ -5084,7 +5089,7 @@ function renderThueNgoai(R){
   if(!ds.length){ $("pNgoai").innerHTML=`<p class="note" style="margin:0">Tháng này chưa thuê ngoài ai. Thêm người thuê ngoài ở phần Nhân sự khi lên đơn.</p>`; return; }
   const ten=id=>roleName(id);
   $("pNgoai").innerHTML = ds.map(n=>`<details class="ngP">
-      <summary><span class="ngTag">Thuê ngoài</span><b>${esc(n.name)}</b>
+      <summary><span class="ngTag">Thuê ngoài</span>${nsTag(n.name,{ngoai:true})}
         <span class="note">${n.jobs.length} buổi · ${esc(Object.keys(n.roles).map(ten).join(", "))}</span>
         <span class="spacer"></span><b class="n">${fmt(n.total)}</b></summary>
       <div class="scroll"><table class="ngT"><tr><th>Ngày</th><th>Mã đơn</th><th>Khách</th><th>Việc</th><th class="n">Chi phí</th></tr>
@@ -5420,18 +5425,18 @@ function renderSettingRows(){
   fstat("scat", `${f.cats.length} danh mục · ngân sách ${fmt(f.cats.reduce((t,c)=>t+parseMoney(c.budget),0))}`);
   $("sCatRows").innerHTML = `<div class="prow c3 h"><span>Danh mục</span><span>Nhóm</span><span>Ngân sách / tháng</span><span></span></div>` +
     f.cats.map((r,i)=>`<div class="prow c3" data-list="cats" data-i="${i}">
-      <input data-k="name" value="${esc(r.name)}" placeholder="Tên danh mục">
-      <select data-k="group">${Object.entries(CHI_GROUPS).map(([k,v])=>`<option value="${k}" ${r.group===k?"selected":""}>${v}</option>`).join("")}</select>
-      <input data-k="budget" inputmode="numeric" data-money value="${esc(r.budget)}" placeholder="0">
+      <label class="pf"><span>Danh mục</span><input data-k="name" value="${esc(r.name)}" placeholder="Tên danh mục"></label>
+      <label class="pf"><span>Nhóm</span><select data-k="group">${Object.entries(CHI_GROUPS).map(([k,v])=>`<option value="${k}" ${r.group===k?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label class="pf"><span>Ngân sách / tháng</span><input data-k="budget" inputmode="numeric" data-money value="${esc(r.budget)}" placeholder="0"></label>
       <button type="button" class="xbtn" data-sdel title="Xoá"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button>
       <label class="ck vari"><input type="checkbox" data-k="vari" ${r.vari?"checked":""}> Thay đổi theo số buổi chụp (hoa tươi, vật tư…)</label></div>`).join("");
   fstat("spkg", `${f.pkgs.length} gói`);
   $("sPkgRows").innerHTML = `<div class="prow h"><span>Tên gói</span><span>Hệ số công</span><span>Giá (đ)</span><span>Số ảnh</span><span></span></div>` +
     f.pkgs.map((r,i)=>`<div class="prow" data-list="pkgs" data-i="${i}">
-      <input data-k="name" value="${esc(r.name)}" placeholder="VD: Gia đình">
-      <input data-k="hs" inputmode="decimal" value="${esc(r.hs)}" placeholder="1">
-      <input data-k="price" inputmode="numeric" data-money value="${esc(r.price)}" placeholder="Nhập tay">
-      <input data-k="soAnh" inputmode="numeric" value="${esc(r.soAnh)}" placeholder="10" title="Số ảnh retouch mặc định khi tạo buổi với gói này">
+      <label class="pf"><span>Tên gói</span><input data-k="name" value="${esc(r.name)}" placeholder="VD: Gia đình"></label>
+      <label class="pf"><span>Hệ số công</span><input data-k="hs" inputmode="decimal" value="${esc(r.hs)}" placeholder="1"></label>
+      <label class="pf"><span>Giá (đ)</span><input data-k="price" inputmode="numeric" data-money value="${esc(r.price)}" placeholder="Nhập tay"></label>
+      <label class="pf"><span>Số ảnh</span><input data-k="soAnh" inputmode="numeric" value="${esc(r.soAnh)}" placeholder="10" title="Số ảnh retouch mặc định khi tạo buổi với gói này"></label>
       <button type="button" class="xbtn" data-sdel title="Xoá gói"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>`).join("");
   const RN={}; f.roles.forEach(r=>{ if(r.id||r.name) RN[r.id||staffSlug(r.name)]=r.name||"(chưa đặt tên)"; });
   // Vai trò tạo ở Phân quyền mà không có mức khoán: vẫn phải gán được cho người, không thì tạo ra để làm gì
@@ -5441,7 +5446,7 @@ function renderSettingRows(){
   $("sStaffRows").innerHTML = f.staff.map((r,i)=>{
     const sum=[r.roles.map(x=>RN[x]||RQ[x]).filter(Boolean).join(", ")||"chưa có vai trò", r.base?`lương cứng ${esc(r.base)}đ`:"", r.unpaid?"không tính lương khoán":""].filter(Boolean).join(" · ");
     return `<details class="stf ${r.active===false?"off":""}" data-list="staff" data-i="${i}" ${r.open?"open":""}>
-      <summary><b>${esc(r.name||"(chưa đặt tên)")}</b><span class="note">${esc(sum)}</span></summary>
+      <summary>${r.name?nsTag(r.name):"<b>(chưa đặt tên)</b>"}<span class="note">${esc(sum)}</span></summary>
       <div class="body">
         <div class="grid">
           <div class="f full"><label>Họ tên</label><input data-k="name" value="${esc(r.name)}" placeholder="VD: Đặng Ánh"></div>
@@ -5833,7 +5838,7 @@ function lTotalRow(list){
   { const [y,m]=(S.month||"").split("-"); $("lHd").textContent=`Sổ thu chi tháng ${Number(m)||""}`; }
   $("lTable").innerHTML = list.length ? `<tr><th class="d">Ngày</th><th>Khoản</th><th>Danh mục</th><th class="n">Số tiền</th></tr>` + list.map(l=>`<tr tabindex="0" class="click" data-id="${esc(l.id)}">
       <td class="d">${esc((l.date||"").slice(8,10))}/${esc((l.date||"").slice(5,7))}</td>
-      <td><b>${esc(l.note||(l.kind==="thu"?"Thu khác":catName(l.cat)))}</b>${l.payer?`<div class="sub">${esc(l.payer)}</div>`:""}${l.source&&l.source!=="tk"?`<br><span class="note src">${esc(SOURCES[l.source]||"")}${l.source==="tui"?(l.refunded?' <span class="tag">đã hoàn</span>':` <button class="btn ghost" data-refund style="padding:3px 9px;min-height:30px;font-size:12px;margin-left:4px">Đánh dấu đã hoàn</button>`):""}</span>`:""}</td>
+      <td><b>${esc(l.note||(l.kind==="thu"?"Thu khác":catName(l.cat)))}</b>${l.payer?(laNhanSu(l.payer)?`<div class="nsO">${nsTag(l.payer)}</div>`:`<div class="sub">${esc(l.payer)}</div>`):""}${l.source&&l.source!=="tk"?`<br><span class="note src">${esc(SOURCES[l.source]||"")}${l.source==="tui"?(l.refunded?' <span class="tag">đã hoàn</span>':` <button class="btn ghost" data-refund style="padding:3px 9px;min-height:30px;font-size:12px;margin-left:4px">Đánh dấu đã hoàn</button>`):""}</span>`:""}</td>
       <td class="dm">${esc(l.kind==="thu"?"Thu khác":catName(l.cat))}</td>
       <td class="n ${l.kind==="thu"?"pos":"neg"}">${l.kind==="thu"?"+":"−"}${fmt(l.amount)}</td></tr>`).join("") + lTotalRow(list)
     : `<tr><td class="tdTrong">${f!=="all"
@@ -6045,6 +6050,8 @@ function chartComposition(R){
     <div class="lgd">${segs.map(sg=>`<div><i style="background:${sg.c}"></i><span>${esc(sg.name)}</span> <b>${fmt(sg.v)}</b> <span class="note">${pc(sg.v,tot)}</span></div>`).join("")}</div>${over}`;
 }
 
+/* Màn điện thoại: vẽ biểu đồ đúng bề rộng thật để chữ không bị thu nhỏ theo hình */
+const trNgan=v=>{ const t=Math.abs(v)/1e6; return (v<0?"−":"")+(t>=1000?(t/1000).toFixed(1).replace(".",",")+" tỷ":t>=10||t===0?Math.round(t)+" tr":t.toFixed(1).replace(".",",")+" tr"); };
 /* thác nước: doanh thu -> lợi nhuận */
 function chartWaterfall(R){
   const steps=[
@@ -6061,12 +6068,14 @@ function chartWaterfall(R){
   const vals=[]; let run=0;
   steps.forEach(st=>{ if(st.t==="abs"){ vals.push([0,st.v]); run=st.v; } else { vals.push([run+st.v, run]); run=run+st.v; } });
   const lo=Math.min(0,...vals.flat()), hi=Math.max(0,...vals.flat()), span=(hi-lo)||1;
+  if(gonMan()) return `<div class="wfD">${steps.map((st,i)=>{ const a=Math.min(...vals[i]), b=Math.max(...vals[i]);
+    return `<div class="${st.t}"><span>${esc(st.n)}</span><b>${st.t==="d"||st.v<0?"−":""}${fmt(Math.abs(st.v))}</b><i><u style="left:${((a-lo)/span*100).toFixed(2)}%;width:${Math.max(.8,(b-a)/span*100).toFixed(2)}%;background:${st.c}"></u></i></div>`; }).join("")}</div>`;
   const y=v=>PT+(hi-v)/span*(H-PT-PB);
   const bw=W/steps.length*0.58, gap=W/steps.length;
   const bars=steps.map((st,i)=>{
     const [a,b]=vals[i], y1=y(Math.max(a,b)), y2=y(Math.min(a,b)), cx=gap*(i+0.5);
     const h=Math.max(2,y2-y1);
-    const sign=st.t==="d"?"−":"";
+    const sign=st.t==="d"||st.v<0?"−":"";
     return `<g><rect x="${(cx-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${st.c}" data-tip="<b>${esc(st.n)}</b><br>${sign}${fmt(Math.abs(st.v))}${R.tongThu?` · ${pc(Math.abs(st.v),R.tongThu)} doanh thu`:""}"></rect>
       <text class="val" x="${cx.toFixed(1)}" y="${(y1-7).toFixed(1)}" text-anchor="middle">${sign}${vnd(Math.abs(st.v))}</text>
       <text class="lbl" x="${cx.toFixed(1)}" y="${H-PB+18}" text-anchor="middle">${esc(st.s[0])}</text>
@@ -6086,24 +6095,24 @@ function chartWaterfall(R){
 function chartBep(R){
   if(!R.n||R.cmPerB<=0) return `<p class="note">Cần ít nhất một buổi chụp và một khoản chi để tính điểm hoà vốn.</p>`;
   const maxN=Math.max(Math.ceil(R.n*1.35), Math.ceil(R.bepN*1.6), 10);
-  const W=1000,H=270,PL=110,PR=16,PT=18,PB=46;
+  const dt=gonMan(), W=dt?330:1000,H=dt?230:270,PL=dt?48:110,PR=dt?8:16,PT=dt?22:18,PB=46, so=dt?trNgan:vnd;
   const maxY=Math.max(R.avgTicket*maxN, R.coDinh+R.bienDoi/R.n*maxN)*1.05;
   const X=i=>PL+(i/maxN)*(W-PL-PR), Y=v=>PT+(1-v/maxY)*(H-PT-PB);
   const varPerB=R.bienDoi/R.n;
   const revEnd=R.avgTicket*maxN, costEnd=R.coDinh+varPerB*maxN;
   const bx=X(R.bepN), by=Y(R.avgTicket*R.bepN);
-  const ticks=[0,0.25,0.5,0.75,1].map(t=>{const v=maxY*t;return `<line class="gr" x1="${PL}" y1="${Y(v)}" x2="${W-PR}" y2="${Y(v)}"/><text class="lbl" x="${PL-8}" y="${Y(v)+4}" text-anchor="end">${vnd(v)}</text>`;}).join("");
+  const ticks=[0,0.25,0.5,0.75,1].map(t=>{const v=maxY*t;return `<line class="gr" x1="${PL}" y1="${Y(v)}" x2="${W-PR}" y2="${Y(v)}"/><text class="lbl" x="${PL-8}" y="${Y(v)+4}" text-anchor="end">${so(v)}</text>`;}).join("");
   const xt=[0,Math.round(maxN*0.25),Math.round(maxN*0.5),Math.round(maxN*0.75),maxN].map(i=>`<text class="lbl" x="${X(i)}" y="${H-PB+18}" text-anchor="middle">${i}</text>`).join("");
-  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:560px">
+  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:${dt?0:560}px">
     ${ticks}
     <path d="M${X(0)},${Y(0)} L${X(maxN)},${Y(revEnd)} L${X(maxN)},${Y(costEnd)} L${X(0)},${Y(R.coDinh)} Z" fill="${R.laiVH>=0?"rgba(47,107,79,.10)":"rgba(163,58,58,.10)"}"/>
     <line x1="${X(0)}" y1="${Y(R.coDinh)}" x2="${X(maxN)}" y2="${Y(costEnd)}" stroke="var(--s2)" stroke-width="2"/>
     <line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxN)}" y2="${Y(revEnd)}" stroke="var(--lam)" stroke-width="2"/>
     <line x1="${bx}" y1="${PT}" x2="${bx}" y2="${H-PB}" stroke="#9A9384" stroke-width="1" stroke-dasharray="4 3"/>
     <circle cx="${bx}" cy="${by}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2" data-tip="<b>Điểm hoà vốn</b><br>${Math.ceil(R.bepN)} buổi · ${fmt(R.bepRev)}"></circle>
-    <text class="ttl" x="${Math.min(bx+10,W-170)}" y="${PT+14}">Hoà vốn ${Math.ceil(R.bepN)} buổi</text>
+    <text class="ttl" x="${dt?Math.min(Math.max(bx,PL+50),W-60):Math.min(bx+10,W-170)}" y="${dt?PT-8:PT+14}" text-anchor="${dt?"middle":"start"}">Hoà vốn ${Math.ceil(R.bepN)} buổi</text>
     <circle cx="${X(R.n)}" cy="${Y(R.tongThu)}" r="6" fill="var(--lam)" stroke="#fff" stroke-width="2" data-tip="<b>Thực tế</b><br>${R.n} buổi · ${fmt(R.tongThu)}"></circle>
-    <text class="val" x="${X(R.n)}" y="${Y(R.tongThu)-12}" text-anchor="${R.n/maxN>0.8?"end":"middle"}">Thực tế ${R.n} buổi</text>
+    <text class="val" x="${X(R.n)}" y="${Y(R.tongThu)-12}" text-anchor="${dt||R.n/maxN>0.8?"end":"middle"}">Thực tế ${R.n} buổi</text>
     <line class="ax" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}"/>
     <text class="lbl" x="${(PL+W-PR)/2}" y="${H-6}" text-anchor="middle">Số buổi chụp trong tháng</text>${xt}
   </svg></div>
@@ -6118,17 +6127,17 @@ function chartDaily(R){
   const DOW=["CN","T2","T3","T4","T5","T6","T7"];
   const all=[]; for(let d=1;d<=nd;d++){ const k=`${S.month}-${pad(d)}`; all.push({d, k, v:R.byDay[k]||0, w:new Date(y,m-1,d).getDay()}); }
   const max=Math.max(...all.map(a=>a.v))||1;
-  const W=1000,H=190,PT=16,PB=38,PL=104;
+  const dt=gonMan(), W=dt?330:1000,H=dt?170:190,PT=16,PB=dt?26:38,PL=dt?48:104, so=dt?trNgan:vnd;
   const bw=(W-PL-8)/nd, Y=v=>PT+(1-v/max)*(H-PT-PB);
   const bars=all.map((a,i)=>{
     const x=PL+i*bw, h=a.v?Math.max(2,Y(0)-Y(a.v)):0, we=(a.w===0||a.w===6);
     return `<g>${a.v?`<rect x="${(x+1).toFixed(1)}" y="${Y(a.v).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${we?"var(--lam)":"#2A78D6"}" data-tip="<b>${a.d}/${m} ${DOW[a.w]}</b><br>${fmt(a.v)}"></rect>`:`<rect x="${(x+1).toFixed(1)}" y="${(Y(0)-2).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="2" rx="1" fill="#E4DFD5" data-tip="<b>${a.d}/${m} ${DOW[a.w]}</b><br>không có khách"></rect>`}
-      ${nd<=31&&(a.d%2===1||bw>22)?`<text class="lbl" x="${(x+bw/2).toFixed(1)}" y="${H-PB+15}" text-anchor="middle" font-size="9.5">${a.d}</text>`:""}</g>`;
+      ${(dt?a.d===1||a.d%5===0:nd<=31&&(a.d%2===1||bw>22))?`<text class="lbl" x="${(x+bw/2).toFixed(1)}" y="${H-PB+15}" text-anchor="middle">${a.d}</text>`:""}</g>`;
   }).join("");
   const avg=R.tongThu/days.length;
   const empty=all.filter(a=>!a.v && a.d<=Math.max(...days.map(k=>+k.slice(8)))).length;
-  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:${nd>16?520:320}px">
-    <line class="gr" x1="${PL}" y1="${Y(max)}" x2="${W-8}" y2="${Y(max)}"/><text class="lbl" x="${PL-8}" y="${Y(max)+4}" text-anchor="end">${vnd(max)}</text>
+  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:${dt?0:nd>16?520:320}px">
+    <line class="gr" x1="${PL}" y1="${Y(max)}" x2="${W-8}" y2="${Y(max)}"/><text class="lbl" x="${PL-8}" y="${Y(max)+4}" text-anchor="end">${so(max)}</text>
     <line x1="${PL}" y1="${Y(avg)}" x2="${W-8}" y2="${Y(avg)}" stroke="var(--lm-ink-soft)" stroke-width="1.5" stroke-dasharray="5 4" data-tip="Trung bình ngày có khách: ${fmt(avg)}"/>
     ${bars}<line class="ax" x1="${PL}" y1="${Y(0)}" x2="${W-8}" y2="${Y(0)}"/></svg></div>
   <div class="lgd"><div><i style="background:#2A78D6"></i>Ngày thường</div><div><i style="background:var(--lam)"></i>Thứ 7 &amp; Chủ nhật</div>
@@ -6172,7 +6181,7 @@ function chartTrend(){
     return {m, thu:R.tongThu, lai:R.laiVH, n:R.n};
   });
   const max=Math.max(...data.map(d=>Math.max(d.thu,d.lai)),1), min=Math.min(0,...data.map(d=>d.lai));
-  const W=1000,H=230,PL=110,PR=12,PT=22,PB=40, span=max-min;
+  const dt=gonMan(), W=dt?330:1000,H=dt?200:230,PL=dt?48:110,PR=dt?4:12,PT=22,PB=dt?28:40, span=max-min, so=dt?trNgan:vnd;
   const Y=v=>PT+(max-v)/span*(H-PT-PB), gw=(W-PL-PR)/data.length;
   const bars=data.map((d,i)=>{
     const cx=PL+gw*(i+0.5), bw=Math.min(gw*0.34,46);
@@ -6180,10 +6189,10 @@ function chartTrend(){
     return `<g><rect x="${(cx-bw-2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--lam)" data-tip="<b>Tháng ${d.m.slice(5)}/${d.m.slice(0,4)}</b><br>Doanh thu ${fmt(d.thu)}<br>${d.n} buổi"></rect>
       <rect x="${(cx+2).toFixed(1)}" y="${Math.min(y3,y2).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,Math.abs(y4-y2)||y2-y3).toFixed(1)}" rx="4" fill="${d.lai<0?"var(--bad)":"var(--s3)"}" data-tip="<b>Tháng ${d.m.slice(5)}/${d.m.slice(0,4)}</b><br>Lãi vận hành ${fmt(d.lai)} (${pc(d.lai,d.thu)})"></rect>
       <text class="lbl" x="${cx.toFixed(1)}" y="${H-PB+18}" text-anchor="middle">T${+d.m.slice(5)}</text>
-      <text class="val" x="${(cx-bw/2-2).toFixed(1)}" y="${(y1-6).toFixed(1)}" text-anchor="middle" font-size="10">${vnd(d.thu)}</text></g>`;
+      <text class="val" x="${(cx-bw/2-2).toFixed(1)}" y="${(y1-6).toFixed(1)}" text-anchor="middle">${dt?(data.length>5?"":trNgan(d.thu).replace(" tr","")):vnd(d.thu)}</text></g>`;
   }).join("");
-  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.max(560,data.length*120)}px">
-    <line class="gr" x1="${PL}" y1="${Y(max)}" x2="${W-PR}" y2="${Y(max)}"/><text class="lbl" x="${PL-8}" y="${Y(max)+4}" text-anchor="end">${vnd(max)}</text>
+  return `<div class="viz scrollx"><svg viewBox="0 0 ${W} ${H}" style="min-width:${dt?0:Math.max(560,data.length*120)}px">
+    <line class="gr" x1="${PL}" y1="${Y(max)}" x2="${W-PR}" y2="${Y(max)}"/><text class="lbl" x="${PL-8}" y="${Y(max)+4}" text-anchor="end">${so(max)}</text>
     ${bars}<line class="ax" x1="${PL}" y1="${Y(0)}" x2="${W-PR}" y2="${Y(0)}"/></svg></div>
   <div class="lgd"><div><i style="background:var(--lam)"></i>Doanh thu</div><div><i style="background:var(--s3)"></i>Lãi vận hành</div></div>`;
 }
@@ -6227,6 +6236,18 @@ function todayStr(){ const t=new Date(); return `${t.getFullYear()}-${pad(t.getM
 /* ===================== TAB TỔNG QUAN ===================== */
 function todayStr(){ const t=new Date(); return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`; }
 
+/* Thẻ tổng kết tháng, dùng chung cho Tổng quan và Báo cáo: mỗi con số một ô có tên riêng, không ghép thành câu */
+function heroThang(R,{dangDo,daQua,soNgay,nhip,bar="",ghiChu=""}){
+  const o=(ten,so,phu,lop="",vach="")=>`<div class="hO"><span class="hT">${vach}${ten}</span><b class="${lop}">${so}</b><small>${phu}</small></div>`;
+  const duoi=[ nhip>0 ? o("Ước cả tháng", fmt(nhip), `theo nhịp hiện tại, ${Math.round(R.n/daQua*soNgay)}&nbsp;buổi`) : "",
+    nhip>0&&R.bepRev>0 ? o("Điểm hoà vốn", fmt(R.bepRev), `tức ${Math.ceil(R.bepN)} buổi`, "", bar.includes("gmark")?'<i class="hV" aria-hidden="true"></i>':"") : "" ].join("");
+  return `<div class="hDau"><b>Tháng ${S.month.slice(5)}/${S.month.slice(0,4)}</b>${dangDo?`<span>mới hết ${daQua}/${soNgay} ngày</span>`:""}</div>
+    <div class="hTo"><span class="hT">Doanh thu</span><b>${fmt(R.tongThu)}</b><span class="hB">${R.n} buổi</span></div>
+    ${bar}
+    <div class="hL">${o("Lãi vận hành", fmt(R.laiVH), `${pct(R.laiVH,R.tongThu)} doanh thu`, R.laiVH<0?"neg":"pos")}${o("Lợi nhuận cuối cùng", fmt(R.sauChu), `${pct(R.sauChu,R.tongThu)} doanh thu`, R.sauChu<0?"neg":"")}${duoi}</div>
+    ${ghiChu?`<p class="hG">${ghiChu}</p>`:""}`;
+}
+
 function renderDash(){
   if(!S.isOwner) return;
   const cfg=S.cfg, R=computeReport(cfg, S.bookings, S.ledger, S.adjusts);
@@ -6243,13 +6264,10 @@ function renderDash(){
     const conThieu=goal-R.tongThu;
     bar=`<div class="gbar"><div class="gfill" style="width:${pThu.toFixed(1)}%"></div>
       ${R.bepRev>0&&pBep<100?`<div class="gmark" style="left:${pBep.toFixed(1)}%" title="Điểm hoà vốn ${fmt(R.bepRev)}"></div>`:""}</div>
-      <div class="glbl"><span>${pThu.toFixed(0)}% mục tiêu ${fmt(goal)}</span><span class="spacer"></span>
-      <span>${conThieu>0?`còn thiếu ${fmt(conThieu)}`:`vượt ${fmt(-conThieu)}`}</span></div>`;
+      <div class="glbl"><span>${pThu.toFixed(0)}% mục tiêu <b>${fmt(goal)}</b></span>
+      <span>${conThieu>0?`còn thiếu <b>${fmt(conThieu)}</b>`:`vượt <b>${fmt(-conThieu)}</b>`}</span></div>`;
   }
-  $("dHero").innerHTML = `<div class="heroTtl">Tháng ${S.month.slice(5)}/${S.month.slice(0,4)}${dangDo?` · mới hết ${daQua}/${soNgay} ngày`:""}</div>
-    <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · Lợi nhuận cuối cùng <b>${fmt(R.sauChu)}</b></div>
-    ${bar}
-    ${dangDo&&nhip?`<div class="heroSub">Theo nhịp hiện tại, cả tháng ước khoảng <b>${fmt(nhip)}</b> (${Math.round(R.n/daQua*soNgay)} buổi).${R.bepRev>0?` Điểm hoà vốn tháng này là ${fmt(R.bepRev)}, tức ${Math.ceil(R.bepN)} buổi.`:""}</div>`:""}`;
+  $("dHero").innerHTML = heroThang(R,{dangDo,daQua,soNgay,bar,nhip:dangDo?nhip:0});
 
   /* --- Việc cần xử lý --- */
   const todo=[];
@@ -6294,7 +6312,7 @@ function renderDash(){
             const w=whoShort(b,cfg), p1=pkgOf(cfg,b.pkg);
             return `<button type="button" class="tdRow click" data-open="${esc(b.id)}">
               <span class="tdT">${esc(timeLabel(b.time)||"—")}</span>
-              <span class="tdM"><b>${esc(b.customer||"—")}</b><span class="note">${esc((p1&&p1.name)||b.pkg)}${w.names.length?" · "+w.names.map(esc).join(" · "):""}</span></span>
+              <span class="tdM"><b>${esc(b.customer||"—")}</b><span class="note">${esc((p1&&p1.name)||b.pkg)}</span>${w.names.length?`<span class="nsO">${w.names.map(n=>nsTag(n)).join("")}</span>`:""}</span>
               <span class="tdP">${fmt(bookingTotal(b))}</span></button>`;
           }).join("")}</div>
           <p class="note">${hn.length} buổi hôm nay · thu ${fmt(hn.reduce((s,b)=>s+bookingTotal(b),0))}${nMai?` · ngày mai ${nMai} buổi`:""}</p>`
@@ -6338,7 +6356,7 @@ function renderDash(){
           const kl=cfg.roles.filter(ro=>x.r[ro.id]).map(ro=> ro.basis==="percent"
             ? `${fmt(x.r[ro.id].qty)} hợp đồng`
             : `${fmtN(x.r[ro.id].qty)} ${esc(ro.basis==="cong"?"công":ro.unit)}`).join(" · ");
-          return `<tr><td><b>${esc(x.name)}</b></td><td class="note">${kl||(x.base?"lương cứng":"—")}</td><td class="n"><b>${fmt(x.total)}</b></td></tr>`;
+          return `<tr><td>${nsTag(x.name)}</td><td class="note">${kl||(x.base?"lương cứng":"—")}</td><td class="n"><b>${fmt(x.total)}</b></td></tr>`;
         }).join("")
       + `<tr class="gtot"><td><b>Tổng</b></td><td></td><td class="n"><b>${fmt(R.luong.total)}</b></td></tr>`
     : `<tr><td class="note">Chưa có ai có lương trong tháng này.</td></tr>`;
@@ -6424,9 +6442,9 @@ function renderReport(){
     const ngayHet=new Date(Number(S.month.slice(0,4)),Number(S.month.slice(5,7)),0).getDate();
     const daQua = S.month===cm ? t.getDate() : (S.month<cm ? ngayHet : 0);
     const dangDo = S.month===cm && daQua<ngayHet;
-    $("rHero").innerHTML = `<div class="heroTtl">Tháng ${S.month.slice(5)}/${S.month.slice(0,4)}${dangDo?` · mới hết ${daQua}/${ngayHet} ngày`:""}</div>
-      <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · Lợi nhuận cuối cùng <b>${fmt(R.sauChu)}</b></div>
-      ${dangDo&&daQua>=5?`<div class="heroSub">Theo nhịp hiện tại, cả tháng ước khoảng <b>${fmt(R.tongThu/daQua*ngayHet)}</b> (${Math.round(R.n/daQua*ngayHet)} buổi). Các tỷ lệ phần trăm bên dưới đang bị thổi lên vì chi phí cố định đã ghi đủ tháng nhưng doanh thu mới có một phần — đọc vào cuối tháng mới đúng.</div>`:""}`;
+    const cc=dangDo&&daQua>=5;
+    $("rHero").innerHTML = heroThang(R,{dangDo,daQua,soNgay:ngayHet,nhip:cc?R.tongThu/daQua*ngayHet:0,
+      ghiChu:cc?"Các tỷ lệ phần trăm bên dưới đang bị thổi lên vì chi phí cố định đã ghi đủ tháng nhưng doanh thu mới có một phần — đọc vào cuối tháng mới đúng.":""});
   }
   $("rKpis").innerHTML = kpi("Tổng thu", fmt(R.tongThu), `${R.n} buổi · TB ${fmt(R.avgTicket)}/buổi`) +
     kpi("Lãi góp", fmt(R.laiGop), `${pct(R.laiGop,R.tongThu)} · ${fmt(R.cmPerB)}/buổi`) +
@@ -6514,8 +6532,10 @@ function renderPeopleSelects(){
   if(S.form.assign) renderAssign();
 }
 // ===== Bảng phân công: xem theo Ngày, Tuần, Tháng =====
-S.pcView="thang"; S.pcDay=today(); S.pcMau=lsGet("pcMau")||"goi";
+S.pcView="thang"; S.pcDay=today(); S.pcMau=lsGet("pcMau");
 const PC_LO=6*60, PC_HI=21*60;              // khung giờ tối thiểu hiển thị
+const gonMan = () => matchMedia("(max-width:900px)").matches;      // khung điện thoại, trùng với assets/ios.css
+if(!S.pcMau) S.pcMau = gonMan() ? "tt" : "goi";                    // chưa chọn lần nào: điện thoại tô theo trạng thái, máy tính theo gói
 const PC_H={ngay:60, tuan:60};              // README: mỗi giờ 60px — buổi 3 tiếng cao 180px, đủ chỗ tên, giờ, trạng thái, nhân sự
 const PC_DOW=["T2","T3","T4","T5","T6","T7","CN"];
 const PC_THU=["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
@@ -6581,14 +6601,14 @@ function pcEvHtml(o, hh, nho){
   const ng=pcPeople(b);
   const gio=`${esc(b.time||"")} – ${esc(p2hm(pcTo(b)))}`;
   const ten=b.customer||pcTen(b);
-  const ns = nho ? esc([...new Set(ng.map(p=>p.ten))].join(" · "))
-                 : ng.map(p=>`${esc(p.vai)}: ${esc(p.ten)}`).join(" · ");
+  const ns = nho ? [...new Set(ng.map(p=>p.ten))].map(n=>`<i class="nsD ns${nsSo(n)}">${esc(n)}</i>`).join("")
+                 : ng.map(p=>nsTag(p.ten,{vai:p.vai.replace(" · thuê ngoài",""),ngoai:p.ngoai})).join("");
   const tip=esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+(b.time||"")+"–"+p2hm(pcTo(b))+" · "+TT[tt]+(ng.length?" · "+ng.map(p=>p.ten+" ("+p.vai+")").join(", "):""));
   return `<button type="button" class="pcEv ${mauGoi(b)} ${tt}${nho?" sm":""}" data-id="${esc(b.id)}"
      style="top:${top}px;height:${cao}px;left:calc(${(lane*w).toFixed(4)}% + 3px);width:calc(${w.toFixed(4)}% - 6px)" title="${tip}">
-     <b class="nm">${esc(ten)}</b><span class="gi">${gio}</span>`
-   + (nho ? `<span class="ttx ${tt}">${esc(TT[tt])}</span>` : `<span class="tt ${tt}">${esc(TT[tt])}</span>`)
-   + (ns ? `<span class="ns">${ns}</span>` : "") + `</button>`;
+     ${nho?"":'<span class="r1">'}<b class="nm">${esc(ten)}</b><span class="gi">${gio}</span>`
+   + (nho ? `<span class="ttx ${tt}">${esc(TT[tt])}</span>` : `<span class="tt ${tt}">${esc(TT[tt])}</span></span>`)
+   + (ns ? `<span class="${nho?"ns":"nsO"}">${ns}</span>` : "") + `</button>`;
 }
 function pcLanHtml(evs, lo, hi, hh, nho, ngay){
   let lines="";
@@ -6598,7 +6618,7 @@ function pcLanHtml(evs, lo, hi, hh, nho, ngay){
   if(ngay===today()){ const p=t.getHours()*60+t.getMinutes();
     if(p>=lo&&p<=hi) now=`<div class="pcNow" style="top:${(p-lo)/60*hh}px"></div>`; }
   pcEvHtml._lo=lo;
-  return `<div class="pcLane" style="height:${(hi-lo)/60*hh}px">${lines}${now}${pcPlace(evs).map(o=>pcEvHtml(o,hh,nho)).join("")}</div>`;
+  return `<div class="pcLane" style="height:${(hi-lo)/60*hh}px">${lines}${now}${pcPlace(evs).map(o=>pcEvHtml(o,hh,nho||(gonMan()&&o.cols>1))).join("")}</div>`;
 }
 function pcTimeCol(lo,hi,hh){
   let lab="";
@@ -6612,8 +6632,20 @@ function pcTheoNgay(all){
     + pcTimeCol(lo,hi,hh) + pcLanHtml(evs,lo,hi,hh,false,ds) + `</div>`
     + (evs.length?"":`<div class="pcEmpty">Ngày ${pcDM(ds)} chưa có buổi chụp nào.</div>`) + `</div>`;
 }
+/* Điện thoại: bảy cột không đủ chỗ, nên tuần là danh sách, mỗi ngày một nhóm */
+function pcTuanGon(all, ngays){
+  const t=today();
+  return `<div class="pcTg">`+ngays.map(ds=>{
+    const e=all.filter(b=>b.date===ds).sort((a,b)=>pcFrom(a)-pcFrom(b));
+    return `<section class="${ds===t?"td":""}${e.length?"":" trong"}"><h3>${PC_THU[pcD(ds).getDay()]}, ${pcDM(ds)}<span>${e.length?`${e.length} buổi`:"trống"}</span></h3>`
+      + e.map(b=>{ const tt=ttOf(b), ng=pcPeople(b);
+        return `<button type="button" class="pcEv ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}"><span class="r1"><b class="nm">${esc(b.customer||pcTen(b))}</b><span class="tt ${tt}">${esc(TT[tt])}</span></span>
+          <span class="gi">${esc(b.time||"")} – ${esc(p2hm(pcTo(b)))} · ${esc(tenGoi(b))}</span>${ng.length?`<span class="nsO">${ng.map(p=>nsTag(p.ten,{ngoai:p.ngoai})).join("")}</span>`:""}</button>`; }).join("")+`</section>`;
+  }).join("")+`</div>`;
+}
 function pcTheoTuan(all){
   const mon=pcMon(S.pcDay), ngays=Array.from({length:7},(_,i)=>pcAdd(mon,i));
+  if(gonMan()) return pcTuanGon(all, ngays);
   const evs=all.filter(b=>ngays.includes(b.date));
   const [lo,hi]=pcBounds(evs), hh=PC_H.tuan, t=today();
   const head=`<div></div>`+ngays.map((ds,i)=>{ const n=evs.filter(b=>b.date===ds).length;
@@ -6624,7 +6656,26 @@ function pcTheoTuan(all){
     <div class="pcG" style="grid-template-columns:64px repeat(7,minmax(0,1fr))">${pcTimeCol(lo,hi,hh)}${lanes}</div>
   </div></div></div>`;
 }
+/* Điện thoại: mỗi buổi là một viên ghi giờ. Từ 4 buổi trở lên thì hiện 2 và ghi "+số còn lại"; bấm vào ngày để xem đủ */
+function pcThangGon(all){
+  const [y,m]=S.month.split("-").map(Number), t=today();
+  const so=new Date(y,m,0).getDate(), lead=(new Date(y,m-1,1).getDay()+6)%7, truoc=new Date(y,m-1,0).getDate();
+  const theo={}; all.forEach(b=>{ (theo[b.date] ||= []).push(b); });
+  const ngoai=n=>`<div class="cell out"><span class="dn">${n}</span></div>`;
+  let h=PC_DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+  for(let i=lead-1;i>=0;i--) h+=ngoai(truoc-i);
+  for(let d=1; d<=so; d++){
+    const ds=`${S.month}-${pad(d)}`, e=(theo[ds]||[]).sort((a,b)=>pcFrom(a)-pcFrom(b)), n=e.length>3?2:e.length;
+    h+=`<div class="cell ${ds===t?"today":""}" data-day="${ds}" role="button" aria-label="Ngày ${d}/${m}, ${e.length?e.length+" buổi":"trống"}"><span class="dn">${d}</span>`
+      + e.slice(0,n).map(b=>`<span class="pill ${mauGoi(b)} ${ttOf(b)}">${esc(b.time||"—")}</span>`).join("")
+      + (e.length>n?`<span class="more">+${e.length-n}</span>`:"") + `</div>`;
+  }
+  for(let i=1, r=(7-(lead+so)%7)%7; i<=r; i++) h+=ngoai(i);
+  return `<div class="pcWrap"><div class="pcM pcGio">${h}</div></div>
+    <div class="pcChu"><div class="ttleg">${pcChuGiai(all,true)}</div><button type="button" class="btn neutral" data-doimau>Đổi màu</button></div>`;
+}
 function pcTheoThang(all){
+  if(gonMan()) return pcThangGon(all);
   const [y,m]=S.month.split("-").map(Number);
   const dau=new Date(y,m-1,1), so=new Date(y,m,0).getDate(), lead=(dau.getDay()+6)%7, t=today();
   const theo={}; all.forEach(b=>{ (theo[b.date] ||= []).push(b); });
@@ -6656,6 +6707,24 @@ function pcKhoang(){
   if(S.pcView==="tuan"){ const a=pcMon(S.pcDay); return [a, pcAdd(a,6)]; }
   return [`${S.month}-01`, `${S.month}-31`];
 }
+/* Chú thích màu. gon: bản dưới lịch tháng điện thoại, chỉ ghi màu đang có trong tháng */
+function pcChuGiai(all, gon){
+  let chuGoi="";
+  if(S.pcMau==="tt"){
+    const co=new Set(all.map(ttOf));
+    chuGoi = `<span class="nh">Trạng thái</span>` + TT_ORDER.filter(k=>!gon||co.has(k)).map(k=>`<span><i class="t_${k}"></i>${esc(TT[k])}</span>`).join("");
+  } else if(S.pcMau==="ns"){
+    const ten=[...new Set(all.flatMap(b=>{const n=(pcPeople(b)[0]||{}).ten; return n?[n]:[];}))];
+    chuGoi = ten.length ? `<span class="nh">Nhân sự</span>`
+      + ten.map(n=>nsTag(n)).join("") : "";
+  } else {
+    const goiDung=[...new Set(all.map(b=>b.pkg).filter(Boolean))];
+    chuGoi = goiDung.length ? `<span class="nh">Gói</span>` + goiDung.map(id=>{
+        const i=(S.cfg.packages||[]).findIndex(p=>p.id===id), pk=pkgOf(S.cfg,id);
+        return `<span><i class="g${(i<0?0:i)%6}"></i>${esc(pk?pk.name:id)}</span>`; }).join("") : "";
+  }
+  return gon ? chuGoi.replace(/<span class="nh">[^<]*<\/span>/,"") : chuGoi;
+}
 function renderPhanCong(){
   const [tu,den]=pcKhoang();
   // Tuần/ngày có thể lấn sang tháng khác. Tháng đang chọn lấy từ bản chạy thẳng (S.bookings),
@@ -6670,7 +6739,7 @@ function renderPhanCong(){
   S._pcAll=all;
   syncBkView();
   document.querySelectorAll("#pcMau button").forEach(b=>b.classList.toggle("on", b.dataset.m===S.pcMau));
-  $("pcLabel").textContent=pcNhan();
+  $("pcLabel").textContent=pcNhan(); $("bkPC").dataset.xem=S.pcView;
   $("pcBody").innerHTML = S.pcView==="thang" ? pcTheoThang(all) : S.pcView==="tuan" ? pcTheoTuan(all) : pcTheoNgay(all);
   const nhacLan = !lan ? ""
       : S.khAllTrang==="xong" ? ' <span class="note">Khoảng này lấn sang tháng khác, đã hiện cả buổi của tháng bên cạnh.</span>'
@@ -6679,19 +6748,7 @@ function renderPhanCong(){
   $("pcHint").innerHTML = S.pcView==="thang"
       ? "Bấm vào một ngày để mở khung giờ của ngày đó. Bấm vào tên buổi để xem chi tiết."
       : "Các buổi trùng giờ xếp cạnh nhau. Bấm vào một buổi để xem chi tiết." + nhacLan;
-  let chuGoi="";
-  if(S.pcMau==="tt"){
-    chuGoi = `<span class="nh">Trạng thái</span>` + TT_ORDER.map(k=>`<span><i class="t_${k}"></i>${esc(TT[k])}</span>`).join("");
-  } else if(S.pcMau==="ns"){
-    const ten=[...new Set(all.flatMap(b=>{const n=(pcPeople(b)[0]||{}).ten; return n?[n]:[];}))];
-    chuGoi = ten.length ? `<span class="nh">Nhân sự</span>`
-      + ten.map(n=>`<span><i class="g${chiSoNguoi(n)%6}"></i>${esc(n)}</span>`).join("") : "";
-  } else {
-    const goiDung=[...new Set(all.map(b=>b.pkg).filter(Boolean))];
-    chuGoi = goiDung.length ? `<span class="nh">Gói</span>` + goiDung.map(id=>{
-        const i=(S.cfg.packages||[]).findIndex(p=>p.id===id), pk=pkgOf(S.cfg,id);
-        return `<span><i class="g${(i<0?0:i)%6}"></i>${esc(pk?pk.name:id)}</span>`; }).join("") : "";
-  }
+  const chuGoi=pcChuGiai(all);
   const chuTT = S.pcMau==="tt" ? `<span class="note">buổi huỷ vẽ mờ và gạch ngang</span>`
     : `<span class="nh">Trạng thái</span><span>ghi bằng chữ ngay trong ô · buổi huỷ vẽ mờ và gạch ngang</span>`;
   $("pcLeg").innerHTML = chuGoi + chuTT;
@@ -6720,6 +6777,7 @@ $("pcMau").addEventListener("click",e=>{
 });
 
 $("pcBody").addEventListener("click",e=>{
+  if(e.target.closest("[data-doimau]")){ const n=document.querySelector("#bkPC .pcBar .iosLoc"); if(n) n.click(); return; }
   const ev=e.target.closest("[data-id]");
   if(ev){ const b=S.bookings.find(x=>x.id===ev.dataset.id); if(b){ openBooking(b); return; }
     // Buổi của tháng bên cạnh: nhảy sang tháng đó rồi mở, để mọi thứ cùng một tháng
@@ -6748,6 +6806,7 @@ function render(){
   if(S.tab==="report") renderReport();
   if(S.tab==="payroll") renderPayroll();
   if(S.tab==="settings") renderSettings();
+  if(window.lmIos) lmIos.capNhat();
 }
 function handleWriteErr(err){
   const code=err&&err.code;
@@ -6988,7 +7047,7 @@ function dongHetCuaSo(){
   document.querySelectorAll(".modal:not(.hidden)").forEach(m=>{ m.classList.add("hidden"); coDong=true; });
   if(window.lmTaiKhoan && lmTaiKhoan.dong) try{ lmTaiKhoan.dong(); }catch(e){}
   if(window.lmKhoAnh) lmKhoAnh.dong();
-  if(coDong){ document.body.style.overflow=""; if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } }
+  if(coDong){ if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } }
   return coDong;
 }
 function apDungUrl(quayLai){
@@ -7055,5 +7114,6 @@ apDungUrl(false);            // đọc địa chỉ TRƯỚC khi tải dữ li�
   subscribeMonth();
 })();
 </script>
+<script src="/assets/lm-ios.js"></script>
 </body>
 </html>

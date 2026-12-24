@@ -29,12 +29,13 @@
     if (!hop) return;
     const m = toi(), nhin = S.isOwner ? nguoiHienTai() : null;
     hop.classList.toggle("dangNhin", !!nhin);
+    const moi = TK.mo && !hop.querySelector(".tkMenu");      // chỉ trượt lên lúc vừa mở, bấm bên trong thì không trượt lại
     hop.innerHTML = `<button type="button" class="tkThe" data-tk="mo" aria-haspopup="true" aria-expanded="${TK.mo}">
         ${nhin ? av(nhin.name, nhin.id) : av(m.hoTen, m.ten)}
         <span class="tkTheChu">${nhin ? `<small>Đang xem bằng mắt</small><b>${esc(nhin.name)}</b>` : `<b>${esc(m.hoTen)}</b><small>${esc([m.ten, TK_QUYEN[m.quyen].ten].filter(Boolean).join(" · "))}</small>`}</span>
         <svg class="ic ic-s tkMui" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
       ${nhin ? `<button type="button" class="tkThoat" data-tk="thoat">${RA}Về lại chủ studio</button>` : ""}
-      ${TK.mo ? `<div class="tkNen" data-tk="dong"></div><div class="tkMenu" role="dialog" aria-label="Tài khoản">${menu(m)}</div>` : ""}`;
+      ${TK.mo ? `<div class="tkNen${moi ? " vao" : ""}" data-tk="dong"></div><div class="tkMenu${moi ? " vao" : ""}" role="dialog" aria-label="Tài khoản">${menu(m)}</div>` : ""}`;
     if (TK.mo) datViTri();
   }
 

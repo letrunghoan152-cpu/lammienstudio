@@ -66,7 +66,45 @@
 
   /* Chiều cao bấm tối thiểu */
   --lm-hit: 44px;
+
+  /* Chuyển động kiểu iOS. Chỉ dùng cho transform và opacity. */
+  --lm-ease:      cubic-bezier(.32,.72,0,1);   /* hộp trượt, ngăn kéo, cửa sổ */
+  --lm-t-nhan:    110ms;                       /* phản hồi khi ấn nút */
+  --lm-t-nho:     170ms;                       /* menu nhỏ, thông báo */
+  --lm-t-to:      300ms;                       /* hộp trượt, ngăn kéo */
 }
+
+/* Mười hai màu nhân sự. Mỗi người một màu cố định theo thứ tự trong Cài đặt → Nhân sự (hàm nsSo),
+   dùng chung cho nhãn tên và cho lịch "Màu theo nhân sự".
+   --ns: chấm màu, viền trái · --nsC: chữ (tương phản ≥ 4,5 trên nền nhạt) · --nsN: nền · --nsV: viền */
+.ns0 { --ns:#2F6FD0; --nsC:#1F4F9C; --nsN:#EDF3FD; --nsV:#C3D6F5 }   /* lam */
+.ns1 { --ns:#D0662A; --nsC:#96410F; --nsN:#FDF0E8; --nsV:#F1CDB6 }   /* cam đất */
+.ns2 { --ns:#0E8A6E; --nsC:#0A6350; --nsN:#E7F5F1; --nsV:#B7DFD5 }   /* lục bảo */
+.ns3 { --ns:#9B4DCA; --nsC:#73309C; --nsN:#F6EFFB; --nsV:#DCC7EE }   /* tím */
+.ns4 { --ns:#C4405A; --nsC:#9A2A43; --nsN:#FCEFF2; --nsV:#F0C6CF }   /* hồng đỏ */
+.ns5 { --ns:#B08A00; --nsC:#6F5700; --nsN:#FBF5DF; --nsV:#E8D898 }   /* vàng nghệ */
+.ns6 { --ns:#0E8FB0; --nsC:#0A6079; --nsN:#E8F5F9; --nsV:#B5DDE9 }   /* xanh hồ */
+.ns7 { --ns:#6B8E23; --nsC:#4A6314; --nsN:#F2F6E6; --nsV:#CFDDA9 }   /* lá non */
+.ns8 { --ns:#5B55C9; --nsC:#423CA3; --nsN:#F0EFFC; --nsV:#CDCAF3 }   /* chàm */
+.ns9 { --ns:#C23C9A; --nsC:#8F2470; --nsN:#FCEEF8; --nsV:#EFC4E2 }   /* cánh sen */
+.ns10{ --ns:#8A5A3B; --nsC:#6B4229; --nsN:#F7F0EA; --nsV:#DECBBB }   /* nâu */
+.ns11{ --ns:#5F6B7A; --nsC:#44505E; --nsN:#F0F2F5; --nsV:#CDD4DC }   /* xám đá */
+
+/* Nhãn tên nhân sự: viên bo tròn, chấm màu đặc, nền nhạt */
+.nsO{ display:flex; flex-wrap:wrap; gap:6px; min-width:0 }
+.nsT{
+  display:inline-flex; align-items:center; gap:6px; max-width:100%; min-width:0; min-height:26px;
+  padding:3px 10px 3px 8px; border:1px solid var(--nsV); border-radius:var(--lm-r-pill);
+  background:var(--nsN); color:var(--nsC); font-size:12.5px; font-weight:600; line-height:1.3;
+}
+.nsT::before{ content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--ns) }
+.nsT > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.nsT > small{ flex:none; font-size:11.5px; font-weight:500; color:inherit; opacity:.86 }
+.nsT.ngoai{ border-style:dashed }                      /* người thuê ngoài */
+/* Khi nhãn bấm được: vùng chạm 44px nhưng hình vẫn gọn */
+button.nsT{ position:relative; font-family:inherit; cursor:pointer }
+button.nsT::after{ content:""; position:absolute; inset:50% 0 auto; height:44px; transform:translateY(-50%) }
+button.nsT:active{ transform:scale(.95) }
 
 /* Nền trang */
 html, body{

@@ -248,7 +248,7 @@
 #tab-kho #upb .h .mn svg{transform:rotate(90deg)}
 #tab-kho #upb.mini .h .mn svg{transform:rotate(-90deg)}
 #tab-kho #upb .tr{height:10px;border-radius:9px;background:#ECE8DF;overflow:hidden;margin:8px 0}
-#tab-kho #upb .tr i{display:block;height:100%;width:0;background:var(--lm-primary);border-radius:9px;transition:width .2s linear}
+#tab-kho #upb .tr i{display:block;height:100%;width:0;background:var(--lm-primary);border-radius:9px}
 #tab-kho #upb.ok .tr i{background:var(--lm-good)}
 #tab-kho #upb.ok .h b{color:var(--lm-good)}
 #tab-kho #upb .m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14px;font-variant-numeric:tabular-nums}

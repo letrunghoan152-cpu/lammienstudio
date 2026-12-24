@@ -155,15 +155,27 @@ nav.tabs{ display:flex; flex-direction:column; gap:2px; background:transparent; 
 }
 
 /* ================= TỔNG QUAN ================= */
-/* Dải navy tóm tắt tháng: một câu, số đậm, số lãi #9FE6C6 */
+/* Thẻ navy tổng kết tháng: doanh thu là số chính, thanh mục tiêu ngay dưới, rồi tới lưới ô số có tên riêng */
 .card.hero{ background:var(--lm-primary); border-color:var(--lm-primary); color:#fff; padding:18px 20px }
-.hero .heroTtl{ font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; opacity:.78; margin-bottom:6px }   /* (tk) */
-.hero .heroLine{ font-size:17px; line-height:1.6; text-wrap:pretty }                                             /* (tk) */
-.hero .heroLine b{ font-size:19px; font-variant-numeric:tabular-nums }                                           /* (tk) */
-.hero .heroLine .pos{ color:#9FE6C6 }                                                                           /* README */
-.hero .heroLine .neg{ color:#FFB3A7 }
-.hero .heroSub{ margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.2); font-size:var(--lm-fs-label); line-height:1.55; opacity:.86 }
+.hero b, .hero .glbl{ font-variant-numeric:tabular-nums }
+.hero .hT, .hero small, .hero .hDau span, .hero .hB, .hero .hG, .hero .glbl{ color:rgba(255,255,255,.8); opacity:1 }
+.hDau{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13px }
+.hDau b{ font-size:14px; font-weight:600 }
+.hTo{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:2px 12px; margin-top:14px }
+.hTo .hT{ grid-column:1/-1; font-size:13px }
+.hTo b{ font-size:30px; line-height:1.15; font-weight:700; letter-spacing:-.01em; white-space:nowrap }
+.hTo .hB{ font-size:15px; font-weight:600; color:#fff }
+.hL{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px 20px; margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,.2) }
+.hO{ display:flex; flex-direction:column; gap:3px; min-width:0 }
+.hO .hT{ display:flex; align-items:center; gap:7px; font-size:13px; line-height:1.3 }
+.hO b{ font-size:19px; line-height:1.25; font-weight:700; white-space:nowrap }
+.hO small{ font-size:12.5px; line-height:1.4 }
+.hO .pos{ color:#9FE6C6 }                                                                                       /* README */
+.hO .neg{ color:#FFB3A7 }
+.hV{ flex:none; width:2px; height:12px; border-radius:1px; background:#fff }                                       /* cùng dáng vạch trắng trên thanh mục tiêu */
+.hero .hG{ margin:14px 0 0; padding-top:12px; border-top:1px solid rgba(255,255,255,.2); font-size:13px; line-height:1.5 }
 .hero .gbar{ background:rgba(255,255,255,.18) }
+.hero .glbl{ justify-content:space-between; gap:4px 16px; font-size:13px } .hero .glbl b{ font-weight:600; color:#fff; white-space:nowrap }
 
 /* Cần xử lý: mỗi việc một hàng bấm được, chấm warn 7px */
 .card.todo h2{ display:flex; align-items:center; gap:9px; margin:0 0 4px }
@@ -551,7 +563,7 @@ table.kht .khTag{margin-left:8px}
 
 /* ===================== BÁO CÁO ===================== */
 /* Biểu đồ xếp một cột như thiết kế, mỗi thẻ rộng hết khung 1180px */
-#tab-report .rgrid{display:flex !important;flex-direction:column;gap:14px}
+#tab-report .rgrid:not(.hidden){display:flex !important;flex-direction:column;gap:14px}
 #tab-report .rgrid > .card{width:auto;margin:0}
 #tab-report .card h2{font-size:16px}
 #tab-report .hsc{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
@@ -960,6 +972,9 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
 #bkPC .pcEv.t_giaoanh,  #bkPC .pcM .pill.t_giaoanh{--o-cham:var(--lm-primary);--o-nen:var(--lm-primary-wash);--o-vien:var(--lm-primary-line)}
 #bkPC .pcEv.t_hoantien, #bkPC .pcM .pill.t_hoantien{--o-cham:var(--lm-bad);--o-nen:var(--lm-bad-wash);--o-vien:var(--lm-bad-line)}
 #bkPC .pcEv.huy, #bkPC .pcM .pill.huy{--o-cham:#B6B1A7;--o-nen:#F6F4EF;--o-vien:#E2DED5;opacity:1}
+/* Màu theo nhân sự: dùng chung bảng 12 màu với nhãn tên */
+#bkPC .pcEv.nsM, #bkPC .pcM .pill.nsM{--o-cham:var(--ns);--o-nen:var(--nsN);--o-vien:var(--nsV)}
+#bkPC .pcEv.huy0, #bkPC .pcM .pill.huy0{--o-cham:var(--lm-ink-muted);--o-nen:var(--lm-surface);--o-vien:var(--lm-border)}
 #bkPC .pcEv.huy .nm, #bkPC .pcM .pill.huy b{color:var(--lm-ink-muted);text-decoration:line-through}
 #bkPC .pcEv.huy .gi, #bkPC .pcEv.huy .ns, #bkPC .pcM .pill.huy span{color:var(--lm-ink-muted)}
 
