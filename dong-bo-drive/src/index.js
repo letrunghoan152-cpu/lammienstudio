@@ -1,0 +1,103 @@
+// Cloudflare Worker "lammien-sync": nghe Google báo thay đổi, và tự hỏi lại mỗi phút.
+import { chay } from './dong-bo.js';
+
+let the = { t: '', het: 0 };
+const QUYEN = 'https://www.googleapis.com/auth/drive';
+const DU = env => env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY;
+const SAN = env => DU(env) && env.THU_MUC_TONG;   // đủ khoá và đã chọn thư mục thì mới chạy
+const doiThe = async (goi, env, ts) => {
+  const r = await goi('https://oauth2.googleapis.com/token', { method: 'POST',
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, ...ts }) });
+  return { ok: r.ok, d: await r.json() };
+};
+
+// Đăng nhập bằng quyền mà tài khoản Gmail của studio đã cho ở trang /noi.
+// Gmail thường không dùng được service account: tài khoản máy không có dung lượng để tải ảnh lên.
+async function layThe(env, goi, kho) {
+  if (the.t && Date.now() < the.het) return the.t;
+  const ma = await kho('lm_drive_the_doc', {});
+  if (!ma) throw new Error('Chưa nối Google Drive. Mở trang nối và đăng nhập bằng tài khoản studio.');
+  const { ok, d } = await doiThe(goi, env, { grant_type: 'refresh_token', refresh_token: ma });
+  if (!ok) throw new Error(d.error === 'invalid_grant'
+    ? 'Google không còn cho web vào Drive. Mở trang nối và đăng nhập lại bằng tài khoản studio.'
+    : 'Không đăng nhập được Google: ' + (d.error_description || d.error));
+  the = { t: d.access_token, het: Date.now() + (d.expires_in - 120) * 1000 };
+  return the.t;
+}
+
+// ---------- Trang nối Google Drive: /noi → Google → /noi/xong ----------
+const trang = (tieuDe, chu, status = 200) => new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${tieuDe}</title><body style="font:17px/1.6 system-ui;max-width:520px;margin:14vh auto;padding:0 20px;color:#1C2230"><h1 style="font-size:26px">${tieuDe}</h1><p>${chu}</p>`,
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': '__Host-noi=; Path=/; Secure; HttpOnly; Max-Age=0' } });
+
+async function noi(req, env, fetch_ = fetch) {
+  const u = new URL(req.url), ve = env.DIA_CHI.replace(/\/$/, '') + '/noi/xong';
+  if (!DU(env)) return trang('Chưa nối được', 'Máy chủ còn thiếu khoá. Nhập đủ khoá trên Cloudflare rồi mở lại trang này.', 503);
+  if (u.pathname === '/noi') {
+    const st = crypto.randomUUID(), g = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    // prompt=consent: bắt buộc, không thì lần nối thứ hai Google không trả refresh token
+    for (const [k, v] of Object.entries({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: ve, response_type: 'code', scope: 'openid email ' + QUYEN,
+      access_type: 'offline', prompt: 'consent', login_hint: env.EMAIL_STUDIO, state: st })) g.searchParams.set(k, v);
+    return new Response(null, { status: 302, headers: { Location: g.href, 'Cache-Control': 'no-store', 'Set-Cookie': `__Host-noi=${st}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600` } });
+  }
+  const st = /(?:^|;\s*)__Host-noi=([^;]+)/.exec(req.headers.get('Cookie') || '')?.[1];
+  if (!st || st !== u.searchParams.get('state')) return trang('Chưa nối được', 'Phiên nối đã hết hạn. <a href="/noi">Bấm vào đây để làm lại</a>.', 400);
+  if (!u.searchParams.get('code')) return trang('Chưa nối', 'Bạn chưa bấm cho phép. <a href="/noi">Làm lại</a>.', 400);
+  const { ok, d } = await doiThe(fetch_, env, { grant_type: 'authorization_code', code: u.searchParams.get('code'), redirect_uri: ve });
+  if (!ok) return trang('Chưa nối được', 'Google từ chối. Kiểm tra lại Client ID và Client secret, rồi <a href="/noi">làm lại</a>.', 502);
+  const ai = await (await fetch_('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + d.access_token } })).json();
+  // Ai cũng mở được trang này, nên chỉ nhận đúng tài khoản studio
+  if (!ai.email_verified || String(ai.email).toLowerCase() !== env.EMAIL_STUDIO.toLowerCase())
+    return trang('Sai tài khoản', 'Hãy đăng nhập bằng đúng tài khoản Gmail của studio. <a href="/noi">Làm lại</a>.', 403);
+  if (!String(d.scope).split(' ').includes(QUYEN)) return trang('Thiếu quyền', 'Bạn chưa đánh dấu ô cho phép xem và sửa tệp Google Drive. <a href="/noi">Làm lại</a> và đánh dấu ô đó.', 400);
+  if (!d.refresh_token) return trang('Chưa nối được', 'Google chưa cho quyền lâu dài. <a href="/noi">Làm lại</a>.', 502);
+  await dungCu(env, fetch_).kho('lm_drive_the_ghi', { p_ma: d.refresh_token, p_email: ai.email });
+  the = { t: '', het: 0 };
+  return trang('Đã nối Google Drive', 'Xong rồi, bạn đóng trang này được.');
+}
+
+function dungCu(env, fetch_ = fetch) {
+  let dem = 0; const han = Date.now() + 9e4, toiDa = Number(env.TOI_DA_LENH || 50);
+  const goi = (...a) => { dem++; return fetch_(...a); };
+  const kho = async (ham, ts) => {
+    const r = await goi(`${env.SUPABASE_URL}/rest/v1/rpc/${ham}`, { method: 'POST', body: JSON.stringify(ts),
+      headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'Content-Type': 'application/json' } });
+    const chu = await r.text();
+    if (!r.ok) throw new Error(`Kho ${ham}: ${chu.slice(0, 200)}`);
+    return chu ? JSON.parse(chu) : null;
+  };
+  const drive = async (duong, { q = {}, body } = {}) => {
+    const u = new URL('https://www.googleapis.com/drive/v3' + duong);
+    for (const k in q) u.searchParams.set(k, q[k]);
+    for (let lan = 0; ; lan++) {
+      const r = await goi(u, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+        headers: { Authorization: 'Bearer ' + await layThe(env, goi, kho), 'Content-Type': 'application/json' } });
+      if (r.ok) return r.status === 204 ? {} : r.json().catch(() => ({}));
+      const chu = await r.text();
+      if (r.status === 401) the = { t: '', het: 0 };
+      const nghen = r.status === 401 || r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimit/i.test(chu));
+      if (!nghen || lan >= 2) { let m = chu.slice(0, 200); try { m = JSON.parse(chu).error.message; } catch {}
+        throw Object.assign(new Error(`Drive ${r.status}: ${m}`), { status: r.status }); }
+      await new Promise(k => setTimeout(k, 400 * 2 ** lan + Math.random() * 300));
+    }
+  };
+  // Gói miễn phí cho 50 lệnh gọi mỗi lượt: dừng sớm, phút sau làm tiếp phần còn lại.
+  return { drive, kho, con: () => dem < toiDa - 14 && Date.now() < han, goc: env.THU_MUC_TONG,
+    moc: env.DIA_CHI && { url: env.DIA_CHI.replace(/\/$/, '') + '/bao', ma: env.MA_BAO } };
+}
+
+const worker = {
+  async scheduled(_e, env, ctx) { if (SAN(env)) ctx.waitUntil(chay(dungCu(env))); },
+  async fetch(req, env, ctx) {
+    const p = new URL(req.url).pathname;
+    if (p === '/bao' && req.method === 'POST') {
+      if (!env.MA_BAO || req.headers.get('X-Goog-Channel-Token') !== env.MA_BAO) return new Response(null, { status: 403 });
+      if (req.headers.get('X-Goog-Resource-State') !== 'sync' && SAN(env)) ctx.waitUntil(chay(dungCu(env)));
+      return new Response(null, { status: 204 });
+    }
+    if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
+    return new Response('lammien-sync', { status: p === '/' ? 200 : 404 });
+  },
+};
+// Cloudflare không nhận hàm lẻ xuất từ tệp chính, nên bài thử lấy hai hàm này qua worker.
+worker.dungCu = dungCu; worker.noi = noi;
+export default worker;

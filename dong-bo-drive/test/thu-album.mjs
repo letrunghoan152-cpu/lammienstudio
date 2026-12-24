@@ -1,0 +1,25 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+const doc = f => readFileSync(new URL('../sql/' + f, import.meta.url), 'utf8'), db = new PGlite();
+await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
+  create function lm_is_member() returns boolean language sql as 'select true'; create function lm_can_write() returns boolean language sql as 'select true';`);
+for (const f of ['lm-drive.sql', 'lm-album.sql', 'lm-album.sql']) await db.exec(doc(f));
+let hong = 0; const kt = (t, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) hong++; console.log(ok ? '  đạt ' : '  HỎNG', t, ok ? '' : JSON.stringify([a, b])); };
+const mot = async (q, p) => Object.values((await db.query(q, p)).rows[0] ?? {})[0], thu = async (q, p) => { try { return await mot(q, p); } catch (e) { return e.message; } };
+await db.exec(`insert into lm_drive_files (id, cha, ten, loai) values ('al', 'x', 'Album', 'thu_muc'), ('s1', 'al', 'Set 1', 'thu_muc'), ('s2', 'al', 'Set 2', 'thu_muc'), ('hk', 'al', 'Hậu kỳ', 'thu_muc'),
+  ('a1', 's1', '1', 'anh'), ('a2', 's1', '2', 'anh'), ('a3', 's1', '3', 'anh'), ('b1', 's2', 'b', 'anh'), ('h1', 'hk', 'h', 'anh'), ('v1', 's1', 'v', 'video'), ('la', 'khac', 'l', 'anh')`);
+const id = await mot(`insert into lm_album (thu_muc, thu_muc_hk, booking_id, ma, toi_da, an) values ('al', 'hk', 'bk1', 'khanh-hoa-ab12', 2, '{s2}') returning id`);
+const tim = (f, c = true) => thu('select lm_album_tim($1, $2, $3)', [id, f, c]), gui = l => thu('select lm_album_gui($1, $2)', [id, l]), tt = k => thu('select lm_album_doi_tt($1, $2, $3)', [id, k, 'Sale']), nay = () => mot('select trang_thai from lm_album');
+kt('chưa chọn thì không gửi được', await gui(''), 'CHUA_CHON');
+kt('thả tim', [await tim('a1'), await tim('a1'), await tim('a2')], [1, 1, 2]); kt('đủ số ảnh', await tim('a3'), 'DU_SO_ANH');
+kt('bỏ tim rồi chọn ảnh khác', [await tim('a2', false), await tim('a3')], [1, 2]); await tim('a3', false);
+kt('chặn ảnh ngoài album, thư mục ẩn, ảnh hậu kỳ, video', [await tim('la'), await tim('b1'), await tim('h1'), await tim('v1')], Array(4).fill('NGOAI_ALBUM'));
+await gui('  Giữ da tự nhiên '); kt('gửi xong thì khoá', [await nay(), await tim('a2')], ['xong', 'DA_KHOA']);
+kt('báo hậu kỳ', await mot('select noi_dung from lm_album_bao order by id desc limit 1'), 'Khách chọn xong 1 ảnh, chờ bạn nhận hậu kỳ');
+kt('lời nhắn vào trao đổi', await mot('select noi_dung from lm_album_nhat_ky where la_tin'), 'Giữ da tự nhiên');
+await tt('hk'); await tt('sg'); kt('báo sale', await mot('select den from lm_album_bao order by id desc limit 1'), 'sale');
+await tt('chon'); kt('mở lại thì chọn tiếp được', await tim('a2'), 2);
+await db.exec(`update lm_album set het_han = '2020-01-01'`); kt('hết hạn', await tim('a2', false), 'LINK_DONG');
+kt('một booking chỉ một album', /duplicate/.test(await thu(`insert into lm_album (thu_muc, booking_id, ma) values ('q', 'bk1', 'z')`)), true);
+kt('khách không gọi thẳng được', await mot(`select has_function_privilege('anon', 'lm_album_tim(uuid,text,boolean)', 'execute')`), false);
+console.log(hong ? hong + ' HỎNG' : 'Tất cả đạt'); process.exit(hong ? 1 : 0);

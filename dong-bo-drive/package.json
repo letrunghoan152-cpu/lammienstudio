@@ -1,0 +1,1 @@
+{"name":"lammien-sync","private":true,"type":"module","scripts":{"test":"node test/thu.mjs && node test/thu-album.mjs","deploy":"wrangler deploy"},"devDependencies":{"@electric-sql/pglite":"^0.3.16","wrangler":"^4.0.0"}}
