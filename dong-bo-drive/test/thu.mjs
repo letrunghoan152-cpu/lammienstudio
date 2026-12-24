@@ -62,6 +62,8 @@ console.log('\n2. Thay đổi trên Drive khi đang vận hành');
   const D = driveGia({ trang: 3 }), K = await khoMoi(), run = o => chay({ drive: D.goi, kho: K.kho, goc: 'goc', ...o }), khop = async t => { await run(); kt(t, bang(await K.song(), D.song())); };
   const A = D.tm('goc', 'A'), B = D.tm('goc', 'B'), a1 = D.them(A, '1.jpg'); for (let i = 0; i < 30; i++) D.them(A, i + 'x.jpg'); await run();
   D.dem = 0; for (let i = 0; i < 2; i++) D.them(A, 'moi' + i); await khop('thêm ảnh'); kt('chỉ 1 lệnh đọc Drive, không quét lại', D.dem, 1);
+  { const l = (await K.tt()).luot; await K.db.exec(`update lm_drive_tt set quet_xong = now() - interval '30 days'`); D.dem = 0; D.them(A, 'sau 30 ngay.jpg');
+    await khop('30 ngày sau: ảnh mới vẫn sang'); kt('30 ngày sau: không đọc lại toàn bộ', [(await K.tt()).luot, D.dem], [l, 1]); }
   D.sua(a1, { name: 'doi ten.jpg' }); await run(); kt('đổi tên', (await K.db.query(`select ten from lm_drive_files where id='${a1}'`)).rows[0].ten, 'doi ten.jpg');
   D.sua(a1, { parents: [B] }); await khop('chuyển ảnh sang thư mục khác');
   D.rac(a1); await khop('bỏ ảnh vào thùng rác'); D.rac(a1, false); await khop('khôi phục ảnh');
@@ -81,7 +83,7 @@ console.log('\n3. Sự cố');
   await run({ epQuet: true }); kt('mất mạng giữa chừng: báo lỗi, không ẩn ảnh nào', [!!(await K.tt()).loi, bang(await K.song(), D.song())], [true, true]);
   D.loi = null; await run(); kt('lượt sau tự làm tiếp', [(await K.tt()).loi, (await K.tt()).dang_quet], [null, false]);
   const f = D.them('goc', 'sot.jpg'); D.log.pop(); await run(); kt('Drive báo sót một ảnh', (await K.song()).has(f), false);
-  await run({ epQuet: true }); kt('đối chiếu đêm bù lại ảnh đó', [(await K.song()).has(f), (await K.tt()).bu_them], [true, 1]);
+  await run({ epQuet: true }); kt('đối chiếu bằng tay bù lại ảnh đó', [(await K.song()).has(f), (await K.tt()).bu_them], [true, 1]);
   const T2 = new Map(D.T); for (const x of D.con('goc').slice(0, 400)) if (x !== 'goc') D.T.delete(x); const tr = (await K.song()).size;
   await run({ epQuet: true }); kt('bỗng mất hàng loạt: giữ nguyên và cảnh báo', [(await K.song()).size === tr, !!(await K.tt()).canh_bao], [true, true]);
   T2.forEach((v, k) => D.T.set(k, v)); await run({ epQuet: true }); kt('Drive trở lại: hết cảnh báo', (await K.tt()).canh_bao, null);
