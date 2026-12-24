@@ -2,6 +2,7 @@ name = "lammien-sync"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+routes = [{ pattern = "cdn.lammienstudio.com", custom_domain = true }]   # đường tải của kho ảnh
 
 [triggers]
 crons = ["* * * * *"]   # mỗi phút hỏi lại một lần, phòng khi Google báo sót
@@ -12,6 +13,9 @@ DIA_CHI = "https://lammien-sync.lammien.workers.dev"
 GOOGLE_CLIENT_ID = "782249574464-5u5gsj9bcpc6gefl46a40mifl8penbin.apps.googleusercontent.com"   # không phải khoá bí mật
 EMAIL_STUDIO = "lammienstudio22@gmail.com"
 SUPABASE_URL = "https://nhwuyoeegzzzfqsdwgmd.supabase.co"
+DIA_CHI_TAI = "https://cdn.lammienstudio.com"
+NGUON = "https://erp.lammienstudio.com,http://localhost:4178"   # trang được phép gọi từ trình duyệt
+SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5od3V5b2VlZ3p6emZxc2R3Z21kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyODMwMDgsImV4cCI6MjA5Njg1OTAwOH0.u8ro27z5jM1ywJZZo2AOiI9anYzYjP-e760zB9rM69g"   # khoá công khai, giống trên trang erp
 
 # Bí mật, nạp bằng `npx wrangler secret put TÊN`, không ghi vào đây:
-#   GOOGLE_CLIENT_SECRET, SUPABASE_SERVICE_KEY, MA_BAO
+#   GOOGLE_CLIENT_SECRET, SUPABASE_SERVICE_KEY, MA_BAO, KHOA_LINK (ký link tải; đổi khoá thì mọi link cũ hỏng, và mất khoảng 1 phút mới lan hết)
