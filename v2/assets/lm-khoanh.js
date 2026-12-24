@@ -394,12 +394,21 @@ const coAlb=id=>kids(id,'f').some(x=>x.sh||coAlb(x.id));
 const flist=id=>kids(id).filter(n=>n.t!=='f'&&(!flt||(n.t==='p'?'p':/^(v|xl)$/.test(n.k)?n.k:'etc')===flt)).sort(srt==='moi'?(a,b)=>(b.m||0)-(a.m||0)||byName(a,b):byName);
 /* Bản thật mới có chủ studio dùng, nên chủ studio thấy thông báo của cả sale lẫn hậu kỳ */
 const cuaVai=x=>x.to===role||THAT&&role==='chu';
+/* Máy tính: cột thư mục và phần đầu trang đứng yên, chỉ danh sách ảnh chạy (phần ghim nằm ở lm-khoanh.css).
+   Đường dẫn dài thì xuống dòng, nên chiều cao phần đầu phải đo chứ không ghi cứng. */
+const doDau=()=>{const c=$('#top').offsetHeight;if(c)$('#studio').style.setProperty('--ka-dau',c+'px')};
+function ghimDau(){if(window.ResizeObserver)new ResizeObserver(doDau).observe($('#top'),{box:'border-box'})}
+/* Đổi bộ lọc, đổi trang khi đang cuộn sâu: đưa danh sách mới về đầu, ngay dưới phần ghim */
+let xemCu='';function veDauDS(){const k=[mode,cur,flt,srt,gc,af,view,$('#q').value.trim()].join('|');if(k===xemCu)return;xemCu=k;const l=$('#body').getBoundingClientRect().top-$('#bar').getBoundingClientRect().bottom;if(l<-1)scrollBy(0,l)}
 function draw(){if(mode==='pick'&&!shareOf(cur))mode='all';
+  /* thanh "Đã chọn" thấp hơn thanh thường: giữ nguyên chiều cao để ảnh không nhảy lúc bấm chọn */
+  const thanh=$('#bar');if(!sel.size)thanh.style.minHeight='';else if(!thanh.style.minHeight&&innerWidth>900)thanh.style.minHeight=thanh.getBoundingClientRect().height+'px';
   const mine=KS.nt.filter(x=>cuaVai(x)&&!x.rd&&N[x.al]&&thay(N[x.al])).length,rt=/^rt/.test(role);$('#bell').innerHTML=ic('bellq')+(mine?`<i>${mine}</i>`:'');/* bỏ ô chọn vai của bản mẫu: v2 đã có phân quyền */
   const gapN=albs().filter(n=>n.al.tt!=='giao'&&n.al.han&&gap(n.al.han)<=3).length;$('#tree').innerHTML=`<div class="t ${mode==='alb'?'on':''}"><button class="l" data-alb>${ic('cal')}<span>${rt?'Album của tôi':'Trạng thái'}</span>${gapN?`<em class="bd" title="${gapN} album gấp">${gapN}</em>`:''}</button></div>${THAT?'':`<div class="t ${mode==='star'?'on':''}"><button class="l" data-star>${ic('star')}<span>Gắn dấu sao</span></button></div>`}${THAT&&!(SUA&&role==='chu')?'':`<div class="t ${mode==='bin'?'on':''}" data-to="bin"><button class="l" data-bin>${ic('bin')}<span>Thùng rác</span></button></div>`}<h2 class="th2">Thư mục Drive</h2>`+tree('root');
   const q=$('#q').value.trim().toLowerCase(),B=$('#body'),sh=/bin|alb|star/.test(mode)?null:shareOf(cur);
   const pt=path(cur),tl=mode==='alb'?(rt?'Album của tôi':'Trạng thái'):mode==='star'?'Gắn dấu sao':mode==='bin'?'Thùng rác':q?'Kết quả tìm kiếm':N[cur].name,atop=sh&&cur===sh.id&&!q;
-  $('#crumb').innerHTML=/bin|alb|star/.test(mode)||THAT&&pt.length<2&&mode!=='alb'?'':pt.map((n,i)=>(i?'<span class="sl0">/</span>':'')+(i<pt.length-1?`<button class="cr" data-go="${n.id}" data-to="${n.id}">${esc(n.name)}</button>`:`<span class="cr" aria-current="page">${esc(n.name)}</span>`)).join('');
+  $('#crumb').innerHTML=/bin|alb|star/.test(mode)||THAT&&pt.length<2&&mode!=='alb'?'':pt.map((n,i)=>(i?'<span class="sl0">/</span>':'')+(i<pt.length-1?`<button class="cr${n.name.length>14?' dai':''}" title="${esc(n.name)}" data-go="${n.id}" data-to="${n.id}">${esc(n.name)}</button>`:`<span class="cr${n.name.length>14?' dai':''}" aria-current="page">${esc(n.name)}</span>`)).join('');
+  if(innerWidth>900)$('#crumb').scrollLeft=9999;      /* đường dẫn quá sâu: ưu tiên thấy thư mục gần nhất */
   const vw=`<div class="ka-seg"><button class="${view==='grid'?'on':''}" data-v="grid" aria-label="Dạng lưới">${ic('grid')}</button><button class="${view==='list'?'on':''}" data-v="list" aria-label="Dạng danh sách">${ic('rows')}</button></div>`;
   if(sel.size)$('#bar').innerHTML=`<button class="ib" data-a="clr" aria-label="Bỏ chọn">${ic('x')}</button><b>Đã chọn ${sel.size}</b>`+(mode==='bin'?`<button class="b g" data-a="restore">${ic('undo')}Khôi phục</button>`:(THAT?`<button class="b g" data-a="tai">${ic('down2')}Tải ảnh gốc</button>`:'')+(THAT&&![...sel].every(suaDuoc)?'':`<button class="b n" data-a="move">${ic('move')}Di chuyển</button>${sel.size===1?`<button class="b n" data-a="ren">${ic('pen')}Đổi tên</button>`:''}<button class="b r" data-a="del">${ic('bin')}Xoá</button>`));
   else{const H=x=>`<div class="hh"><h1>${esc(tl)}</h1>${x?`<p>${x}</p>`:''}</div>`,P=(m,l,on)=>`<button class="pl0 ${on?'on':''}" aria-pressed="${on}" data-mode="${m}">${l}</button>`,nn=sh?picks(cur).filter(n=>n.note).length:0;
@@ -420,6 +429,7 @@ function draw(){if(mode==='pick'&&!shareOf(cur))mode='all';
     else{const f=kids(cur,'f').filter(x=>!(x.ed&&atop&&ti(sh.al.tt)>1)),p0=flist(cur),p=THAT?p0.slice(0,hien):p0;h+=f.length||p.length?sec('',f,p)+(p0.length>p.length?`<div class="ka-them"><button class="b n" data-them>Xem thêm, còn ${so(p0.length-p.length)} tệp</button></div>`:'')+(THAT?dangMo():''):THAT&&(!sanSang||DANG.has(cur)||LOI_NAP)?dangMo():flt?'<div class="emp"><b>Không có tệp loại này</b></div>':!suaDuoc(cur)?'<div class="emp"><b>Thư mục trống</b></div>':`<div class="emp"><b>Thư mục trống</b>Kéo ảnh, video, tệp hoặc cả thư mục từ máy vào đây.<br><button class="b" data-a="up">${ic('up')}Tải tệp lên</button></div>`;}
   }
   B.innerHTML=h;
+  doDau();veDauDS();
   if(THAT&&mode!=='bin')canhThem();
 }
 
@@ -595,7 +605,7 @@ function buoc1(){
 /* v2 gọi hàm này mỗi lần vẽ mục Kho ảnh */
 function ve(){
   const g=GOC(); if(!g) return;
-  if(!daDung){ g.innerHTML=KHUNG; daDung=true; buoc1(); if(THAT)batDau(); }
+  if(!daDung){ g.innerHTML=KHUNG; daDung=true; ghimDau(); buoc1(); if(THAT)batDau(); }
   bkNho=null; role=vaiKho(); tatCa=role==='chu'||duoc('anh.xem.tatca');
   if(typeof napToanBoBuoi==='function') napToanBoBuoi();
   if(!N[cur]||dead(N[cur])||!tatCa&&!thay(N[cur])) cur='root';
