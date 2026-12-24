@@ -1451,7 +1451,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <div class="row" style="margin-top:12px"><span class="note" id="aMsg"></span><span class="spacer"></span><button class="btn" id="aSave">Thêm</button></div>
       <div class="scroll" style="margin-top:10px"><table id="aTable"></table></div>
     </div>
-    <div class="bare" data-muc="slips"><h2 style="font-size:16px">Phiếu lương từng người</h2>
+    <div class="bare" data-muc="slips"><h2 style="font-size:16px">Danh sách phiếu lương</h2>
     <div id="pSlips"></div></div>
   </section>
 
@@ -6247,7 +6247,7 @@ function renderDash(){
       <span>${conThieu>0?`còn thiếu ${fmt(conThieu)}`:`vượt ${fmt(-conThieu)}`}</span></div>`;
   }
   $("dHero").innerHTML = `<div class="heroTtl">Tháng ${S.month.slice(5)}/${S.month.slice(0,4)}${dangDo?` · mới hết ${daQua}/${soNgay} ngày`:""}</div>
-    <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · còn lại sau chủ studio <b>${fmt(R.sauChu)}</b></div>
+    <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · Lợi nhuận cuối cùng <b>${fmt(R.sauChu)}</b></div>
     ${bar}
     ${dangDo&&nhip?`<div class="heroSub">Theo nhịp hiện tại, cả tháng ước khoảng <b>${fmt(nhip)}</b> (${Math.round(R.n/daQua*soNgay)} buổi).${R.bepRev>0?` Điểm hoà vốn tháng này là ${fmt(R.bepRev)}, tức ${Math.ceil(R.bepN)} buổi.`:""}</div>`:""}`;
 
@@ -6425,7 +6425,7 @@ function renderReport(){
     const daQua = S.month===cm ? t.getDate() : (S.month<cm ? ngayHet : 0);
     const dangDo = S.month===cm && daQua<ngayHet;
     $("rHero").innerHTML = `<div class="heroTtl">Tháng ${S.month.slice(5)}/${S.month.slice(0,4)}${dangDo?` · mới hết ${daQua}/${ngayHet} ngày`:""}</div>
-      <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · còn lại sau chủ studio <b>${fmt(R.sauChu)}</b></div>
+      <div class="heroLine">Thu <b>${fmt(R.tongThu)}</b> từ <b>${R.n} buổi</b> · lãi vận hành <b class="${R.laiVH<0?"neg":"pos"}">${fmt(R.laiVH)}</b> (${pct(R.laiVH,R.tongThu)}) · Lợi nhuận cuối cùng <b>${fmt(R.sauChu)}</b></div>
       ${dangDo&&daQua>=5?`<div class="heroSub">Theo nhịp hiện tại, cả tháng ước khoảng <b>${fmt(R.tongThu/daQua*ngayHet)}</b> (${Math.round(R.n/daQua*ngayHet)} buổi). Các tỷ lệ phần trăm bên dưới đang bị thổi lên vì chi phí cố định đã ghi đủ tháng nhưng doanh thu mới có một phần — đọc vào cuối tháng mới đúng.</div>`:""}`;
   }
   $("rKpis").innerHTML = kpi("Tổng thu", fmt(R.tongThu), `${R.n} buổi · TB ${fmt(R.avgTicket)}/buổi`) +
