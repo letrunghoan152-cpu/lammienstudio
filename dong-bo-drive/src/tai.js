@@ -2,7 +2,7 @@
 //   POST /link  {ids:[…], kieu}  kèm phiên đăng nhập của nhân viên → {links:{id:url}}
 //   GET  /t/<kiểu>/<hạn>/<bản>/<chữ ký>/<mã tệp>/<tên tệp>
 // Kiểu: g = tải ảnh gốc, x = xem tại chỗ (video), n = ảnh nhỏ cho lưới, l = ảnh lớn để xem.
-// Trang khách (bước 5) sẽ gọi thẳng taoLink() sau khi tự kiểm album, hạn link và thư mục ẩn.
+// Trang khách (khach.js) gọi thẳng taoLink() sau khi kho đã kiểm album, hạn link và thư mục ẩn.
 const KIEU = { g: { gio: 6 }, x: { gio: 6 }, n: { gio: 24, canh: 480 }, l: { gio: 24, canh: 1800 } };
 const DEM_TOI_DA = 60e6;   // tệp lớn hơn thì không lưu đệm: vừa gửi vừa lưu sẽ tràn bộ nhớ khi máy khách mạng chậm
 const ID = /^[\w-]{10,}$/;

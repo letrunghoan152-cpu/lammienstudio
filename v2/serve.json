@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/a/:ma", "destination": "/khach.html" },
+    { "source": "/:trang([^/.]+)", "destination": "/index.html" },
+    { "source": "/:trang([^/.]+)/:con([^/.]+)", "destination": "/index.html" }
+  ]
+}

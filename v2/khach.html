@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!-- Trang khách mở bằng link erp.lammienstudio.com/a/<mã>. Đứng riêng: không nạp mã quản lý, không có khoá kho dữ liệu.
+     Mọi thứ hỏi cdn.lammienstudio.com/khach/*; được thấy gì, được làm gì là do máy chủ quyết định. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#F6F4EF">
+<title>Album ảnh của bạn, Lam Miên Studio</title>
+<meta property="og:title" content="Album ảnh của bạn">
+<meta property="og:description" content="Lam Miên Studio gửi bạn album ảnh. Bấm để xem và chọn ảnh.">
+<meta property="og:site_name" content="Lam Miên Studio">
+<link rel="preconnect" href="https://cdn.lammienstudio.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/assets/tokens.css">
+<style>
+:root{--soft:#5E6069;--love:#C4405A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--lm-bg);color:var(--lm-ink);font:400 15px/1.55 var(--lm-font);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;text-wrap:balance}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--lm-primary-line);outline-offset:1px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:9px;border:1px solid var(--lm-primary);background:var(--lm-primary);color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.b:hover{background:var(--lm-primary-hover)}
+.b.n{background:var(--lm-surface);color:var(--lm-ink);border-color:var(--lm-border)}
+.b.n:hover{background:var(--lm-surface-alt)}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.ib{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:9px;background:none;color:var(--lm-ink);flex:none}
+.ib:hover{background:var(--lm-primary-wash)}
+input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--lm-border);border-radius:9px;background:var(--lm-surface);font-size:16px}
+.lnk{border:0;background:none;color:var(--lm-primary);font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
+.lnk:hover{text-decoration:underline}
+.hn{font-size:13px;color:var(--soft)}
+.emp{border:2px dashed var(--lm-border-dash);border-radius:18px;padding:54px 20px;text-align:center;color:var(--soft);margin-top:14px}
+.emp b{display:block;color:var(--lm-ink);font-size:17px}
+.emp .b{margin-top:14px}
+/* Bìa */
+.ov{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);min-height:100vh;min-height:100svh;background:#1A1210;color:#fff}
+.ov.k{grid-template-columns:minmax(0,1fr)}
+.ov>img{width:100%;height:100vh;height:100svh;object-fit:cover}
+.ov>i{display:none}
+.ov>div{display:flex;flex-direction:column;justify-content:center;padding:32px clamp(20px,4vw,64px)}
+.ov.k>div{max-width:620px;margin:auto}
+.ov p{margin:0;opacity:.9}
+.ov .br{font-weight:600}
+.ov h1{font-size:clamp(34px,5vw,60px);line-height:1.05;margin:14px 0 12px;font-weight:500;letter-spacing:-.03em;overflow-wrap:anywhere}
+.ov form{margin-top:28px;display:grid;gap:10px;max-width:300px}
+.ov .b{background:#fff;color:var(--lm-primary);border-color:#fff;font-size:16px;min-height:50px}
+.ov .b:hover{background:var(--lm-primary-wash)}
+.ov input{color:var(--lm-ink)}
+.ov .nb{margin-top:22px;font-size:14px}
+.bk{align-self:flex-start;margin-top:34px;border:0;background:none;color:#fff;text-decoration:underline;min-height:44px;padding:0;font-size:14px}
+/* Trong album */
+header{display:flex;align-items:center;gap:6px;padding:12px max(16px,5vw) 12px max(6px,calc(5vw - 10px))}
+header div{flex:1}
+header h1{font-size:20px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+header p{margin:0;font-size:13px;color:var(--soft)}
+header .lnk{font-size:13px;font-weight:400;color:var(--soft)}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,5vw) calc(110px + env(safe-area-inset-bottom))}
+.dn{background:var(--lm-good-wash);color:#24573F;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-weight:600}
+.cf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.cf button{border:0;background:var(--lm-surface);border-radius:14px;overflow:hidden;padding:0;text-align:left;display:block}
+.cf button:hover{box-shadow:0 0 0 2px var(--lm-primary)}
+.cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;height:210px;background:#ECE8DF;overflow:hidden}
+.cv img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 25%}
+.cv img:nth-child(2):last-child{grid-column:2/4}
+.cv img:only-child{grid-column:1/4}
+.cf .tx{display:flex;align-items:center;gap:10px;padding:13px 16px}
+.cf b{display:block;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.cf small{font-size:13.5px;color:var(--soft)}
+.lvn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:#A92E49;font-weight:600;flex:none}
+.lvn svg{fill:var(--love);color:var(--love)}
+.cp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,220px),1fr));gap:8px}
+.cp figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#ECE8DF;content-visibility:auto;contain-intrinsic-size:auto 300px}
+.cp img{display:block;width:100%;aspect-ratio:.6;object-fit:cover;object-position:50% 30%;cursor:zoom-in}
+.cp figcaption{position:absolute;left:8px;bottom:8px;right:64px;font-size:13px;color:#fff;background:#1c2230b8;border-radius:8px;padding:4px 8px;max-width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:#1c2230c0;color:#fff;display:grid;place-items:center;pointer-events:none}
+.pl svg{fill:#fff;width:22px;height:22px}
+.ht{position:absolute;right:8px;bottom:8px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px #1c223038;color:var(--lm-ink);display:grid;place-items:center}
+.ht svg{width:28px;height:28px}
+.p .ht{color:var(--love)}
+.p .ht svg{fill:var(--love)}
+.gh{font-size:17px;margin:20px 0 10px}
+.gh2{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.gh2 span{color:var(--soft);font-size:14px}
+.rv{margin-bottom:22px}
+.rv h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.lu{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.lu img{width:100%;aspect-ratio:.7;object-fit:cover;object-position:50% 25%;border-radius:6px;cursor:zoom-in;display:block}
+.nr{display:flex;align-items:center;gap:12px;background:var(--lm-surface);border-radius:10px;padding:10px;margin-bottom:8px}
+.nr>img{width:44px;height:54px;flex:none;object-fit:cover;border-radius:6px}
+.nr span{flex:1;overflow-wrap:anywhere}
+.nr small{display:block;font-size:13px;color:var(--soft)}
+.fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start;background:var(--lm-surface);border-radius:16px;overflow:hidden}
+.fin>img{width:100%;height:480px;object-fit:cover;object-position:50% 30%}
+.fin>div{padding:34px 28px 20px 0}
+.fin h2{font-size:32px;line-height:1.2;letter-spacing:-.02em;font-weight:600}
+.fin p{color:#4F525B;margin:8px 0 18px}
+.fin>div>.b{width:100%;margin-bottom:16px;min-height:52px;border-radius:12px;font-size:16px}
+.dr{display:flex;align-items:center;border-top:1px solid var(--lm-border);padding:10px 0}
+.dr>button:first-child{flex:1;display:flex;align-items:center;gap:14px;border:0;background:none;padding:0;text-align:left}
+.dr img{width:48px;height:58px;object-fit:cover;object-position:50% 25%;border-radius:6px}
+.dr b,.dr small{display:block}
+.dr small{font-size:13px;color:var(--soft)}
+.dr .b{width:46px;min-height:46px;padding:0;color:var(--lm-primary)}
+#cbar{position:fixed;inset:auto 0 0;background:var(--lm-surface);border-top:1px solid var(--lm-border);display:flex;align-items:center;gap:14px;padding:14px max(20px,5vw) calc(18px + env(safe-area-inset-bottom));z-index:8}
+#cbar .pr{flex:1;min-width:130px;max-width:460px}
+#cbar b{font-size:16px;white-space:nowrap}
+#cbar .tr{height:6px;border-radius:9px;background:var(--lm-border);overflow:hidden;margin-top:4px}
+#cbar .tr i{display:block;height:100%;background:var(--love);transition:width .2s}
+#cbar .b{min-height:52px;border-radius:12px;font-size:16px;padding-inline:22px;margin-left:auto}
+#cbar.big{display:block;text-align:center}
+#cbar.big .b{width:100%;max-width:520px;margin:0}
+#cbar.big small{display:block;font-size:13px;color:var(--soft);margin-top:8px}
+.big~.x{display:none}
+/* Xem ảnh lớn */
+#lb{position:fixed;inset:0;background:#12161f;color:#fff;z-index:40;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:env(safe-area-inset-bottom)}
+#lb .h,#lb .f{display:flex;align-items:center;gap:10px;padding:10px 16px}
+#lb .h span{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .ib{color:#fff}
+#lb .ib:hover{background:#ffffff24}
+#lb .m{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:0;overflow:hidden}
+#lb .m img{max-width:calc(100% - 104px);max-height:100%;height:100%;object-fit:contain;border-radius:6px;margin:auto}
+#lb video{max-width:calc(100% - 104px);max-height:100%;border-radius:6px;margin:auto}
+#lb .f{max-width:760px;width:100%;margin:auto;min-height:64px}
+#lb .f input{background:#232936;border-color:#3a4254;color:#fff}
+#lb .f input::placeholder{color:#A9AFBD}
+#lb .b.on{background:var(--love);border-color:var(--love)}
+#lb .b.on svg{fill:#fff}
+#vbad{max-width:420px;padding:24px;text-align:center;line-height:1.5;margin:auto}
+#vbad b{display:block;font-size:17px;margin-bottom:6px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100vw - 32px));max-height:86vh;color:var(--lm-ink);background:var(--lm-surface);box-shadow:0 26px 70px #0000004d}
+dialog::backdrop{background:#1c223080}
+dialog h3{margin:0 0 12px;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+dialog p{margin:6px 0}
+dialog .r{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+dialog .tr{height:8px;border-radius:9px;background:var(--lm-border);overflow:hidden;margin-top:14px}
+dialog .tr i{display:block;height:100%;width:0;background:var(--lm-primary)}
+#toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--lm-ink);color:#fff;border-radius:10px;padding:12px 18px;z-index:60;width:max-content;max-width:calc(100vw - 24px);font-size:14px}
+@media(max-width:700px){
+.ov{display:flex;flex-direction:column;position:relative}
+.ov>img{position:absolute;inset:0;height:100%}
+.ov>i{display:block;position:absolute;inset:42% 0 0;background:linear-gradient(#140e0c00,#140e0ce6 60%)}
+.ov>div{position:relative;flex:1;justify-content:flex-end;padding:26px 24px calc(18px + env(safe-area-inset-bottom))}
+.ov.k>div{width:100%;margin:0}
+.ov .br{margin-bottom:auto;text-shadow:0 1px 8px #000a}
+.ov h1{font-size:clamp(38px,14vw,56px)}
+.ov form{max-width:none;margin-top:22px}
+.ov .b{min-height:54px;border-radius:12px}
+.ov .nb{margin-top:12px}
+.bk{margin-top:4px;align-self:center}
+.cv{height:200px;grid-template-columns:1fr}
+.cv img:nth-child(n+2){display:none}
+.cv img:first-child{grid-column:1!important}
+.fin{display:block;margin-inline:calc(-1*max(16px,5vw));border-radius:0;background:none}
+.fin>img{height:300px}
+.fin>div{padding:22px max(16px,5vw) 0}
+.fin h2{font-size:28px}}
+@media(max-width:480px){header .lnk{max-width:74px;line-height:1.3}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="lb" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript><p style="padding:24px">Bạn bật JavaScript trong trình duyệt để xem album nhé.</p></noscript>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="down2" viewBox="0 0 24 24"><path d="M12 4v12M7 11.500l5 5 5-5M5 20h14"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/></symbol>
+</defs></svg>
+<script>
+(function(){
+"use strict";
+const CDN='https://cdn.lammienstudio.com/khach/', $=s=>document.querySelector(s), so=x=>x.toLocaleString('vi-VN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), ic=n=>`<svg class="i"><use href="#${n}"/></svg>`;
+const vn=t=>t?t.slice(0,10).split('-').reverse().map(Number).join('/'):'', nap=t=>new Promise(k=>setTimeout(k,t));
+const MA=decodeURIComponent((/^\/a\/([^/]+)/.exec(location.pathname)||[])[1]||new URLSearchParams(location.search).get('ma')||'');
+const THU=(/thu=([\w-]+)/.exec(location.hash)||[])[1]||'';      /* studio bấm "Xem như khách" */
+const nho={doc(k){try{return localStorage.getItem('lm:'+k+':'+MA)||''}catch(e){return''}},ghi(k,v){try{v?localStorage.setItem('lm:'+k+':'+MA,v):localStorage.removeItem('lm:'+k+':'+MA)}catch(e){}}};
+let ve=THU||nho.doc('ve');
+
+/* ---------- Gọi máy chủ ---------- */
+async function goi(viec,b,giu){let r;
+  for(let lan=0;;lan++){try{r=await fetch(CDN+viec,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ma:MA,ve:ve||null,...b}),keepalive:!!giu})}catch(e){r=null}
+    if(r&&r.status<500||lan>=2)break;await nap(700*2**lan)}
+  if(!r)throw Object.assign(new Error('Mất mạng, bạn kiểm tra lại đường truyền nhé'),{ma:'MANG'});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.loi||'Máy chủ đang bận, bạn thử lại nhé'),{ma:d.ma||'BAN'});return d}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+const D=$('#dlg');
+function ask(h,ok,fn){D.innerHTML=`<form>${h}<div class="r"><button type="button" class="b n" data-x>Đóng</button>${ok?`<button class="b">${ok}</button>`:''}</div></form>`;D.querySelector('[data-x]').onclick=()=>D.close();D.firstChild.onsubmit=e=>{e.preventDefault();if(fn&&fn(D)===false)return;D.close()};D.onclose=null;if(!D.open)D.showModal()}
+
+/* ---------- Dữ liệu album ---------- */
+let A=null,N={},CON={},NOTE={};       /* A: thông tin album. N: thư mục và tệp. CON: các mục trong từng thư mục */
+let st={v:'bia',d:'',i:0},lb=null;
+const byName=(a,b)=>a.ten.localeCompare(b.ten,'vi',{numeric:true});
+function nhan(d){A=d;N={};CON={};
+  for(const [id,cha,ten,hk] of d.tm)N[id]={id,cha,ten,t:'f',hk};
+  for(const [id,cha,ten,v,co] of d.tep)N[id]={id,cha,ten,t:v?'v':'p',co:Number(co)||0,hk:!!(N[cha]&&N[cha].hk)};
+  for(const n of Object.values(N))if(n.id!==d.goc)(CON[n.cha]=CON[n.cha]||[]).push(n);for(const k in CON)CON[k].sort(byName);
+  for(const [id,g] of d.chon)if(N[id]){N[id].pick=1;if(g)NOTE[id]=g}
+  if(!N[st.d])st.d=d.goc}
+const con=(id,t)=>(CON[id]||[]).filter(n=>!t||n.t===t), sau=id=>(CON[id]||[]).flatMap(n=>n.t==='f'?sau(n.id):[n]);
+const chon=()=>Object.values(N).filter(n=>n.pick), mo=()=>/xem|chon/.test(A.tt);
+const hkGoc=()=>con(A.goc,'f').find(n=>n.hk);
+const nhom=()=>{const o=[],w=i=>{const p=con(i,'p').filter(n=>n.pick);if(p.length)o.push([N[i],p]);con(i,'f').filter(x=>!x.hk).forEach(x=>w(x.id))};w(A.goc);return o};
+const short=n=>{const t=n.ten.replace(/\.(jpe?g|png|heic)$/i,'');if(t.length<15)return t;const p=t.split(/[ _]+/),c=/^copy$/i.test(p[p.length-1])?' '+p.pop():'';return p[p.length-1]+c};
+
+/* ---------- Link ảnh: chỉ xin khi ảnh sắp hiện ra, gom tối đa 100 tấm một lần ---------- */
+const NIL='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 4 5%22%3E%3Crect width=%224%22 height=%225%22 fill=%22%23ddd8cc%22/%3E%3C/svg%3E',LK={};
+const coLink=(k,i)=>{const c=LK[k+i];return c&&c.h>Date.now()+6e4?c.u:''};
+async function layLink(k,ids){const can=[...new Set(ids)].filter(i=>!coLink(k,i));
+  for(let i=0;i<can.length;i+=100){const {links}=await goi('link',{ids:can.slice(i,i+100),kieu:k});for(const id in links)LK[k+id]={u:links[id],h:parseInt(links[id].split('/')[5],36)*1e3}}
+  const r={};for(const i of ids){const u=coLink(k,i);if(u)r[i]=u}return r}
+const img=(n,x='')=>`<img src="${coLink('n',n.id)||NIL}" ${coLink('n',n.id)?'loading="lazy"':`data-n="${n.id}"`} ${x}>`;
+const CHO=new Set();let hL,lanLoi=0;
+const OB='IntersectionObserver' in window?new IntersectionObserver(l=>{for(const e of l)if(e.isIntersecting){OB.unobserve(e.target);cho(e.target.dataset.n)}},{rootMargin:'700px'}):null;
+function cho(id){if(!id)return;CHO.add(id);if(!hL)hL=setTimeout(xin,40)}
+async function xin(){hL=0;const l=[...CHO];CHO.clear();try{await layLink('n',l);lanLoi=0;document.querySelectorAll('img[data-n]').forEach(e=>{const u=coLink('n',e.dataset.n);if(u){e.removeAttribute('data-n');e.src=u}})}
+  catch(e){if(/CAN_MA|LINK_DONG|HET_HAN|KHONG_CO/.test(e.ma))return batDau();if(++lanLoi<4)setTimeout(()=>{l.forEach(cho)},2500*lanLoi);else toast(e.message)}}
+const canhAnh=()=>document.querySelectorAll('#app img[data-n]').forEach(e=>OB?OB.observe(e):cho(e.dataset.n));
+/* Google chưa thu nhỏ xong thì để ô xám */
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'&&i.src.slice(0,5)!=='data:')i.src=NIL},true);
+
+/* ---------- Vẽ ---------- */
+const vePS=()=>A&&A.thu?'<button class="lnk" data-ce>Về trang studio</button>':'';
+function bia(loi){const a=A||{};
+  $('#app').innerHTML=loi?`<section class="ov k"><div><p class="br">Lam Miên Studio</p><h1>Album ảnh</h1><p class="nb" style="margin-top:0">${esc(loi)}</p>${/mạng|bận/.test(loi)?'<form><button class="b">Thử lại</button></form>':''}</div></section>`
+  :`<section class="ov ${a.bia?'':'k'}">${a.bia?`<img src="${esc(a.bia.url)}" alt="Ảnh bìa album" style="object-position:${+a.bia_x}% 40%">`:''}<i></i><div><p class="br">Lam Miên Studio</p><h1>${esc(a.kh)}</h1><p>${[a.ngay&&'Chụp ngày '+vn(a.ngay),so(a.so_anh)+' ảnh'].filter(Boolean).join(', ')}.${mo()&&a.toi_da?`<br>Bạn chọn ${a.toi_da} ảnh để studio chỉnh nhé.`:''}</p><form>${a.can_ma?'<label for="pw">Mã mở album studio đã gửi bạn</label><input id="pw" inputmode="numeric" autocomplete="off">':''}<button class="b">Xem ảnh</button></form>${a.han_tra&&!/sg|giao/.test(a.tt)?`<p class="nb">Studio dự kiến trả ảnh chỉnh sửa ngày ${vn(a.han_tra)}</p>`:''}${a.thu?'<button class="bk" data-ce>Về trang studio</button>':''}</div></section>`;
+  const f=$('#app form');if(f)f.onsubmit=async e=>{e.preventDefault();if(loi)return batDau();const b=f.querySelector('.b'),p=$('#pw');b.disabled=true;
+    try{const d=await goi('mo',{vao:true,ma_mo:p?p.value.trim():null});ve=d.ve;if(!THU)nho.ghi('ve',ve);nhan(d);den({v:'dir',d:d.goc})}
+    catch(x){b.disabled=false;if(/LINK_DONG|HET_HAN|KHONG_CO/.test(x.ma))return bia(x.message+'. Nhắn studio để được giúp nhé.');if(x.ma==='CAN_MA'&&!p){ve='';nho.ghi('ve','');return batDau()}toast(x.message);if(p){p.focus();p.select()}}}}
+const fig=n=>n.t==='v'?`<figure>${img(n,`alt="${esc(n.ten)}" data-z="${n.id}"`)}<span class="pl">${ic('play')}</span><figcaption>${esc(n.ten)}</figcaption></figure>`
+  :n.hk?`<figure>${img(n,`alt="${esc(n.ten)}" data-z="${n.id}"`)}<figcaption>${esc(n.ten.replace(/\.\w+$/,''))}</figcaption></figure>`
+  :`<figure class="${n.pick?'p':''}" data-ph="${n.id}">${img(n,`alt="${esc(n.ten)}" data-z="${n.id}"`)}${n.pick&&NOTE[n.id]?'<figcaption>Có ghi chú</figcaption>':''}<button class="ht" data-h="${n.id}" aria-pressed="${!!n.pick}" aria-label="${n.pick?'Bỏ chọn':'Chọn'} ${esc(n.ten)}">${ic('heart')}</button></figure>`;
+const crow=n=>{const l=sau(n.id),f=l.find(x=>x.t==='p');return `<div class="dr"><button data-cd="${n.id}">${f?img(f,'alt=""'):''}<span><b>${esc(n.hk&&n.cha===A.goc?'Ảnh đã chỉnh':n.ten)}</b><small>${l.length} ảnh</small></span></button>${A.cho_tai?`<button class="b n" data-dl="${n.id}" aria-label="Tải ${esc(n.ten)}">${ic('down2')}</button>`:''}</div>`};
+const cf=l=>l.length?`<div class="cf">${l.map(n=>{const d=sau(n.id),ps=d.filter(x=>x.t==='p'),c=d.filter(x=>x.pick).length,v=d.length-ps.length,cv=[0,1,2].map(i=>ps[Math.floor(i*ps.length/3)]).filter((x,i,a)=>x&&a.indexOf(x)===i),im=cv.length?cv:d.slice(0,3);
+  return `<button data-cd="${n.id}"><div class="cv">${im.map(x=>img(x,'alt=""')).join('')}</div><div class="tx"><span><b>${esc(n.ten)}</b><small>${[ps.length&&so(ps.length)+' ảnh',v&&v+' video'].filter(Boolean).join(', ')||'Trống'}</small></span>${c?`<span class="lvn">${ic('heart')}Đã chọn ${c}</span>`:''}</div></button>`}).join('')}</div>`:'';
+function ve1(){
+  const all=chon(),lock=!mo(),max=A.toi_da,rev=st.v==='pick',cur=N[st.d]||N[A.goc],sub=!rev&&cur.id!==A.goc,ed=hkGoc(),el=ed?sau(ed.id):[],kh=esc(A.kh);
+  const f=con(cur.id,'f').filter(n=>!(n.hk&&!sub)),p=con(cur.id).filter(n=>n.t!=='f');let h='',t=kh,m=lock?'':max?`Bạn chọn ${max} ảnh, tính chung mọi thư mục`:'Bạn chọn bao nhiêu ảnh cũng được';
+  if(rev){t='Ảnh đã chọn';m=all.length+(max?` trong ${max}`:'')+' ảnh';const no=all.filter(n=>NOTE[n.id]).sort(byName);
+    h=all.length?nhom().map(([g,l])=>`<section class="rv"><div class="gh2"><h2>${g.id===A.goc?kh:esc(g.ten)}</h2><span>${l.length} ảnh</span></div><div class="lu">${l.map(n=>img(n,`alt="${esc(n.ten)}" data-z="${n.id}"`)).join('')}</div></section>`).join('')
+      +(no.length?`<section class="rv"><h2>Ghi chú từng ảnh</h2>${no.map(n=>`<div class="nr">${img(n,'alt=""')}<span><small>${esc(short(n))}</small>${esc(NOTE[n.id])}</span>${lock?'':`<button class="lnk" data-z="${n.id}">Sửa</button>`}</div>`).join('')}</section>`:lock?'':'<p class="hn">Muốn dặn riêng ảnh nào, bạn bấm vào ảnh đó để ghi chú.</p>')
+      +(lock&&!A.loi_nhan?'':`<section class="rv"><label for="cloi"><h2>Lời nhắn cho studio</h2></label><textarea id="cloi" rows="3" maxlength="2000" placeholder="Ví dụ: giữ da tự nhiên" ${lock||A.thu?'disabled':''}>${esc(lock?A.loi_nhan:nho.doc('loi')||A.loi_nhan||'')}</textarea></section>`)
+      :'<div class="emp"><b>Chưa chọn ảnh nào</b>Mở một thư mục rồi bấm trái tim trên ảnh bạn thích.</div>'}
+  else if(sub){const c=sau(cur.id);t=esc(cur.hk&&cur.cha===A.goc?'Ảnh đã chỉnh':cur.ten);m=cur.hk?c.length+' ảnh đã chỉnh':`Đã chọn <span id="ck">${c.filter(x=>x.pick).length}</span> trong ${so(c.filter(x=>x.t==='p').length)} ảnh`;h=cf(f)+(p.length?`<div class="cp" ${f.length?'style="margin-top:16px"':''}>${p.map(fig).join('')}</div>`:'')||'<div class="emp"><b>Thư mục chưa có ảnh</b></div>'}
+  else if(el.length){const su=con(ed.id,'f').filter(x=>sau(x.id).length),le=con(ed.id).some(x=>x.t!=='f'),b=el.find(x=>x.t==='p');m='';
+    h=`<div class="fin">${b?img(b,'alt="Ảnh đã chỉnh" data-lon="'+b.id+'"'):''}<div><h2>Ảnh của bạn đã xong</h2><p>${el.length} ảnh đã chỉnh, giữ nguyên chất lượng gốc.</p>${A.cho_tai?`<button class="b" data-dl="${ed.id}">${ic('down2')}Tải cả ${el.length} ảnh</button>`:''}${(su.length&&!le?su:[ed]).map(crow).join('')}<p class="hn">Cần sửa thêm? Bạn nhắn studio nhé.</p></div></div>${f.length||p.length?'<h2 class="gh">Toàn bộ album</h2>':''}${cf(f)}${p.length?`<div class="cp" ${f.length?'style="margin-top:16px"':''}>${p.map(fig).join('')}</div>`:''}`}
+  else h=cf(f)+(p.length?`<div class="cp" ${f.length?'style="margin-top:16px"':''}>${p.map(fig).join('')}</div>`:'')||'<div class="emp"><b>Album chưa có ảnh</b></div>';
+  const dn=lock&&!el.length&&!sub?`<div class="dn">${{xong:'Bạn đã gửi ảnh chọn. Studio sẽ bắt đầu chỉnh sửa sớm.',hk:'Studio đang chỉnh sửa ảnh của bạn.',sg:'Ảnh chỉnh sửa sắp gửi tới bạn.',giao:'Album đã bàn giao. Cảm ơn bạn đã chọn Lam Miên.'}[A.tt]}</div>`:'';
+  $('#app').innerHTML=`<header><button class="ib" data-ve aria-label="Quay lại">${ic('back')}</button><div><h1>${t}</h1>${m?`<p>${m}</p>`:''}</div>${vePS()}</header><div class="wrap">${dn}${h}</div>`
+    +(lock?(rev||!all.length||el.length?'':`<div id="cbar"><div class="pr"><b>Đã gửi ${all.length} ảnh</b></div><button class="b n" data-pick>Xem ảnh đã chọn</button></div>`):`<div id="cbar" class="${rev?'big':''}"></div>`);
+  thanh();canhAnh();
+  const e=$('#app img[data-lon]');if(e)layLink('l',[e.dataset.lon]).then(u=>{if(u[e.dataset.lon]){e.removeAttribute('data-n');e.src=u[e.dataset.lon]}}).catch(()=>{})}
+/* Thanh dưới, vẽ riêng để thả tim không phải vẽ lại cả trang */
+function thanh(){const c=$('#cbar');if(!c||!mo())return;const n=chon().length,max=A.toi_da;
+  c.innerHTML=st.v==='pick'?`<button class="b" data-cs ${n?'':'disabled'}>Gửi ${n} ảnh cho studio</button><small>Gửi xong thì danh sách được khoá. Muốn đổi, bạn nhắn studio mở lại nhé.</small>`
+    :`<div class="pr"><b>Đã chọn ${n}${max?` trong ${max}`:''} ảnh</b>${max?`<div class="tr"><i style="width:${Math.min(100,n/max*100)}%"></i></div>`:''}</div><button class="b" data-pick ${n?'':'disabled'}>Xem lại</button>`;
+  const k=$('#ck');if(k&&N[st.d])k.textContent=sau(st.d).filter(x=>x.pick).length}
+const draw=()=>st.v==='bia'?bia():ve1();
+
+/* ---------- Đi lại: nút Back của điện thoại chạy đúng trong album ---------- */
+const cuon={};
+function den(x){cuon[st.i]=scrollY;st={...st,...x,i:st.i+1};history.pushState({lm:st},'');draw();scrollTo(0,0)}
+addEventListener('popstate',e=>{if(lb){lbDong(true);return history.pushState({lm:st},'')}const s=e.state&&e.state.lm;if(!s)return;ghiNgay();st=s;if(st.v!=='bia'&&!(A&&A.tm))st={...st,v:'bia'};draw();scrollTo(0,cuon[st.i]||0)});
+/* Mũi tên trên trang: về đúng cấp trên */
+function lui(){if(st.v==='pick')return st.i>1?history.back():den({v:'dir',d:A.goc});const n=N[st.d];if(!n||n.id===A.goc)return den({v:'bia'});den({v:'dir',d:n.cha})}
+
+/* ---------- Thả tim, ghi chú ---------- */
+const muon={},dang={};
+function tim(id){const n=N[id];if(A.thu)return toast('Đang xem thử như khách, không thả tim được');if(!mo())return toast('Bạn đã gửi ảnh chọn. Muốn đổi thì nhắn studio mở lại nhé');
+  if(!n.pick&&A.toi_da&&chon().length>=A.toi_da)return toast(`Bạn đã chọn đủ ${A.toi_da} ảnh. Bỏ bớt một ảnh để chọn ảnh này`);
+  dat(id,!n.pick);muon[id]=!!n.pick;if(!dang[id])guiTim(id)}
+function dat(id,v){const n=N[id];if(!n)return;v?n.pick=1:delete n.pick;const f=document.querySelector(`[data-ph="${id}"]`);if(f){f.classList.toggle('p',v);const b=f.querySelector('.ht');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',(v?'Bỏ chọn ':'Chọn ')+n.ten);const c=f.querySelector('figcaption');if(c)c.remove();if(v&&NOTE[id])f.querySelector('.ht').insertAdjacentHTML('beforebegin','<figcaption>Có ghi chú</figcaption>')}thanh()}
+async function guiTim(id){dang[id]=1;let xong;try{while(muon[id]!==xong){const v=muon[id];await goi('tim',{id,chon:v});xong=v;if(v&&NOTE[id]&&muon[id])await goi('ghi',{id,chu:NOTE[id]})}}
+  catch(e){dat(id,xong===undefined?!muon[id]:xong);if(lb)lbVe();toast(e.message);if(/DA_KHOA|LINK_DONG|HET_HAN|CAN_MA|NGOAI_ALBUM|DU_SO_ANH/.test(e.ma))lamMoi()}finally{delete dang[id]}}
+let hG;const CG=new Set();
+function ghi(id,chu){chu.trim()?NOTE[id]=chu:delete NOTE[id];CG.add(id);clearTimeout(hG);hG=setTimeout(ghiNgay,700)}
+function ghiNgay(giu){clearTimeout(hG);const l=[...CG];CG.clear();return Promise.all(l.filter(i=>N[i]&&N[i].pick).map(async i=>{while(dang[i])await nap(100);await goi('ghi',{id:i,chu:NOTE[i]||''},giu===true)})).catch(e=>{l.forEach(i=>CG.add(i));toast('Chưa lưu được ghi chú. '+e.message);throw e})}
+const ghiThu=giu=>ghiNgay(giu).catch(()=>{});
+/* Mở lại trang sau một lúc thì lấy dữ liệu mới: có thể máy khác vừa chọn, hoặc studio vừa đổi trạng thái */
+let lucMoi=Date.now();
+async function lamMoi(){lucMoi=Date.now();if(!A||!A.tm||Object.keys(dang).length||CG.size)return;try{const d=await goi('mo',{vao:true});if(Object.keys(dang).length||CG.size)return;const y=scrollY,loi=$('#cloi');if(loi&&document.activeElement===loi)return;NOTE={};nhan(d);if(!lb&&st.v!=='bia'){ve1();scrollTo(0,y)}}catch(e){if(/LINK_DONG|HET_HAN|KHONG_CO|CAN_MA/.test(e.ma)){lbDong();batDau()}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return void(CG.size&&ghiThu(true));if(Date.now()-lucMoi>6e4)lamMoi()});
+
+/* ---------- Xem ảnh lớn ---------- */
+function show(id){const l=st.v==='pick'?nhom().flatMap(x=>x[1]):con(N[id].cha).filter(n=>n.t!=='f');lb={l:l.map(n=>n.id),i:Math.max(0,l.findIndex(n=>n.id===id))};lbVe()}
+function lbVe(){const L=$('#lb');if(!lb)return L.hidden=true;const n=N[lb.l[lb.i]],vid=n.t==='v',np=vid||n.hk,khoa=!mo()||A.thu,nm=N[n.cha];L.hidden=false;document.body.style.overflow='hidden';
+  L.innerHTML=`<div class="h"><span>${esc(nm?nm.id===A.goc?A.kh:nm.ten:'')} / ${esc(n.ten)} (${lb.i+1}/${lb.l.length})</span><button class="ib" data-l="x" aria-label="Đóng">${ic('x')}</button></div><div class="m"><button class="ib" data-l="p" aria-label="Ảnh trước">${ic('back')}</button>${vid?'<video id="lv" controls playsinline></video>':`<img src="${coLink('l',n.id)||coLink('n',n.id)||NIL}" alt="${esc(n.ten)}">`}<button class="ib" data-l="n" aria-label="Ảnh sau">${ic('chev')}</button></div><div class="f">${np?'':`<input id="lnote" maxlength="500" aria-label="Ghi chú cho ảnh" placeholder="${n.pick||khoa?'Ghi chú cho studio, ví dụ: làm sáng da':'Chọn ảnh này rồi ghi chú cho studio'}" ${khoa||!n.pick?'disabled':''}><button class="b ${n.pick?'on':''}" data-l="h" ${khoa&&!A.thu?'disabled':''}>${ic('heart')}${n.pick?'Đã chọn':'Chọn'}</button>`}</div>`;
+  const t=$('#lnote');if(t){t.value=n.pick&&NOTE[n.id]||'';t.oninput=()=>ghi(n.id,t.value)}
+  if(vid)layLink('x',[n.id]).then(u=>{const v=$('#lv');if(!v||!lb||lb.l[lb.i]!==n.id)return;const bad=(h,x)=>{if($('#lv')===v)v.outerHTML=`<div id="vbad"><b>${h}</b>${x}</div>`};if(!u[n.id])return bad('Không còn video này','Bạn nhắn studio giúp nhé.');
+    const no=()=>bad('Trình duyệt này không phát được video','iPhone thường quay chuẩn HEVC. Hãy thử mở bằng Safari, hoặc bản Chrome mới nhất.');v.onerror=no;v.onloadedmetadata=()=>{if(!v.videoWidth)no()};v.src=u[n.id]}).catch(e=>toast(e.message));
+  else{const ke=[1,-1].map(d=>lb.l[(lb.i+d+lb.l.length)%lb.l.length]).filter(i=>N[i].t==='p');layLink('l',[n.id,...ke]).then(u=>{const im=new Image();im.onload=()=>{const e=$('#lb .m img');if(e&&lb&&lb.l[lb.i]===n.id)e.src=im.src;ke.forEach(k=>{if(u[k])new Image().src=u[k]})};if(u[n.id])im.src=u[n.id]}).catch(e=>toast(e.message))}}
+function lbDong(){if(!lb)return;lb=null;$('#lb').hidden=true;$('#lb').innerHTML='';document.body.style.overflow='';if(CG.size)ghiThu();const y=scrollY;if(A&&A.tm&&st.v!=='bia'){ve1();scrollTo(0,y)}}
+const buoc=d=>{if(CG.size)ghiThu();lb.i=(lb.i+d+lb.l.length)%lb.l.length;lbVe()};
+$('#lb').onclick=e=>{const a=e.target.closest('[data-l]')?.dataset.l;if(a==='x')lbDong();else if(a==='p')buoc(-1);else if(a==='n')buoc(1);else if(a==='h'){tim(lb.l[lb.i]);lbVe()}};
+let tx=0,ty=0,nhieu=0;$('#lb').ontouchstart=e=>{nhieu=e.touches.length>1;tx=e.touches[0].clientX;ty=e.touches[0].clientY};
+$('#lb').ontouchend=e=>{const c=e.changedTouches[0],d=c.clientX-tx;if(lb&&!nhieu&&!(window.visualViewport&&visualViewport.scale>1.05)&&!/INPUT|VIDEO/.test(e.target.tagName)&&Math.abs(d)>50&&Math.abs(d)>Math.abs(c.clientY-ty)*1.5)buoc(d<0?1:-1)};
+addEventListener('keydown',e=>{if(!lb||D.open||e.target.tagName==='INPUT'&&e.key!=='Escape')return;if(e.key==='ArrowLeft')buoc(-1);if(e.key==='ArrowRight')buoc(1);if(e.key==='Escape')lbDong()});
+
+/* ---------- Tải ảnh gốc ----------
+   Máy tính: một tệp nén. iPhone, iPad: bảng chia sẻ của máy để lưu thẳng vào Ảnh. Android: từng ảnh một. */
+const UA=navigator.userAgent,IOS=/iP(hone|ad|od)/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1,TRONG=/Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\//i.test(UA);
+const co1=b=>b<1e9?(b/1e6).toLocaleString('vi-VN',{maximumFractionDigits:b<1e8?1:0})+' MB':(b/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' GB';
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[i]=c>>>0}return t})();
+const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^c>>>8;return ~c>>>0};
+/* Gộp thành tệp zip, không nén lại vì ảnh JPG đã nén sẵn */
+function zip(l){const te=new TextEncoder(),ra=[],cuoi=[];let o=0,cd=0;const d=new Date(),gio=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,ngay=d.getFullYear()-1980<<9|d.getMonth()+1<<5|d.getDate();
+  for(const {ten,b,c} of l){const t=te.encode(ten),h=new DataView(new ArrayBuffer(30)),k=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);k.setUint32(0,0x02014b50,true);k.setUint16(4,20,true);
+    for(const [v,s] of [[h,4],[k,6]]){v.setUint16(s,20,true);v.setUint16(s+2,0x800,true);v.setUint16(s+6,gio,true);v.setUint16(s+8,ngay,true);v.setUint32(s+10,c,true);v.setUint32(s+14,b.size,true);v.setUint32(s+18,b.size,true);v.setUint16(s+22,t.length,true)}
+    k.setUint32(42,o,true);ra.push(h.buffer,t,b);cuoi.push(k.buffer,t);o+=30+t.length+b.size;cd+=46+t.length}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,l.length,true);e.setUint16(10,l.length,true);e.setUint32(12,cd,true);e.setUint32(16,o,true);return new Blob([...ra,...cuoi,e.buffer],{type:'application/zip'})}
+async function layTep(n,u,dung,tien){for(let lan=0;;lan++){let da=0;try{const r=await fetch(u,{signal:dung.signal});if(!r.ok)throw new Error('Google Drive đang bận');const rd=r.body.getReader(),p=[];for(;;){const {done,value}=await rd.read();if(done)break;p.push(value);da+=value.length;tien(value.length)}
+    if(n.co&&da!==n.co)throw new Error('Tải chưa đủ');return new Blob(p,{type:r.headers.get('Content-Type')||'image/jpeg'})}catch(e){tien(-da);if(dung.signal.aborted||lan>=3)throw e;await nap(1200*2**lan)}}}
+const luu=(b,ten)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=ten;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
+async function taiVe(id){const l=sau(id);if(!l.length)return;const g=N[id],ten=`${A.kh} - ${g.cha===A.goc&&g.hk?'Ảnh đã chỉnh':g.ten}`.replace(/[\\/:*?"<>|]/g,' ');
+  if(TRONG||IOS&&!navigator.canShare)return ask(`<h3>Mở bằng ${IOS?'Safari':'Chrome'} để tải ảnh</h3><p>Trình duyệt trong Zalo, Messenger không lưu được ảnh gốc. Bạn chép link rồi dán vào ${IOS?'Safari':'Chrome'} nhé.</p>`,'Chép link',()=>{navigator.clipboard?navigator.clipboard.writeText(location.href.split('#')[0]).then(()=>toast('Đã chép link'),()=>toast('Bạn bấm dấu ba chấm ở góc trên, chọn mở bằng trình duyệt')):toast('Bạn bấm dấu ba chấm ở góc trên, chọn mở bằng trình duyệt')});
+  let u;try{u=await layLink('g',l.map(n=>n.id))}catch(e){return toast(e.message)}const co=l.filter(n=>u[n.id]);if(!co.length)return toast('Chưa lấy được ảnh, bạn thử lại nhé');
+  if(/Android/i.test(UA)){toast(co.length>1?`Đang tải ${co.length} ảnh. Nếu trình duyệt hỏi, bấm Cho phép`:'Đang tải ảnh');for(const n of co){const f=document.createElement('iframe');f.hidden=true;f.src=u[n.id];document.body.append(f);setTimeout(()=>f.remove(),6e5);await nap(800)}return}
+  /* Chia lượt để máy không hết bộ nhớ */
+  const TD=IOS?15e7:12e8,goi1=[[]];let b=0;for(const n of co){const c=goi1[goi1.length-1];if(c.length&&(b+n.co>TD||IOS&&c.length>=20)){goi1.push([n]);b=n.co}else{c.push(n);b+=n.co}}
+  const dung=new AbortController(),tong=co.reduce((t,n)=>t+n.co,0)||1;let da=0,xong=0;
+  ask(`<h3>Đang tải ${co.length} ảnh</h3><p id="tm"></p><div class="tr"><i id="tt"></i></div><p class="hn">Bạn giữ trang này mở tới khi tải xong nhé.</p>`,'');D.querySelector('[data-x]').textContent='Dừng';D.onclose=()=>dung.abort();
+  const ve2=()=>{const m=$('#tm');if(m)m.textContent=`${xong}/${co.length} ảnh, ${co1(Math.max(0,da))} / ${co1(tong)}`;const t=$('#tt');if(t)t.style.width=Math.min(100,da/tong*100)+'%'};ve2();
+  try{for(let i=0;i<goi1.length;i++){const l1=goi1[i],kq=[];let j=0;
+      await Promise.all([0,1,2].map(async()=>{while(j<l1.length){const k=j++,n=l1[k],bl=await layTep(n,u[n.id],dung,x=>{da+=x;ve2()});let duong=n.ten;for(let c=N[n.cha];c&&c.id!==id;c=N[c.cha])duong=c.ten.replace(/[\\/]/g,' ')+'/'+duong;kq[k]={ten:duong,b:bl,c:IOS?0:crc(new Uint8Array(await bl.arrayBuffer()))};xong++;ve2()}}));
+      if(IOS){const fs=kq.map(x=>new File([x.b],x.ten.split('/').pop(),{type:x.b.type}));if(!navigator.canShare({files:fs}))throw new Error('Máy này chưa cho lưu nhiều ảnh một lần');
+        await new Promise((ok,no)=>{const r=D.querySelector('.r');dung.signal.onabort=()=>no(new Error('dừng'));r.querySelector('.lu1')?.remove();r.insertAdjacentHTML('beforeend',`<button type="button" class="b lu1">Lưu ${fs.length} ảnh vào máy</button>`);D.querySelector('h3').textContent=goi1.length>1?`Lượt ${i+1} trong ${goi1.length} đã sẵn sàng`:'Ảnh đã sẵn sàng';D.querySelector('.hn').textContent='Bấm nút dưới đây, rồi chọn “Lưu ảnh” trong bảng hiện ra.';
+          r.querySelector('.lu1').onclick=()=>navigator.share({files:fs}).then(ok,e=>{if(e.name!=='AbortError')no(e)})})
+      }else{const uu={},l2=kq.map(x=>{let t=x.ten,k=2;while(uu[t.toLowerCase()])t=x.ten.replace(/(\.\w+)?$/,` (${k++})$1`);uu[t.toLowerCase()]=1;return{...x,ten:t}});luu(l2.length===1?l2[0].b:zip(l2),l2.length===1?l2[0].ten.split('/').pop():ten+(goi1.length>1?` (${i+1})`:'')+'.zip')}}
+    D.onclose=null;D.close();toast(IOS?'Đã xong':'Đã tải xong, bạn xem trong thư mục Tải về')
+  }catch(e){D.onclose=null;if(D.open)D.close();if(!dung.signal.aborted){dung.abort();toast((e.message||'Chưa tải được')+'. Bạn thử lại nhé')}}}
+
+/* ---------- Bấm ---------- */
+$('#app').onclick=e=>{const g=k=>e.target.closest(`[data-${k}]`)?.dataset[k];let v;
+  if((v=g('h')))return tim(v);if((v=g('z')))return show(v);if((v=g('dl')))return void taiVe(v);if((v=g('cd')))return den({v:'dir',d:v});
+  if(e.target.closest('[data-pick]'))return den({v:'pick'});if(e.target.closest('[data-ve]'))return lui();
+  if(e.target.closest('[data-ce]')){window.close();setTimeout(()=>location.href='/kho-anh',300);return}
+  if(e.target.closest('[data-cs]')){if(A.thu)return toast('Đang xem thử như khách, không gửi được');const p=chon(),c=p.filter(n=>NOTE[n.id]).length,m=A.toi_da;
+    ask(`<h3>Gửi ${p.length} ảnh cho studio?</h3><p>${c?`Kèm ${c} ghi chú. `:''}${m&&p.length<m?`Bạn còn chọn được ${m-p.length} ảnh nữa. `:''}Gửi xong sẽ khoá lựa chọn.</p>`,'Gửi',()=>{gui();return false})}};
+async function gui(){const b=D.querySelector('.r .b:last-child');if(b.disabled)return;b.disabled=true;const loi=($('#cloi')?.value||'').trim();
+  try{while(Object.keys(dang).length)await nap(100);await ghiNgay();await goi('gui',{loi_nhan:loi});nho.ghi('loi','');D.close();NOTE={};nhan(await goi('mo',{vao:true}));den({v:'dir',d:A.goc})}
+  catch(e){b.disabled=false;toast(e.message);if(e.ma==='DA_KHOA'){D.close();lamMoi()}}}
+$('#app').addEventListener('input',e=>{if(e.target.id==='cloi')nho.ghi('loi',e.target.value)});
+
+/* ---------- Mở trang ---------- */
+async function batDau(){st={v:'bia',d:'',i:0};history.replaceState({lm:st},'');
+  try{if(!MA)throw Object.assign(new Error('Không có album này. Bạn kiểm tra lại link giúp nhé'),{ma:'KHONG_CO'});A=await goi('mo',{vao:false});bia()}
+  catch(e){A=null;bia(e.message+(/LINK_DONG|HET_HAN/.test(e.ma)?'. Nhắn studio để mở lại nhé.':'.'))}}
+batDau();
+})();
+</script>
+</body>
+</html>

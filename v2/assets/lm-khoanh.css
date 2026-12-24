@@ -540,3 +540,13 @@ body.incl #tab-kho #upb{display:none}
 #tab-kho #upb .lo .b{margin-top:8px;display:flex}
 /* Cột ảnh hẹp: đường dẫn xuống dòng riêng, không bị ô tìm kiếm bóp lại */
 @media(max-width:1180px){#tab-kho #top{flex-wrap:wrap}#tab-kho #crumb:not(:empty){order:9;flex:1 0 100%}#tab-kho #q{flex:1;max-width:none}}
+/* Có thêm thanh menu của v2 nên cột nội dung hẹp hơn bề rộng màn hình khoảng 500px */
+@media(min-width:821px) and (max-width:1400px){#tab-kho .al{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto 178px}
+#tab-kho .ka-a4, #tab-kho .a5, #tab-kho .al.ah{display:none}
+#tab-kho .pipe button{padding-inline:11px}}
+@media(min-width:821px) and (max-width:1180px){#tab-kho .al{display:flex;flex-wrap:wrap;gap:8px 12px}
+#tab-kho .a1{flex:1 0 100%}
+#tab-kho .a2{flex:1 0 100%;padding-left:66px}
+#tab-kho .a6{margin-left:auto}
+#tab-kho .pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#tab-kho #dlg input{text-align:left}

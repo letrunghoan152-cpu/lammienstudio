@@ -2,6 +2,7 @@
 import { chay } from './dong-bo.js';
 import { tai, taoLink } from './tai.js';
 import { sua } from './sua.js';
+import { khach } from './khach.js';
 
 let the = { t: '', het: 0 };
 const QUYEN = 'https://www.googleapis.com/auth/drive';
@@ -98,6 +99,7 @@ const worker = {
     }
     if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
     if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: () => { the = { t: '', het: 0 }; } });
+    if (p.startsWith('/khach/') && DU(env)) return khach(req, env, dungCu(env));
     if (p === '/sua' && SAN(env)) { const c = dungCu(env);
       // Lượt đồng bộ chạy kèm dùng chung 50 lệnh gọi của gói miễn phí, nên chỉ cho nó một phần
       return sua(req, env, ctx, { ...c, the: () => layThe(env, fetch, c.kho), boThe: () => { the = { t: '', het: 0 }; }, chayLai: () => chay(dungCu({ ...env, TOI_DA_LENH: 24 })) }); }
@@ -105,5 +107,5 @@ const worker = {
   },
 };
 // Cloudflare không nhận hàm lẻ xuất từ tệp chính, nên bài thử lấy hai hàm này qua worker.
-worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink; worker.sua = sua;
+worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink; worker.sua = sua; worker.khach = khach;
 export default worker;

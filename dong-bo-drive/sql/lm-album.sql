@@ -46,15 +46,65 @@ create or replace function lm_album_ten_tt(k text) returns text language sql imm
 $$ select case k when 'xem' then 'Chờ khách xem' when 'chon' then 'Khách đang chọn' when 'xong' then 'Khách chọn xong'
      when 'hk' then 'Đang hậu kỳ' when 'sg' then 'Sẵn sàng bàn giao' when 'giao' then 'Đã bàn giao' end $$;
 
+-- ve: vé của khách, chỉ phát khi đúng mã mở album. ve_thu: vé để studio bấm "Xem như khách", không bao giờ gửi cho khách.
+alter table lm_album add column if not exists ve     text not null default replace(gen_random_uuid()::text, '-', '');
+alter table lm_album add column if not exists ve_thu text not null default replace(gen_random_uuid()::text, '-', '');
+create or replace function lm_album_truoc_ghi() returns trigger language plpgsql set search_path = public as
+$$ begin
+     new.cap_nhat := now(); new.ma_mo := nullif(trim(new.ma_mo), '');
+     if new.ma_mo is distinct from old.ma_mo then new.ve := replace(gen_random_uuid()::text, '-', ''); end if;   -- đổi mã thì ai vào bằng mã cũ phải nhập lại
+     return new;
+   end $$;
+drop trigger if exists lm_album_truoc_ghi on lm_album;
+create trigger lm_album_truoc_ghi before update on lm_album for each row execute function lm_album_truoc_ghi();
+-- Những lần nhập sai mã, để chặn dò mã
+create table if not exists lm_album_sai (album_id uuid not null references lm_album(id) on delete cascade, ip text not null, luc timestamptz not null default now());
+create index if not exists lm_album_sai_idx on lm_album_sai (album_id, luc);
+
+-- Những ảnh, video trong p_ids mà khách của album này được thấy: nằm trong album, không thuộc thư mục ẩn,
+-- và ảnh hậu kỳ thì chỉ khi đã sẵn sàng bàn giao.
+create or replace function lm_khach_thay(p_album uuid, p_ids text[]) returns setof lm_drive_files
+  language sql stable set search_path = public as
+$$ with recursive a as (select * from lm_album where id = p_album), len as (
+     select f.id as muc, f.cha, array[f.id] as duong from lm_drive_files f where f.id = any(p_ids) and f.loai in ('anh','video') and not f.da_xoa
+     union all
+     select l.muc, f.cha, l.duong || f.id from len l join lm_drive_files f on f.id = l.cha, a
+       where not f.da_xoa and not f.id = any(l.duong) and not a.thu_muc = any(l.duong))
+   select f.* from len l join lm_drive_files f on f.id = l.muc, a
+     where a.thu_muc = any(l.duong) and not l.duong && a.an
+       and (a.thu_muc_hk is null or a.trang_thai in ('sg','giao') or not a.thu_muc_hk = any(l.duong)) $$;
+
+-- Các thư mục khách được thấy
+create or replace function lm_khach_tm(p_album uuid) returns table (id text, cha text, ten text, hk boolean)
+  language sql stable set search_path = public as
+$$ with recursive a as (select * from lm_album where lm_album.id = p_album), tm as (
+     select f.id, f.cha, f.ten, false as hk from lm_drive_files f, a where f.id = a.thu_muc and not f.da_xoa
+     union all
+     select f.id, f.cha, f.ten, tm.hk or f.id is not distinct from a.thu_muc_hk from tm join lm_drive_files f on f.cha = tm.id, a
+       where f.loai = 'thu_muc' and not f.da_xoa and not f.id = any(a.an)
+         and (f.id is distinct from a.thu_muc_hk or a.trang_thai in ('sg','giao')))
+   select * from tm $$;
+
+create or replace function lm_album_so_hk(p_album uuid) returns int
+  language sql stable set search_path = public as
+$$ with recursive tm as (
+     select f.id from lm_drive_files f join lm_album a on a.thu_muc_hk = f.id where a.id = p_album and not f.da_xoa
+     union all select f.id from lm_drive_files f join tm on f.cha = tm.id where f.loai = 'thu_muc' and not f.da_xoa)
+   select count(*)::int from lm_drive_files f join tm on f.cha = tm.id where f.loai in ('anh','video') and not f.da_xoa $$;
+
 -- Đổi trạng thái, ghi nhật ký, báo đúng người. KHÔNG đụng trạng thái buổi chụp (vì liên quan tiền công).
-create or replace function lm_album_doi_tt(p_album uuid, p_moi text, p_ai text) returns text
+-- p_lui: studio bấm "Hoàn tác" ngay sau khi đổi, nên gỡ luôn thông báo vừa gửi.
+drop function if exists lm_album_doi_tt(uuid, text, text);
+create or replace function lm_album_doi_tt(p_album uuid, p_moi text, p_ai text, p_lui boolean default false) returns text
   language plpgsql set search_path = public as
 $$ declare cu text; n int; begin
      select trang_thai into cu from lm_album where id = p_album for update;
      if cu is null then raise exception 'Không có album này'; end if;
      if cu = p_moi then return cu; end if;
-     update lm_album set trang_thai = p_moi, cap_nhat = now() where id = p_album;
-     insert into lm_album_nhat_ky (album_id, ai, noi_dung) values (p_album, p_ai, format('chuyển sang “%s”', lm_album_ten_tt(p_moi)));
+     if p_moi = 'sg' and not p_lui and lm_album_so_hk(p_album) = 0 then raise exception 'CHUA_CO_ANH_HK'; end if;
+     update lm_album set trang_thai = p_moi where id = p_album;
+     insert into lm_album_nhat_ky (album_id, ai, noi_dung) values (p_album, p_ai, format(case when p_lui then 'hoàn tác về “%s”' else 'chuyển sang “%s”' end, lm_album_ten_tt(p_moi)));
+     if p_lui then delete from lm_album_bao where album_id = p_album and luc > now() - interval '2 minutes'; return p_moi; end if;
      select count(*) into n from lm_album_chon where album_id = p_album;
      if p_moi = 'xong' then insert into lm_album_bao (album_id, den, noi_dung) values (p_album, 'hauky', format('Khách chọn xong %s ảnh, chờ bạn nhận hậu kỳ', n));
      elsif p_moi = 'chon' and cu in ('xong','hk','sg','giao') then insert into lm_album_bao (album_id, den, noi_dung) values (p_album, 'hauky', 'Album mở lại cho khách chọn, tạm dừng sửa');
@@ -71,15 +121,13 @@ $$ declare a lm_album; n int; begin
      if a.id is null or not a.bat_link or a.het_han < (now() at time zone 'Asia/Ho_Chi_Minh')::date then raise exception 'LINK_DONG'; end if;
      if a.trang_thai not in ('xem','chon') then raise exception 'DA_KHOA'; end if;
      if p_chon then
-       if not exists (with recursive len as (
-           select f.id, f.cha, f.loai, array[f.id] as duong from lm_drive_files f where f.id = p_file and f.loai = 'anh' and not f.da_xoa
-           union all select f.id, f.cha, f.loai, l.duong || f.id from lm_drive_files f join len l on f.id = l.cha where not f.da_xoa and l.id <> a.thu_muc)
-         select 1 from len where id = a.thu_muc and not duong && (a.an || coalesce(a.thu_muc_hk, ''))) then raise exception 'NGOAI_ALBUM'; end if;
-       select count(*) into n from lm_album_chon where album_id = p_album and file_id <> p_file;
+       if not exists (select 1 from lm_khach_thay(p_album, array[p_file]) where loai = 'anh') then raise exception 'NGOAI_ALBUM'; end if;
+       -- Chỉ đếm ảnh khách còn thấy: ảnh đã bị xoá trên Drive hay bị ẩn không chiếm chỗ
+       select count(*) into n from lm_khach_thay(p_album, array(select file_id from lm_album_chon where album_id = p_album and file_id <> p_file));
        if a.toi_da is not null and n >= a.toi_da then raise exception 'DU_SO_ANH'; end if;
        insert into lm_album_chon (album_id, file_id) values (p_album, p_file) on conflict do nothing;
      else delete from lm_album_chon where album_id = p_album and file_id = p_file; end if;
-     select count(*) into n from lm_album_chon where album_id = p_album; return n;
+     select count(*) into n from lm_khach_thay(p_album, array(select file_id from lm_album_chon where album_id = p_album)); return n;
    end $$;
 
 -- Khách bấm "Gửi cho studio"
@@ -97,6 +145,98 @@ $$ declare a lm_album; begin
      perform lm_album_doi_tt(p_album, 'xong', 'Khách');
    end $$;
 
+-- ---------- Trang khách ----------
+-- Chỉ máy chủ gọi (service_role). Khách đưa mã trên link và vé, không bao giờ đọc thẳng bảng.
+create or replace function lm_khach_album(p_ma text, p_ve text) returns lm_album
+  language plpgsql stable set search_path = public as
+$$ declare a lm_album; begin
+     select x.* into a from lm_album x join lm_drive_files f on f.id = x.thu_muc and not f.da_xoa where x.ma = p_ma;
+     if a.id is null then raise exception 'KHONG_CO'; end if;
+     if p_ve = a.ve_thu then return a; end if;
+     if not a.bat_link then raise exception 'LINK_DONG'; end if;
+     if a.het_han < (now() at time zone 'Asia/Ho_Chi_Minh')::date then raise exception 'HET_HAN'; end if;
+     if p_ve is distinct from a.ve then raise exception 'CAN_MA'; end if;
+     return a;
+   end $$;
+
+-- p_vao = false: chỉ lấy trang bìa. p_vao = true: khách bấm "Xem ảnh", cần đúng mã nếu album có mã.
+-- Trả lỗi trong kết quả chứ không ném lỗi, để lần nhập sai được ghi lại.
+create or replace function lm_khach_mo(p_ma text, p_ma_mo text, p_ve text, p_ip text, p_vao boolean) returns jsonb
+  language plpgsql set search_path = public as
+$$ declare a lm_album; b jsonb; v_thu boolean; r jsonb; v_bia lm_drive_files; begin
+     select x.* into a from lm_album x join lm_drive_files f on f.id = x.thu_muc and not f.da_xoa where x.ma = p_ma for update of x;
+     if a.id is null then return '{"loi":"KHONG_CO"}'; end if;
+     v_thu := coalesce(p_ve = a.ve_thu, false);
+     if not v_thu and not a.bat_link then return '{"loi":"LINK_DONG"}'; end if;
+     if not v_thu and a.het_han < (now() at time zone 'Asia/Ho_Chi_Minh')::date then return '{"loi":"HET_HAN"}'; end if;
+     if p_vao and not v_thu and a.ma_mo is not null and p_ve is distinct from a.ve then
+       if (select count(*) filter (where ip = p_ip and luc > now() - interval '15 minutes') >= 8 or count(*) >= 60
+             from lm_album_sai where album_id = a.id and luc > now() - interval '1 hour') then return '{"loi":"CHO"}'; end if;
+       if nullif(trim(p_ma_mo), '') is null then return '{"loi":"CAN_MA"}'; end if;
+       if trim(p_ma_mo) <> a.ma_mo then
+         delete from lm_album_sai where luc < now() - interval '1 day';
+         insert into lm_album_sai (album_id, ip) values (a.id, p_ip); return '{"loi":"SAI_MA"}'; end if;
+     end if;
+     if p_vao and not v_thu and a.trang_thai = 'xem' then a.trang_thai := lm_album_doi_tt(a.id, 'chon', 'Khách'); end if;
+     select data into b from lm_docs where col = 'bookings' and id = a.booking_id;
+     select * into v_bia from lm_khach_thay(a.id, array[a.bia]) where loai = 'anh';
+     if v_bia.id is null then
+       select f.* into v_bia from lm_drive_files f join lm_khach_tm(a.id) t on t.id = f.cha where f.loai = 'anh' and not f.da_xoa and not t.hk order by t.ten, f.ten limit 1; end if;
+     r := jsonb_build_object('thu', v_thu, 'kh', coalesce(nullif(b->>'customer', ''), (select ten from lm_drive_files where id = a.thu_muc)), 'ngay', b->>'date',
+       'tt', a.trang_thai, 'toi_da', a.toi_da, 'han_tra', a.han_tra, 'bia_x', a.bia_x, 'can_ma', a.ma_mo is not null and not v_thu and p_ve is distinct from a.ve,
+       'bia', case when v_bia.id is not null then jsonb_build_object('id', v_bia.id, 'ten', v_bia.ten, 'md5', v_bia.md5, 'sua_luc', v_bia.sua_luc) end,
+       'so_anh', (select count(*) from lm_drive_files f join lm_khach_tm(a.id) t on t.id = f.cha where f.loai = 'anh' and not f.da_xoa and not t.hk));
+     if not p_vao then return r; end if;
+     return r || jsonb_build_object('ve', case when v_thu then a.ve_thu else a.ve end, 'cho_tai', a.cho_tai, 'loi_nhan', a.loi_nhan, 'goc', a.thu_muc,
+       'tm', (select coalesce(jsonb_agg(jsonb_build_array(t.id, t.cha, t.ten, t.hk)), '[]') from lm_khach_tm(a.id) t),
+       'tep', (select coalesce(jsonb_agg(jsonb_build_array(f.id, f.cha, f.ten, f.loai = 'video', f.kich_thuoc)), '[]') from lm_drive_files f join lm_khach_tm(a.id) t on t.id = f.cha where f.loai in ('anh','video') and not f.da_xoa),
+       'chon', (select coalesce(jsonb_agg(jsonb_build_array(c.file_id, c.ghi_chu) order by c.luc), '[]') from lm_album_chon c where c.album_id = a.id
+                  and c.file_id in (select id from lm_khach_thay(a.id, array(select file_id from lm_album_chon where album_id = a.id)))));
+   end $$;
+
+-- Tệp mà khách được lấy link xem hoặc tải
+create or replace function lm_khach_tep(p_ma text, p_ve text, p_ids text[], p_tai boolean) returns jsonb
+  language plpgsql stable set search_path = public as
+$$ declare a lm_album := lm_khach_album(p_ma, p_ve); begin
+     if p_tai and not a.cho_tai then raise exception 'KHONG_CHO_TAI'; end if;
+     return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ten', ten, 'md5', md5, 'sua_luc', sua_luc)), '[]') from lm_khach_thay(a.id, p_ids));
+   end $$;
+
+create or replace function lm_khach_sua(p_ma text, p_ve text) returns uuid
+  language plpgsql stable set search_path = public as
+$$ declare a lm_album := lm_khach_album(p_ma, p_ve); begin
+     if p_ve = a.ve_thu then raise exception 'XEM_THU'; end if; return a.id;
+   end $$;
+create or replace function lm_khach_tim(p_ma text, p_ve text, p_file text, p_chon boolean) returns int
+  language sql set search_path = public as $$ select lm_album_tim(lm_khach_sua(p_ma, p_ve), p_file, p_chon) $$;
+create or replace function lm_khach_gui(p_ma text, p_ve text, p_loi_nhan text) returns void
+  language sql set search_path = public as $$ select lm_album_gui(lm_khach_sua(p_ma, p_ve), left(p_loi_nhan, 2000)) $$;
+create or replace function lm_khach_ghi(p_ma text, p_ve text, p_file text, p_chu text) returns void
+  language plpgsql set search_path = public as
+$$ declare v uuid := lm_khach_sua(p_ma, p_ve); begin
+     perform 1 from lm_album where id = v and trang_thai in ('xem','chon') for update;
+     if not found then raise exception 'DA_KHOA'; end if;
+     update lm_album_chon set ghi_chu = nullif(trim(left(p_chu, 500)), '') where album_id = v and file_id = p_file;
+     if not found then raise exception 'CHUA_CHON'; end if;
+   end $$;
+
+-- ---------- Màn studio ----------
+-- Mọi album kèm ảnh khách chọn và nhật ký. Album đã bàn giao chỉ trả số lượng, mở ra mới lấy chi tiết.
+create or replace function lm_album_ds(p_id uuid default null) returns jsonb
+  language sql stable set search_path = public as
+$$ select jsonb_build_object(
+     'album', (select coalesce(jsonb_agg(to_jsonb(a) - 've' || jsonb_build_object(
+         'so_chon', (select count(*) from lm_album_chon c where c.album_id = a.id),
+         'chon', case when p_id is not null or a.trang_thai <> 'giao' then (select coalesce(jsonb_agg(to_jsonb(f) - array['luot','cap_nhat','mime','rac'] || jsonb_build_object('ghi_chu', c.ghi_chu)), '[]')
+                    from lm_album_chon c join lm_drive_files f on f.id = c.file_id where c.album_id = a.id and not f.da_xoa) end,
+         'nk', (select coalesce(jsonb_agg(to_jsonb(k) - 'album_id' order by k.id), '[]') from (select * from lm_album_nhat_ky k where k.album_id = a.id order by id desc limit 60) k))), '[]')
+       from lm_album a where p_id is null or a.id = p_id),
+     'bao', case when p_id is null then (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'album_id', b.album_id, 'den', b.den, 'noi_dung', b.noi_dung, 'luc', b.luc, 'doc', auth.uid() = any(b.da_doc)) order by b.id desc), '[]')
+       from (select * from lm_album_bao order by id desc limit 60) b) end) $$;
+create or replace function lm_album_da_doc(p_id bigint) returns void
+  language sql security definer set search_path = public as
+$$ update lm_album_bao set da_doc = da_doc || auth.uid() where id = p_id and lm_is_member() and not auth.uid() = any(da_doc) $$;
+
 -- ---------- Quyền ----------
 do $$ declare t text; begin
   foreach t in array array['lm_album','lm_album_chon','lm_album_nhat_ky','lm_album_bao'] loop
@@ -109,9 +249,13 @@ do $$ declare t text; begin
       execute format('alter publication supabase_realtime add table %I', t); end if;
   end loop;
 end $$;
+alter table lm_album_sai enable row level security;   -- không có luật nào: trình duyệt không đọc được
 -- Khách không đăng nhập: chỉ đi qua hàm máy chủ dùng service_role, không gọi thẳng được.
-revoke all on function lm_album_tim(uuid, text, boolean) from public, anon, authenticated;
-revoke all on function lm_album_gui(uuid, text) from public, anon, authenticated;
-revoke all on function lm_album_doi_tt(uuid, text, text) from public, anon;
-grant execute on function lm_album_tim(uuid, text, boolean), lm_album_gui(uuid, text) to service_role;
-grant execute on function lm_album_doi_tt(uuid, text, text) to authenticated, service_role;
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and (p.proname like 'lm\_khach\_%' or p.proname like 'lm\_album\_%') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;
+grant execute on function lm_album_ten_tt(text), lm_album_so_hk(uuid), lm_album_doi_tt(uuid, text, text, boolean), lm_album_ds(uuid), lm_album_da_doc(bigint) to authenticated;

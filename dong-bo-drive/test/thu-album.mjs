@@ -2,7 +2,9 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 const doc = f => readFileSync(new URL('../sql/' + f, import.meta.url), 'utf8'), db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
-  create function lm_is_member() returns boolean language sql as 'select true'; create function lm_can_write() returns boolean language sql as 'select true';`);
+  create function lm_is_member() returns boolean language sql as 'select true'; create function lm_can_write() returns boolean language sql as 'select true';
+  create function lm_is_owner() returns boolean language sql as 'select true'; create schema auth; create function auth.uid() returns uuid language sql as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
+  create table lm_docs (col text, id text, data jsonb, primary key (col, id));`);
 for (const f of ['lm-drive.sql', 'lm-album.sql', 'lm-album.sql']) await db.exec(doc(f));
 let hong = 0; const kt = (t, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) hong++; console.log(ok ? '  đạt ' : '  HỎNG', t, ok ? '' : JSON.stringify([a, b])); };
 const mot = async (q, p) => Object.values((await db.query(q, p)).rows[0] ?? {})[0], thu = async (q, p) => { try { return await mot(q, p); } catch (e) { return e.message; } };
@@ -17,9 +19,15 @@ kt('chặn ảnh ngoài album, thư mục ẩn, ảnh hậu kỳ, video', [await
 await gui('  Giữ da tự nhiên '); kt('gửi xong thì khoá', [await nay(), await tim('a2')], ['xong', 'DA_KHOA']);
 kt('báo hậu kỳ', await mot('select noi_dung from lm_album_bao order by id desc limit 1'), 'Khách chọn xong 1 ảnh, chờ bạn nhận hậu kỳ');
 kt('lời nhắn vào trao đổi', await mot('select noi_dung from lm_album_nhat_ky where la_tin'), 'Giữ da tự nhiên');
-await tt('hk'); await tt('sg'); kt('báo sale', await mot('select den from lm_album_bao order by id desc limit 1'), 'sale');
+await tt('hk'); await db.exec(`update lm_drive_files set da_xoa = true where id = 'h1'`); kt('chưa có ảnh đã chỉnh thì chưa bàn giao được', [await tt('sg'), await nay()], ['CHUA_CO_ANH_HK', 'hk']);
+await db.exec(`update lm_drive_files set da_xoa = false where id = 'h1'`); await tt('sg'); kt('báo sale', await mot('select den from lm_album_bao order by id desc limit 1'), 'sale');
+await thu(`select lm_album_doi_tt($1, 'hk', 'Sale', true)`, [id]); kt('hoàn tác thì gỡ thông báo, vẫn ghi nhật ký', [await nay(), await mot('select count(*)::int from lm_album_bao'), await mot('select noi_dung from lm_album_nhat_ky order by id desc limit 1')], ['hk', 0, 'hoàn tác về “Đang hậu kỳ”']);
 await tt('chon'); kt('mở lại thì chọn tiếp được', await tim('a2'), 2);
+await db.exec(`update lm_drive_files set da_xoa = true where id = 'a2'`); kt('ảnh đã xoá trên Drive không chiếm chỗ', await tim('a3'), 2); await db.exec(`update lm_drive_files set da_xoa = false where id = 'a2'`); await tim('a3', false);
 await db.exec(`update lm_album set het_han = '2020-01-01'`); kt('hết hạn', await tim('a2', false), 'LINK_DONG');
+{ const d = await mot('select lm_album_ds()'); kt('danh sách cho studio', [d.album.length, d.album[0].so_chon, d.album[0].chon.map(c => c.id), 've' in d.album[0], !!d.album[0].ve_thu, d.album[0].nk.length > 3, d.bao[0].doc], [1, 2, ['a1', 'a2'], false, true, true, false]);
+  await mot('select lm_album_da_doc($1)', [d.bao[0].id]); kt('đánh dấu đã đọc', (await mot('select lm_album_ds()')).bao[0].doc, true); }
 kt('một booking chỉ một album', /duplicate/.test(await thu(`insert into lm_album (thu_muc, booking_id, ma) values ('q', 'bk1', 'z')`)), true);
-kt('khách không gọi thẳng được', await mot(`select has_function_privilege('anon', 'lm_album_tim(uuid,text,boolean)', 'execute')`), false);
+kt('trình duyệt chỉ gọi được đúng những hàm cần', (await db.query(`select p.proname n from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'lm\\_album%' or p.proname like 'lm\\_khach%') and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)).rows.map(r => r.n), ['lm_album_da_doc', 'lm_album_doi_tt', 'lm_album_ds', 'lm_album_so_hk', 'lm_album_ten_tt']);
+kt('người chưa đăng nhập không gọi được hàm nào', await mot(`select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'lm\\_album%' or p.proname like 'lm\\_khach%') and has_function_privilege('anon', p.oid, 'execute')`), 0);
 console.log(hong ? hong + ' HỎNG' : 'Tất cả đạt'); process.exit(hong ? 1 : 0);

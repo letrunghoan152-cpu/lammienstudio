@@ -14,7 +14,7 @@ GOC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TAM="$(mktemp -d)"
 trap 'rm -rf "$TAM"' EXIT
 
-cp "$GOC"/index.html "$GOC"/claude-shim.js "$GOC"/thanh-phan.html "$TAM"/
+cp "$GOC"/index.html "$GOC"/claude-shim.js "$GOC"/thanh-phan.html "$GOC"/khach.html "$TAM"/
 cp -R "$GOC"/assets "$TAM"/assets
 
 python3 "$GOC/dong-dau.py" "$TAM"
@@ -27,9 +27,11 @@ cat > "$TAM/vercel.json" <<'JSON'
   "outputDirectory": ".",
   "cleanUrls": true,
   "rewrites": [
+    { "source": "/a/:ma", "destination": "/khach" },
     { "source": "/:duong((?!assets/|_blob/|api/).*)", "destination": "/" }
   ],
   "headers": [
+    { "source": "/a/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Referrer-Policy", "value": "no-referrer" }, { "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]

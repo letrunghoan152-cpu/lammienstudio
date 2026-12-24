@@ -21,4 +21,11 @@ html, n = re.subn(r'((?:src|href)=")(/?(?:assets/)?[\w-]+\.(?:js|css))"', dong_d
 if n < 7:
     sys.exit(f"Chỉ đóng dấu được {n} tệp css/js, cần ít nhất 7. Dừng deploy.")
 trang.write_text(html, encoding="utf-8")
+
+# Trang khách chỉ dùng chung tokens.css
+khach = tam / "khach.html"
+html2, n2 = re.subn(r'((?:src|href)=")(/?(?:assets/)?[\w-]+\.(?:js|css))"', dong_dau, khach.read_text(encoding="utf-8"))
+if n2 != 1:
+    sys.exit(f"Trang khách đóng dấu {n2} tệp, đáng lẽ là 1. Dừng deploy.")
+khach.write_text(html2, encoding="utf-8")
 print(f"Đã đóng dấu phiên bản cho {n} tệp css/js")
