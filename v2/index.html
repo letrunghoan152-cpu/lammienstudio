@@ -1040,6 +1040,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 </style>
 <link rel="stylesheet" href="/assets/components.css">
 <link rel="stylesheet" href="/assets/screens.css">
+<link rel="stylesheet" href="/assets/lm-khoanh.css">
 </head>
 <body>
 <!-- Bộ icon Lam Miên, thiết kế 12/2026. Nét 1,5px ở cỡ 20px, đơn sắc theo màu chữ.
@@ -1116,6 +1117,9 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
     <div class="card"><h2>Nhân sự tháng này</h2><div class="scroll"><table id="dStaff"></table></div>
       <p class="note">Mở tab Bảng lương để xem phiếu lương và chi tiết từng ca.</p></div>
   </section>
+
+  <!-- Kho ảnh: toàn bộ do assets/lm-khoanh.js vẽ -->
+  <section id="tab-kho" class="hidden"></section>
 
   <section id="tab-khach" class="hidden">
     <div class="pgSub"><span class="note">Hồ sơ từng người, tính trên toàn bộ lịch sử chứ không riêng tháng đang xem.</span><span class="spacer"></span>
@@ -1588,6 +1592,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <script src="/assets/lm-excel.js"></script>
 <script src="/assets/lm-phanquyen.js"></script>
 <script src="/assets/lm-taikhoan.js"></script>
+<script src="/assets/lm-khoanh.js"></script>
 <script>
 /* ===== CALC START ===== */
 const DEFAULT_CFG = {
@@ -1750,6 +1755,12 @@ const QUYEN=[
   ["Khách hàng",[
     ["khach.xem","Xem danh mục khách hàng"],
     ["khach.sua","Thêm, sửa thông tin khách"]]],
+  ["Ảnh",[
+    ["anh.xem.tatca","Xem toàn bộ kho ảnh"],
+    ["anh.xem.cuaminh","Xem album buổi mình được phân công"],
+    ["anh.quanly","Tải ảnh lên, đổi tên, chuyển, bỏ thùng rác"],
+    ["anh.album","Tạo album, gửi link cho khách"],
+    ["anh.hauky","Tạo album hậu kỳ, báo bàn giao"]]],
   ["Tiền khách",[
     ["tien.nhap","Nhập cọc và thanh toán"],
     ["tien.congno","Xem khách còn nợ"]]],
@@ -1782,11 +1793,11 @@ const MOI_QUYEN = QUYEN.flatMap(g=>g[1].map(q=>q[0]));
 const bo = (...ks) => Object.fromEntries(ks.map(k=>[k,true]));
 const VAITRO_MAC_DINH = [
   {id:"sale", ten:"Sale", quyen:bo("lich.xem.tatca","lich.xem.cuaminh","lich.tao","lich.sua",
-     "tien.nhap","tien.congno","khach.xem","khach.sua","luong.xem.cuaminh","khieunai.tao","thuchi.ghi")},
-  {id:"photo", ten:"Photo", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi")},
-  {id:"makeup", ten:"Makeup", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi")},
-  {id:"retouch", ten:"Hậu kỳ", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi")},
-  {id:"takecare", ten:"Takecare", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi")}
+     "tien.nhap","tien.congno","khach.xem","khach.sua","luong.xem.cuaminh","khieunai.tao","thuchi.ghi","anh.xem.tatca","anh.quanly","anh.album")},
+  {id:"photo", ten:"Photo", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi","anh.xem.cuaminh","anh.quanly")},
+  {id:"makeup", ten:"Makeup", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi","anh.xem.cuaminh")},
+  {id:"retouch", ten:"Hậu kỳ", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi","anh.xem.cuaminh","anh.hauky")},
+  {id:"takecare", ten:"Takecare", quyen:bo("lich.xem.cuaminh","luong.xem.cuaminh","khieunai.tao","thuchi.ghi","anh.xem.cuaminh")}
 ];
 function mergeCfg(c){
   const d = JSON.parse(JSON.stringify(DEFAULT_CFG));
@@ -1998,7 +2009,16 @@ const parseDec = s => Number(String(s||"").replace(",","."))||0;
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2,"0");
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
-function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2200); }
+function toast(msg, nut){
+  const t=$("toast"); t.innerHTML=""; t.append(msg);
+  if(nut && nut.ten && nut.lam){
+    const b=document.createElement("button"); b.type="button"; b.className="toastNut"; b.textContent=nut.ten;
+    b.onclick=()=>{ t.classList.remove("show"); nut.lam(); };
+    t.append(b);
+  }
+  t.classList.add("show"); clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.classList.remove("show"), nut?6000:2200);
+}
 async function copyText(txt){ try{ await navigator.clipboard.writeText(txt); toast("Đã sao chép"); }catch(e){ toast("Trình duyệt không cho sao chép tự động"); } }
 
 const S = {
@@ -2058,7 +2078,9 @@ const NAV=[
   {nhom:"", muc:[
     {tab:"dash",    id:"", ten:"Tổng quan", ic:"tongquan"},
     {tab:"booking", id:"", ten:"Lịch chụp", ic:"lich"},
-    {tab:"khach",   id:"", ten:"Khách hàng", ic:"khach"}]},
+    {tab:"khach",   id:"", ten:"Khách hàng", ic:"khach"},
+    // Kho ảnh mới có giao diện, chưa nối Drive: chỉ hiện khi xem thử (?demo)
+    ...(window.LM_KHO && LM_KHO.demo ? [{tab:"kho", id:"", ten:"Quản lí album", ic:"anh"}] : [])]},
   {nhom:"Tiền", muc:[
     {tab:"ledger",  id:"lg",  ten:"Sổ thu chi", ic:"so"},
     {tab:"ledger",  id:"bal", ten:"Số dư cuối tháng", ic:"sodu", quyen:"sodu.xem"},
@@ -2082,7 +2104,7 @@ const NAV=[
     {tab:"settings", id:"squyen",  ten:"Phân quyền", ic:"phanquyen"},
     {tab:"settings", id:"xls",     ten:"Xuất Excel", ic:"excel"}]}
 ];
-const TAT_CA_TAB=["dash","booking","khach","ledger","ung","report","payroll","settings"];
+const TAT_CA_TAB=["dash","booking","khach","kho","ledger","ung","report","payroll","settings"];
 const mucDuoc = m => tabDuoc(m.tab) && (!m.quyen || co(m.quyen));
 function renderNav(){
   let h="";
@@ -2116,7 +2138,7 @@ function apDungMuc(tab){
   const xls=(tab||S.tab)==="settings" && S.muc==="xls";
   if((tab||S.tab)==="settings") $("sLuuHang").classList.toggle("hidden", S.muc==="stk" || S.muc==="squyen" || xls);
   // Xuất Excel tự chọn khoảng thời gian, Phân quyền không theo tháng: ô chọn tháng chỉ gây rối
-  document.querySelector(".month").classList.toggle("hidden", xls || ((tab||S.tab)==="settings" && S.muc==="squyen"));
+  document.querySelector(".month").classList.toggle("hidden", xls || (tab||S.tab)==="kho" || ((tab||S.tab)==="settings" && S.muc==="squyen"));
 }
 function chonMuc(tab, muc){
   S.tab=tab; S.muc=muc||"";
@@ -2135,13 +2157,15 @@ $("tabs").addEventListener("click", e=>{
   const g=e.target.closest("button[data-nhom]");
   if(g){ const k=g.dataset.nhom; S.navMo.has(k)?S.navMo.delete(k):S.navMo.add(k); renderNav(); return; }
   const b=e.target.closest("button[data-tab]"); if(!b) return;
+  if(b.dataset.tab==="kho" && window.lmKhoAnh) lmKhoAnh.moThuMuc("");   // bấm menu là về danh sách album
   chonMuc(b.dataset.tab, b.dataset.muc);
 });
-const TAB_QUYEN={dash:"__chu", booking:"__lich", phieu:"lich.xem.tatca", khach:"khach.xem", ledger:"thuchi.xem", ung:"thuchi.ghi", payroll:"__luong", report:"baocao.xem", settings:"__chu"};
+const TAB_QUYEN={dash:"__chu", booking:"__lich", phieu:"lich.xem.tatca", khach:"khach.xem", kho:"__anh", ledger:"thuchi.xem", ung:"thuchi.ghi", payroll:"__luong", report:"baocao.xem", settings:"__chu"};
 function tabDuoc(t){
   const q=TAB_QUYEN[t];
   if(q==="__chu")   return laChu();
   if(q==="__lich")  return co("lich.xem.tatca")||co("lich.xem.cuaminh");
+  if(q==="__anh")   return co("anh.xem.tatca")||co("anh.xem.cuaminh");
   if(q==="__luong") return co("luong.xem.tatca")||co("luong.xem.cuaminh");
   return co(q);
 }
@@ -6716,6 +6740,7 @@ function render(){
   if(S.tab==="booking") renderBookings();
   if(S.tab==="ung") renderUng();
   if(S.tab==="khach") renderKhach();
+  if(S.tab==="kho" && window.lmKhoAnh) lmKhoAnh.ve();
   if(S.tab==="settings" && S.muc==="stk") renderTaiKhoan();
   if(S.tab==="settings" && S.muc==="squyen") lmPhanQuyen.ve();
   if(S.tab==="ledger"){ renderLedger(); renderAssets(); }
@@ -6885,6 +6910,7 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ") return
    nếu không là mất nút Forward. */
 const DUONG = [
   ["dash","","/"],                    ["booking","","/lich-chup"],       ["khach","","/khach-hang"],
+  ["kho","","/kho-anh"],
   ["ledger","lg","/so-thu-chi"],      ["ledger","bal","/so-du"],         ["ledger","tb","/thiet-bi"],
   ["ung","","/tam-ung"],
   ["payroll","pt","/luong/bang-tong"],["payroll","padj","/luong/thuong-khau-tru"],["payroll","slips","/luong/phieu-luong"],
@@ -6935,6 +6961,7 @@ function urlHienTai(){
     if(tim) q.set("tim", tim);
     if(S.khLoc && S.khLoc!=="all") q.set("loc", nguoc(LOC_KH_URL)[S.khLoc]||S.khLoc);
   }
+  if(S.tab==="kho" && window.lmKhoAnh){ const t=lmKhoAnh.thuMuc(); if(t) q.set("thu-muc", t); }
   let qs=q.toString();
   if(coDemo) qs = qs ? "demo&"+qs : "demo";          // giữ nguyên chế độ xem thử
   return duongCua(S.tab,S.muc) + (qs?"?"+qs:"");
@@ -6959,6 +6986,7 @@ function dongHetCuaSo(){
   let coDong=false;
   document.querySelectorAll(".modal:not(.hidden)").forEach(m=>{ m.classList.add("hidden"); coDong=true; });
   if(window.lmTaiKhoan && lmTaiKhoan.dong) try{ lmTaiKhoan.dong(); }catch(e){}
+  if(window.lmKhoAnh) lmKhoAnh.dong();
   if(coDong){ document.body.style.overflow=""; if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } }
   return coDong;
 }
@@ -6986,6 +7014,7 @@ function apDungUrl(quayLai){
     }
     if(r.tab==="ledger" && r.muc==="lg"){ const f=LOC_SO_URL[q.get("loc")]; S.lLoc = f || "all"; }
     if(r.tab==="khach"){ S.khLoc = LOC_KH_URL[q.get("loc")] || "all"; S.khTim = q.get("tim") || ""; }
+    if(r.tab==="kho" && window.lmKhoAnh) lmKhoAnh.moThuMuc(q.get("thu-muc")||"");
     dongBoNutLoc();
     if(quayLai){
       const m=NAV.flatMap(g=>g.muc).find(x=>x.tab===r.tab && (x.id||"")===(r.muc||""));

@@ -966,3 +966,8 @@ td.tdTrong{padding:0 !important;border-bottom:0 !important;height:auto}
 /* Chấm trong chú thích màu giống hệt chấm trong ô lịch */
 #bkPC .ttleg i.t_datcoc, #bkPC .ttleg i.datcoc{background:var(--lm-ink-muted);border-color:transparent;border-style:solid}
 #bkPC .ttleg i.t_huy, #bkPC .ttleg i.huy{background:#B6B1A7}
+
+/* Nút phụ trong thông báo đáy màn, ví dụ "Hoàn tác" */
+.toast .toastNut{margin-left:12px;border:0;background:none;color:#fff;font-weight:700;text-decoration:underline;
+  padding:4px 2px;cursor:pointer;pointer-events:auto}
+.toast:has(.toastNut){pointer-events:auto}
