@@ -94,12 +94,10 @@ create policy lm_members_admin on lm_members for all
 
 drop policy if exists lm_docs_read  on lm_docs;
 drop policy if exists lm_docs_write on lm_docs;
--- Người trong studio đọc hết. Lọc theo vai trò do app làm ở lớp giao diện;
--- ở đây chỉ chặn người ngoài.
-create policy lm_docs_read  on lm_docs for select
-  using (lm_is_member());
-create policy lm_docs_write on lm_docs for all
-  using (lm_can_write()) with check (lm_can_write());
+-- Đọc ghi thẳng chỉ có chủ studio. Nhân sự đi qua các hàm trong lm-quyen.sql,
+-- hàm tự đối chiếu với Cài đặt → Phân quyền và bỏ phần họ không được thấy.
+create policy lm_docs_read  on lm_docs for select using ((select lm_is_owner()));
+create policy lm_docs_write on lm_docs for all using ((select lm_is_owner())) with check ((select lm_is_owner()));
 
 -- ---------- 5. Phát thay đổi theo thời gian thực ----------
 -- Để nhiều máy cùng mở app thì thấy nhau nhập liệu.
@@ -119,15 +117,10 @@ insert into storage.buckets (id, name, public)
   values ('lm-assets', 'lm-assets', false)
   on conflict (id) do nothing;
 
-drop policy if exists lm_assets_read  on storage.objects;
-drop policy if exists lm_assets_write on storage.objects;
-create policy lm_assets_read on storage.objects for select
-  using (bucket_id = 'lm-assets' and lm_is_member());
-create policy lm_assets_write on storage.objects for all
-  using (bucket_id = 'lm-assets' and lm_can_write())
-  with check (bucket_id = 'lm-assets' and lm_can_write());
+-- Luật xem, tải lên, xoá ảnh nằm trong lm-quyen-khoa.sql.
 
 -- ============================================================
+--  Chạy tiếp lm-quyen.sql rồi lm-quyen-khoa.sql, thiếu hai tệp đó nhân sự không vào được.
 --  Sau khi chạy xong: tạo người dùng đầu tiên
 --  1) Authentication → Users → Add user → email + mật khẩu
 --  2) Chạy câu dưới, thay đúng email, để cấp quyền chủ studio:

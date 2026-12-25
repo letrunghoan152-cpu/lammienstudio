@@ -1731,7 +1731,8 @@ const defAnhOf = roles => { const r=roles.find(x=>x.id==="retouch"); return Numb
 /* ===== HỆ PHÂN QUYỀN =====
    Mỗi vai trò là một bộ công tắc. Một người mang nhiều vai thì cộng quyền lại.
    Chủ studio có tất cả, không cần khai.
-   Giao diện ẩn đi theo quyền; khi lên web thật, luật trên máy chủ chặn thêm một lớp nữa. */
+   Giao diện ẩn đi theo quyền, còn máy chủ mới là lớp chặn thật: v2/sql/lm-quyen.sql.
+   Đổi danh sách quyền hay bộ mặc định ở đây thì đổi cả lm_quyen_mac() bên đó, thu-quyen.mjs so hai bên. */
 const QUYEN=[
   ["Lịch chụp",[
     ["lich.xem.tatca","Xem toàn bộ lịch studio"],
@@ -2156,7 +2157,7 @@ $("tabs").addEventListener("click", e=>{
   if(b.dataset.tab==="kho" && window.lmKhoAnh) lmKhoAnh.moThuMuc("");   // bấm menu là về danh sách album
   chonMuc(b.dataset.tab, b.dataset.muc);
 });
-const TAB_QUYEN={dash:"__chu", booking:"__lich", phieu:"lich.xem.tatca", khach:"khach.xem", kho:"__anh", ledger:"thuchi.xem", ung:"thuchi.ghi", payroll:"__luong", report:"baocao.xem", settings:"__chu"};
+const TAB_QUYEN={dash:"__chu", booking:"__lich", phieu:"lich.xem.tatca", khach:"khach.xem", kho:"__anh", ledger:"__chu", ung:"thuchi.ghi", payroll:"__luong", report:"__chu", settings:"__chu"};
 function tabDuoc(t){
   const q=TAB_QUYEN[t];
   if(q==="__chu")   return laChu();
@@ -2170,7 +2171,8 @@ function applyRole(){
   renderNav();
   const dsMuc = NAV.flatMap(g=>g.muc).filter(mucDuoc);
   const dang = dsMuc.find(m=>m.tab===S.tab && (!m.id || m.id===S.muc));
-  if(!dang && dsMuc.length) chonMuc(dsMuc[0].tab, dsMuc[0].id);
+  if(!dsMuc.length) TAT_CA_TAB.forEach(t=>$("tab-"+t).classList.add("hidden"));   // chưa được mở mục nào: dải báo nói lý do, không để khung trống
+  else if(!dang) chonMuc(dsMuc[0].tab, dsMuc[0].id);
   else if(dang) chonMuc(dang.tab, dang.id);
   renderNhinNhu();
 }
@@ -2655,7 +2657,7 @@ function loadForm(b){
   S.ljSua=false; S.ljDraft=null; renderLoaiJob();
   $("bOutfits").textContent=S.form.outfits; $("bConcepts").textContent=S.form.concepts; renderAssign();
   $("bTitle").textContent="Sửa buổi chụp"; $("bSave").textContent="Lưu thay đổi"; $("bCancelEdit").classList.remove("hidden");
-  $("bDelWrap").classList.remove("hidden");
+  $("bDelWrap").classList.toggle("hidden", !laChu());     // huỷ buổi đã là việc của chủ studio, xoá hẳn cũng vậy
   hienThieu([]);
   $("bDelWrap").innerHTML=`<button class="btn danger" id="bDel">Xoá buổi chụp này</button>`;
   renderPkgChips(); renderPays(); renderPreview(); renderWizard();
@@ -2749,7 +2751,7 @@ S.sort = lsGet("lm_sort")||"new";
 $("bkSort").value=S.sort;
 $("bkSort").addEventListener("change",()=>{ S.sort=$("bkSort").value; S.bkPage=1; lsSet("lm_sort",S.sort); renderBookings(); });
 const isMiss=b=>{ if(ttOf(b)==="huy") return false; const a=normAssign(b,S.cfg);
-  return S.cfg.roles.some(ro=>ro.req && !ro.noShoot && !(a[ro.id]||[]).some(x=>x.name)) || !b.price; };
+  return S.cfg.roles.some(ro=>ro.req && !ro.noShoot && !(a[ro.id]||[]).some(x=>x.name)) || (!b.price && !anTien()); };
 // Mô tả phân công để hiện trong danh sách / lịch
 function assignText(b, cfg){
   cfg=cfg||S.cfg; const a=normAssign(b,cfg);
@@ -2898,7 +2900,7 @@ async function ljLuu(){
   }
   const nut=document.querySelector("#bLoai [data-ljluu]"); if(nut) nut.disabled=true;
   try{
-    await S.db.doc("cfg/settings").set({...S.cfgLive, loaiJob:ds});
+    await S.db.doc("cfg/settings").set({loaiJob:ds}, {merge:true});
     S.cfgLive={...S.cfgLive, loaiJob:ds}; syncCfg();
     ljDong(); ghepTenJob();
     toast("Đã lưu mẫu tên buổi chụp");
@@ -2941,7 +2943,7 @@ function soatDon(){
   const t=[], them=(buoc,o,ten,loi)=>t.push({buoc,o,ten,loi});
   if(!$("bCustomer").value.trim()) them(1,"bCustomer","Tên khách","chưa nhập");
   const sdt=soGon($("bPhone").value);
-  if(!sdt) them(1,"bPhone","Số điện thoại","chưa nhập");
+  if(!sdt){ if(!S.editId || co("khach.xem")) them(1,"bPhone","Số điện thoại","chưa nhập"); }   // không thấy số cũ thì không bắt nhập lại
   else if(!sdtDung(sdt)) them(1,"bPhone","Số điện thoại","phải là 10 số bắt đầu bằng 0, VD 0912345678");
   if(!$("bTenJob").value.trim()) them(1,"bTenJob","Tên buổi chụp","chưa có, chọn một loại buổi chụp hoặc tự gõ");
   const b=readForm();
@@ -2949,7 +2951,7 @@ function soatDon(){
   if(!b.time) them(2,"bGio","Giờ bắt đầu","chưa chọn giờ");
   if(!phutCua(b)) them(2,"bLen","Thời lượng","chưa chọn thời lượng");
   if(!b.pkg) them(3,"bPkg","Gói chụp","chưa chọn gói");
-  if(!parseMoney($("bPrice").value)) them(3,"bPrice","Giá chốt với khách","chưa nhập");
+  if(!parseMoney($("bPrice").value) && !(S.editId && anTien())) them(3,"bPrice","Giá chốt với khách","chưa nhập");
   return t;
 }
 /* Hiện bảng "còn thiếu" ngay trên hàng nút, mỗi dòng bấm được để nhảy tới ô đó */
@@ -3998,7 +4000,7 @@ async function ctLuu(b){
 function openBooking(b){
   const cfg=S.cfg, un=cfg.unpaid, p1=pkgOf(cfg,b.pkg), p2=b.pkg2?pkgOf(cfg,b.pkg2):null, lines=bookingLines(cfg,b), pay=bookingPay(cfg,b);
 
-  const chiMinh = !co("luong.xem.tatca");
+  const chiMinh = !co("luong.xem.tatca"), xemCong = !chiMinh || co("luong.xem.cuaminh");
   const tenToi = toiLa();
   const roleLines=ro=>{ let ls=lines.filter(l=>l.role===ro.id);
     if(chiMinh) ls=ls.filter(l=>l.name===tenToi);
@@ -4046,7 +4048,7 @@ function openBooking(b){
       const d = l.ngoai ? "Nhân sự thuê ngoài · chi phí thuê"
               : ro.basis==="percent" ? `${esc(ro.name)} · ${fmtN(ro.rate)}% × ${fmt(l.qty)}`
               : `${esc(ro.name)} · ${fmtN(l.qty)} ${esc(ro.unit)}`;
-      const tien = free ? "" : (chot||nhom) ? fmt(l.pay) : "";
+      const tien = free || !xemCong ? "" : (chot||nhom) ? fmt(l.pay) : "";
       nsCards.push(`<div class="fvIt"><div class="fvAv ns${nsSo(l.name)}${l.ngoai?" ng":""}">${esc(chuSo(l.name))}</div>
         <div class="gr"><div class="fvRow1">${nsTag(l.name,{ngoai:l.ngoai})}${tag}</div>
         <div class="sub">${d}${l.extra?` + cộng thêm ${fmt(l.extra)}${l.xnote?` (${esc(l.xnote)})`:""}`:""}</div></div>
@@ -4171,12 +4173,13 @@ function ttNutHtml(b){
   if(t==="huy" || t==="hoantien"){
     const ghi = t==="huy" ? "Buổi đã huỷ. Không tính doanh thu, không ai được tính tiền công."
                           : "Hoàn tiền do lỗi vận hành studio. Không tính doanh thu, nhưng vẫn trả đủ tiền công cho người đã làm.";
-    return `<div class="ttbox"><div style="margin-bottom:9px">${esc(ghi)}</div>${nut("datcoc","Khôi phục về đã đặt cọc")}</div>`;
+    return `<div class="ttbox"><div${laChu()?' style="margin-bottom:9px"':""}>${esc(ghi)}</div>${laChu()?nut("datcoc","Khôi phục về đã đặt cọc"):""}</div>`;
   }
   const i = BUOC.findIndex(x=>x[0]===t);
   const steps = BUOC.map(([tt,ten],k)=>{
     const cls = k<i ? "done" : k===i ? "now" : (k===i+1 ? "next" : "");
-    return `<button class="st ${cls}" data-tt="${tt}" data-bid="${id}" title="${esc(ten)}"><i>${k+1}</i><span>${esc(ten)}</span></button>`;
+    return doiTTDuoc(t,tt) ? `<button class="st ${cls}" data-tt="${tt}" data-bid="${id}" title="${esc(ten)}"><i>${k+1}</i><span>${esc(ten)}</span></button>`
+      : `<span class="st ${cls}" style="cursor:default"><i>${k+1}</i><span>${esc(ten)}</span></span>`;
   }).join("");
   const goi = i===0 ? "Bấm bước 2 khi buổi đã chụp xong — tiền photo, makeup và sale chốt ngay lúc đó."
             : i===1 ? "Bấm bước 3 khi đã giao ảnh cho khách — tiền hậu kỳ chốt nốt."
@@ -4186,14 +4189,22 @@ function ttNutHtml(b){
 // Việc hiếm và khó gỡ: để cuối bảng, cỡ nhỏ, không chen vào luồng chính
 function ttPhuHtml(b){
   const t=ttOf(b);
-  if(!S.isOwner || !canEditMonth() || t==="huy" || t==="hoantien") return "";
+  if(!laChu() || !canEditMonth() || t==="huy" || t==="hoantien") return "";
   return `<button class="btn ghost" data-tt="hoantien" data-bid="${esc(b.id)}">Hoàn tiền do lỗi studio</button>
     <button class="btn ghost risk" data-tt="huy" data-bid="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-xoa"></use></svg>Huỷ buổi</button>`;
 }
+/* Nhân sự có quyền Duyệt chỉ bấm tiến lên. Lùi lại, huỷ, khôi phục là việc của chủ studio. */
+function doiTTDuoc(cu, tt){
+  if(laChu()) return true;
+  if(tt==="chupxong") return cu==="datcoc" && co("duyet.chupxong");
+  if(tt==="giaoanh")  return co("duyet.giaoanh") && (cu==="chupxong" || (cu==="datcoc" && co("duyet.chupxong")));
+  return false;
+}
 const TT_LUI = {datcoc:0, chupxong:1, giaoanh:2, huy:-1, hoantien:-1};
 async function datTT(id, tt){
-  const b=S.bookings.find(x=>x.id===id); if(!b || !S.isOwner) return;
+  const b=S.bookings.find(x=>x.id===id); if(!b) return;
   const cu=ttOf(b);
+  if(!doiTTDuoc(cu,tt)) return;
   if(!canEditMonth()){ toast("Tháng đã chốt lương, không đổi được."); return; }
   // Lùi trạng thái hoặc huỷ thì có người mất tiền công — hỏi lại cho chắc
   const matTien = TT_LUI[tt] < TT_LUI[cu] || tt==="huy";
@@ -5002,7 +5013,7 @@ $("tkBody").addEventListener("click",e=>{
 function allPeople(){ return [...new Set(S.cfg.staff.filter(x=>x.active).map(x=>x.name))].filter(Boolean); }
 const staffByName=n=>S.cfg.staff.find(x=>x.name===n);
 function renderPayroll(){
-  if(!S.isOwner) return;
+  if(!co("luong.xem.tatca") && !co("luong.xem.cuaminh")) return;
   // Nhân sự chỉ thấy lương của chính mình
   const riengToi = !co("luong.xem.tatca") && co("luong.xem.cuaminh");
   $("pMine").classList.toggle("hidden", !riengToi);
@@ -5019,6 +5030,8 @@ function renderPayroll(){
   renderThueNgoai(R);
   $("pLock").querySelector("span").textContent = monthLocked() ? "Mở chốt tháng" : "Chốt lương tháng";
   $("pLock").classList.toggle("ghost", monthLocked());
+  $("pLock").classList.toggle("hidden", !laChu());
+  [$("aType").closest(".grid"), $("aSave").closest(".row")].forEach(el=>el.classList.toggle("hidden", !co("luong.dieuchinh")));
   { const [y,m]=(S.month||"").split("-"); $("pSumLb").textContent=`Tổng lương phải trả tháng ${m}/${y}`; }
   const warns=[];
   const missing=done.filter(isMiss).length;
@@ -5052,7 +5065,7 @@ function renderPayroll(){
   {const cong=S.adjusts.reduce((t,a)=>t+((ADJ_SIGN[a.type]||1)>0?Number(a.amount)||0:0),0);
    const tru=S.adjusts.reduce((t,a)=>t+((ADJ_SIGN[a.type]||1)<0?Number(a.amount)||0:0),0);
    fstat("padj", S.adjusts.length?`${S.adjusts.length} khoản${cong?` · +${fmt(cong)}`:""}${tru?` · −${fmt(tru)}`:""}`:"chưa có khoản nào");}
-  $("aTable").innerHTML = S.adjusts.length ? `<tr><th>Người</th><th>Nội dung</th><th class="n">Số tiền</th><th></th></tr>` + S.adjusts.map(a=>`<tr data-id="${esc(a.id)}"><td>${nsTag(a.person)}</td><td>${esc(adjLabel(a.type))}${a.note?": "+esc(a.note):""}</td><td class="n">${fmt((ADJ_SIGN[a.type]||1)*a.amount)}</td><td><button class="btn danger" data-act="del" style="padding:4px 10px;min-height:30px">Xoá</button></td></tr>`).join("") : `<tr><td class="note">Chưa có khoản nào.</td></tr>`;
+  $("aTable").innerHTML = S.adjusts.length ? `<tr><th>Người</th><th>Nội dung</th><th class="n">Số tiền</th><th></th></tr>` + S.adjusts.map(a=>`<tr data-id="${esc(a.id)}"><td>${nsTag(a.person)}</td><td>${esc(adjLabel(a.type))}${a.note?": "+esc(a.note):""}</td><td class="n">${fmt((ADJ_SIGN[a.type]||1)*a.amount)}</td><td>${co("luong.dieuchinh")?`<button class="btn danger" data-act="del" style="padding:4px 10px;min-height:30px">Xoá</button>`:""}</td></tr>`).join("") : `<tr><td class="note">Chưa có khoản nào.</td></tr>`;
 
   const slipHtml = p=>{
     const st=staffByName(p.name)||{}, hasCa=Object.keys(slipRows(p.name)).length>0;
@@ -6812,6 +6825,7 @@ function handleWriteErr(err){
   const code=err&&err.code;
   if(code==="invalid_argument"){ S.canWrite=false; toast("Bạn chưa có quyền ghi dữ liệu. Nhờ chủ studio mời với quyền Editor."); render(); }
   else if(code==="quota_exceeded") toast("Bộ nhớ dữ liệu đã đầy.");
+  else if(code==="khong_quyen") toast(err.message);
   else toast("Chưa lưu được, thử lại sau ít giây.");
   console.error(err);
 }
@@ -6872,6 +6886,7 @@ function stQuyenVaKhoa(){
     if(!co("lich.xem.tatca")) han.push(`Vai trò ${vai} chỉ thấy buổi mình được phân công.`);
     if(anTien()) han.push("Cột tiền khách bị ẩn với vai trò này.");
   }
+  if(nv && !NAV.some(g=>g.muc.some(mucDuoc))) han.splice(0, han.length, "Tài khoản của bạn chưa được mở mục nào. Nhờ chủ studio chọn vai trò cho bạn trong Cài đặt.");
   const ro=$("roBanner"); ro.classList.toggle("hidden",!han.length);
   ro.innerHTML = han.length ? `<svg class="ic" aria-hidden="true"><use href="#ic-phanquyen"></use></svg><span>${han.map(esc).join(" ")}</span>` : "";
   // Đã chốt lương: dải cam, nút Sửa mờ đi, chủ studio có nút Mở khoá tháng
@@ -6896,7 +6911,7 @@ function subscribeMonth(){
   S.unsubs.push(S.db.collection("ungchi").where("month","==",m).onSnapshot(s=>{S.ungchi=snapList(s); if(S.tab==="ung") renderUng(); if(S.tab==="dash") renderDash();},onErr));
   S.unsubs.push(S.db.collection("nhatky").where("thang","==",m).onSnapshot(s=>{S.nhatky=snapList(s); render();},onErr));
   S.unsubs.push(S.db.doc("locks/"+m).onSnapshot(d=>{S.lock=d.exists?d.data():null; if(syncCfg()){ renderPkgChips(); renderPreview(); } render();},onErr));
-  if(S.isOwner) S.unsubs.push(S.db.collection("adjust").where("month","==",m).onSnapshot(s=>{S.adjusts=snapList(s); render();},onErr));
+  S.unsubs.push(S.db.collection("adjust").where("month","==",m).onSnapshot(s=>{S.adjusts=snapList(s); render();},onErr));
   if(S.isOwner) S.unsubs.push(S.db.collection("ledger").where("month","==",m).onSnapshot(s=>{S.ledger=snapList(s); render();},onErr));
   if(S.isOwner){
     S.unsubs.push(S.db.doc("bal/"+m).onSnapshot(d=>{S.bal=d.exists?d.data():null; render();},onErr));
@@ -7108,6 +7123,9 @@ apDungUrl(false);            // đọc địa chỉ TRƯỚC khi tải dữ li�
   db.collection("khach").onSnapshot(s=>{ S.khach=snapList(s); khDatalist(); render(); },e=>console.error(e));
   db.doc("cfg/settings").onSnapshot(d=>{
     S.cfgLive=mergeCfg(d.exists?d.data():null); syncCfg();
+    /* Nhân sự: vai trò nằm trong cài đặt, mà cài đặt về sau lúc mở trang, và chủ studio có thể
+       đổi quyền khi họ đang mở app. Mục được phép đổi thì dựng lại menu. */
+    if(!S.isOwner){ const m=NAV.flatMap(g=>g.muc).filter(mucDuoc).map(x=>x.tab+x.id).join(); if(m!==S.mucCu){ S.mucCu=m; applyRole(); } }
     if(!pkgOf(S.cfg,S.form.pkg)) S.form.pkg=S.cfg.packages[0]?.id||"";
     renderPeopleSelects(); renderPkgChips(); if(!S.ljSua) renderLoaiJob(); renderPreview(); fillLedgerCats(); render();
   },e=>console.error(e));

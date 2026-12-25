@@ -12,7 +12,10 @@
    Đọc nhanh: toàn bộ tài liệu được nạp về một bản sao trong bộ nhớ lúc mở app,
    rồi Realtime của Supabase giữ bản sao đó luôn mới. Mọi truy vấn where/orderBy
    chạy trên bản sao nên tức thì và giữ nguyên ngữ nghĩa của bản thử. Ghi thì đẩy
-   thẳng lên Postgres, đồng thời sửa luôn bản sao để giao diện không phải chờ. */
+   thẳng lên Postgres, đồng thời sửa luôn bản sao để giao diện không phải chờ.
+
+   Chủ studio đọc ghi thẳng bảng. Nhân sự đi qua lm_xem, lm_ghi, lm_xoa: máy chủ
+   chỉ trả phần họ được thấy và chỉ nhận mục họ được sửa. Xem v2/sql/lm-quyen.sql. */
 (function () {
   const KHO = window.LM_KHO || {};
   const CFG = KHO.supabase || {};
@@ -102,15 +105,40 @@
   }
 
   /* ---------------- nạp và theo dõi ---------------- */
+  const chu = () => !!(me && me.is_owner);
   async function napHet() {
+    const moi = {};
     for (let tu = 0; ; tu += TRANG) {
-      const { data, error } = await sb.from("lm_docs").select("col,id,data").range(tu, tu + TRANG - 1);
+      const { data, error } = await (chu() ? sb.from("lm_docs").select("col,id,data") : sb.rpc("lm_xem").select("col,id,data"))
+        .order("col").order("id").range(tu, tu + TRANG - 1);
       if (error) throw error;
-      data.forEach((r) => { store[r.col + "/" + r.id] = r.data; });
+      data.forEach((r) => { moi[r.col + "/" + r.id] = r.data; });
       if (data.length < TRANG) break;
     }
+    Object.keys(store).forEach((k) => { if (!(k in moi)) delete store[k]; });
+    Object.assign(store, moi);
+  }
+  /* Nhân sự: máy chủ chỉ báo loại nào, mã nào vừa đổi, rồi máy này hỏi lại đúng mục đó.
+     Đổi cài đặt có thể là đổi quyền nên nạp lại tất cả. */
+  async function hoiLai(col, id) {
+    if (col === "cfg") await napHet();
+    else {
+      const { data, error } = await sb.rpc("lm_xem", { p_col: col, p_id: id });
+      if (error) throw error;
+      const path = col + "/" + id;
+      if (data.length) store[path] = data[0].data; else delete store[path];
+    }
+    notify();
   }
   function theoDoi() {
+    if (!chu()) {
+      sb.channel("lm_nhip_all")
+        .on("postgres_changes", { event: "*", schema: "public", table: "lm_nhip" }, (m) => {
+          if (m.new && m.new.col) hoiLai(m.new.col, m.new.id).catch((e) => console.error("[lm-supabase]", e));
+        })
+        .subscribe();
+      return;
+    }
     sb.channel("lm_docs_all")
       .on("postgres_changes", { event: "*", schema: "public", table: "lm_docs" }, (m) => {
         const r = m.eventType === "DELETE" ? m.old : m.new;
@@ -127,10 +155,21 @@
     const [col, id] = tach(path);
     const truoc = clone(store[path]);
     datLocal(path, data);                                  // hiện ngay, không bắt người dùng chờ
-    const { error } = data === undefined
+    const { data: kq, error } = !chu() ? await dayNhanSu(col, id, truoc, data) : data === undefined
       ? await sb.from("lm_docs").delete().eq("col", col).eq("id", id)
       : await sb.from("lm_docs").upsert({ col, id, data }, { onConflict: "col,id" });
-    if (error) { datLocal(path, truoc); throw new Error(loiGon(error)); }
+    if (error) {
+      datLocal(path, truoc);
+      const e = new Error(loiGon(error)); if (error.code === "42501") e.code = "khong_quyen"; throw e;
+    }
+    if (!chu() && data !== undefined) datLocal(path, kq || undefined);   // bản máy chủ đã lưu mới là bản đúng
+  }
+  /* Chỉ gửi mục vừa đổi. Bản trên máy nhân sự đã bị bỏ bớt, gửi cả tài liệu là xoá mất phần họ không thấy. */
+  function dayNhanSu(col, id, truoc, data) {
+    if (data === undefined) return sb.rpc("lm_xoa", { p_col: col, p_id: id });
+    const cu = truoc || {}, moi = clone(data), sua = {};
+    Object.keys(moi).forEach((k) => { if (JSON.stringify(moi[k]) !== JSON.stringify(cu[k])) sua[k] = moi[k]; });
+    return sb.rpc("lm_ghi", { p_col: col, p_id: id, p_sua: sua, p_bo: Object.keys(cu).filter((k) => !(k in moi)) });
   }
   function loiGon(e) {
     const m = String((e && e.message) || e);

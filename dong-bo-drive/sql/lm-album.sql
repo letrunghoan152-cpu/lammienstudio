@@ -235,7 +235,7 @@ $$ select jsonb_build_object(
        from (select * from lm_album_bao order by id desc limit 60) b) end) $$;
 create or replace function lm_album_da_doc(p_id bigint) returns void
   language sql security definer set search_path = public as
-$$ update lm_album_bao set da_doc = da_doc || auth.uid() where id = p_id and lm_is_member() and not auth.uid() = any(da_doc) $$;
+$$ update lm_album_bao set da_doc = da_doc || auth.uid() where id = p_id and lm_is_owner() and not auth.uid() = any(da_doc) $$;
 
 -- ---------- Quyền ----------
 do $$ declare t text; begin
@@ -243,8 +243,8 @@ do $$ declare t text; begin
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists %I on %I', t || '_read', t);
     execute format('drop policy if exists %I on %I', t || '_write', t);
-    execute format('create policy %I on %I for select using (lm_is_member())', t || '_read', t);
-    execute format('create policy %I on %I for all using (lm_can_write()) with check (lm_can_write())', t || '_write', t);
+    execute format('create policy %I on %I for select using ((select lm_is_owner()))', t || '_read', t);
+    execute format('create policy %I on %I for all using ((select lm_is_owner())) with check ((select lm_is_owner()))', t || '_write', t);
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table %I', t); end if;
   end loop;

@@ -224,8 +224,8 @@ alter table lm_drive_tt    enable row level security;
 alter table lm_drive_viec  enable row level security;
 drop policy if exists lm_drive_files_read on lm_drive_files;
 drop policy if exists lm_drive_tt_read on lm_drive_tt;
-create policy lm_drive_files_read on lm_drive_files for select using ((select lm_is_member()));   -- kiểm một lần cho cả câu lệnh
-create policy lm_drive_tt_read    on lm_drive_tt    for select using (lm_is_member());
+create policy lm_drive_files_read on lm_drive_files for select using ((select lm_is_owner()));   -- kiểm một lần cho cả câu lệnh
+create policy lm_drive_tt_read    on lm_drive_tt    for select using ((select lm_is_owner()));
 -- Không có quyền ghi nào cho trình duyệt. Chỉ máy đồng bộ (service key) gọi được các hàm trên.
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -250,7 +250,7 @@ end $$;
 create or replace function lm_kho_cay() returns jsonb
   language plpgsql stable security definer set search_path = public as
 $$ begin
-     if not lm_is_member() then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     if not lm_is_owner() then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
      return (
        with t as (
          select cha, count(*) filter (where loai = 'anh') a, count(*) filter (where loai = 'video') v,
