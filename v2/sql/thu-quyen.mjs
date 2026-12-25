@@ -69,7 +69,7 @@ for (const p of ['canhan', 'couple']) { const a = (await db.query('select lm_ban
 
 /* ---------- đọc thẳng bảng ---------- */
 for (const v of ['sale', 'photo', 'xem', 'khoa', 'ngoai']) kt('đọc thẳng kho: ' + v, [(await la(v, 'select * from lm_docs')).length, (await la(v, 'select * from lm_album')).length, (await la(v, 'select * from lm_drive_files')).length], [0, 0, 0]);
-kt('chủ đọc thẳng đủ', [(await la('chu', 'select * from lm_docs')).length, (await la('chu', 'select * from lm_album')).length], [16, 1]);
+kt('chủ đọc thẳng đủ', (await la('chu', 'select * from lm_docs')).length, 16);   // album, kho ảnh: xem sql/thu-quyen-anh.mjs
 kt('chưa đăng nhập', [(await la(null, 'select * from lm_docs')).ma, (await la(null, 'select * from lm_xem()')).ma, (await la(null, 'select * from lm_nhip')).ma], Array(3).fill('42501'));
 kt('nhân sự ghi thẳng kho', [(await la('sale', `insert into lm_docs values ('ledger', 'x', '{}')`)).ma, (await la('sale', `update lm_docs set data = '{}' returning id`)).length, (await la('sale', `delete from lm_docs returning id`)).length, (await la('sale', 'truncate lm_docs')).ma], ['42501', 0, 0, '42501']);
 kt('tự nâng quyền', [(await la('sale', `update lm_members set is_owner = true returning uid`)).length, (await la('sale', `select * from lm_members`)).length], [0, 1]);

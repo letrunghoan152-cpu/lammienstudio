@@ -7,7 +7,9 @@ const SQL = readFileSync(new URL('../sql/lm-drive.sql', import.meta.url), 'utf8'
 let dat = 0, hong = 0; const kt = (t, a, b = true) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? dat++ : hong++; console.log(ok ? '  đạt ' : '  HỎNG', t, ok ? '' : `→ ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); };
 const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
-  create function lm_is_member() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';`);
+  create function lm_is_member() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';
+  create function lm_toi() returns jsonb language sql as $x$ select '{"chu":true,"ghi":true,"q":{}}'::jsonb $x$;
+  create function lm_co_ten(nhom jsonb, ten text) returns boolean language sql as $x$ select coalesce(ten is not null and nhom @> jsonb_build_array(jsonb_build_object('name', ten)), false) $x$;`);
 await db.exec(SQL); await db.exec(SQL);
 const kho = async (ham, ts) => { const k = Object.keys(ts); return (await db.query(`select ${ham}(${k.map((x, i) => `${x} => $${i + 1}`)}) as r`, k.map(x => x === 'p_tep' || x === 'p_kenh' ? JSON.stringify(ts[x]) : ts[x]))).rows[0].r; };
 const hang = async id => (await db.query('select cha, ten, da_xoa, rac from lm_drive_files where id=$1', [id])).rows[0];

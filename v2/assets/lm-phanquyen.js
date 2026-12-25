@@ -15,7 +15,7 @@
   const NHAY = new Set(["duyet.chupxong", "duyet.giaoanh", "luong.xem.tatca", "thuchi.xem", "sodu.xem", "lich.huy", "caidat.vaitro"]);
   // Đã có trong danh sách nhưng app chưa dùng tới: bật hay tắt hiện chưa đổi được gì
   const CHUA = new Set(["lich.sua.dakhoa", "lich.huy", "tien.nhap", "luong.tratien", "khieunai.tao", "khieunai.xuly", "thietbi.ghi", "caidat.goi", "caidat.nhansu", "caidat.vaitro",
-    "thuchi.xem", "baocao.xem", "sodu.xem", "thietbi.xem"].concat(LM_KHO.demo ? [] : ["anh.xem.tatca", "anh.xem.cuaminh", "anh.quanly", "anh.album", "anh.hauky"]));
+    "thuchi.xem", "baocao.xem", "sodu.xem", "thietbi.xem"]);
   const IC_NHOM = { "Lịch chụp": "lich", "Khách hàng": "khach", "Ảnh": "anh", "Tiền khách": "sodu", "Duyệt": "trangthai", "Tạm ứng": "tamung", "Lương": "luong", "Khiếu nại": "thuyetminh", "Tài chính": "so", "Hệ thống": "caidat" };
   const IC_QUYEN = { "lich.tao": "them", "lich.sua": "sua", "lich.sua.dakhoa": "sua", "lich.huy": "xoa", "lich.phancong": "nhansu", "khach.sua": "sua",
     "tien.congno": "khach", "luong.dieuchinh": "thuong", "luong.tratien": "phieuluong", "thuchi.ghi": "tamung", "baocao.xem": "baocao", "sodu.xem": "sodu",

@@ -25,24 +25,9 @@ create policy lm_assets_them on storage.objects for insert to authenticated
 create policy lm_assets_xoa on storage.objects for delete to authenticated
   using (bucket_id = 'lm-assets' and (lm_is_owner() or (lm_can_write() and owner_id = auth.uid()::text)));
 
--- Album và danh sách tệp Drive: app mới mở cho chủ studio, nên máy chủ cũng vậy.
--- Trang khách /a/<mã> và việc đồng bộ dùng khoá máy chủ, không đi qua các luật này.
--- Hai hàm lm_kho_cay và lm_album_da_doc cũng đổi theo, lấy từ dong-bo-drive/sql.
-do $$ declare t text; begin
-  foreach t in array array['lm_album', 'lm_album_chon', 'lm_album_nhat_ky', 'lm_album_bao'] loop
-    if to_regclass(t) is null then continue; end if;
-    execute format('drop policy if exists %I on %I', t || '_read', t);
-    execute format('drop policy if exists %I on %I', t || '_write', t);
-    execute format('create policy %I on %I for select using ((select lm_is_owner()))', t || '_read', t);
-    execute format('create policy %I on %I for all using ((select lm_is_owner())) with check ((select lm_is_owner()))', t || '_write', t);
-  end loop;
-  foreach t in array array['lm_drive_files', 'lm_drive_tt'] loop
-    if to_regclass(t) is null then continue; end if;
-    execute format('drop policy if exists %I on %I', t || '_read', t);
-    execute format('create policy %I on %I for select using ((select lm_is_owner()))', t || '_read', t);
-  end loop;
-end $$;
+-- Album, danh sách tệp Drive và kho ảnh: luật theo vai trò nằm trong dong-bo-drive/sql
+-- (lm-drive.sql rồi lm-album.sql), vì chúng cần biết album nào thuộc buổi chụp của ai.
+-- Chạy hai tệp đó sau tệp này.
 
--- Người chưa đăng nhập không có việc gì ở đây; và không ai cần quyền làm rỗng cả bảng
 revoke all on lm_docs, lm_members from anon;
 revoke truncate, references, trigger on lm_docs, lm_members from authenticated;

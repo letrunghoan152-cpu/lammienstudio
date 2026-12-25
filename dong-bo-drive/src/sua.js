@@ -1,4 +1,5 @@
-// Web → Drive: POST /sua {viec, …} kèm phiên đăng nhập. Hiện chỉ nhận chủ studio.
+// Web → Drive: POST /sua {viec, …} kèm phiên đăng nhập. Chủ studio sửa được cả kho; nhân sự
+// chỉ trong album họ được xem, hậu kỳ chỉ trong thư mục Hậu kỳ — Supabase trả lời qua lm_kho_sua.
 //   tao       {cha, ten}            → {tep:[dòng]}
 //   doi_ten   {ids:[1 mã], ten}     → {tep, hong}
 //   chuyen    {ids, den}            → {tep, hong}
@@ -18,12 +19,13 @@ const dichLoi = e => e instanceof Tu ? e.message
   : e.status === 429 || e.status >= 500 || /rate limit/i.test(e.message) ? 'Google Drive đang bận, thử lại sau ít phút'
   : e.status ? 'Google Drive không cho làm việc này' : /Drive|Google/.test(e.message) ? e.message : 'Máy chủ chưa làm được, thử lại giúp mình';
 
-async function laChu(req, env, fetch_) {
+async function duocSua(req, env, fetch_, ids, viec) {
   const phien = req.headers.get('Authorization') || '';
   if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(phien)) throw new Tu(401, 'Bạn cần đăng nhập lại');
-  const r = await fetch_(`${env.SUPABASE_URL}/rest/v1/rpc/lm_is_owner`, { method: 'POST', body: '{}', headers: { apikey: env.SUPABASE_ANON, Authorization: phien, 'Content-Type': 'application/json' } });
+  const r = await fetch_(`${env.SUPABASE_URL}/rest/v1/rpc/lm_kho_sua`, { method: 'POST', body: JSON.stringify({ p_ids: ids, p_viec: viec }),
+    headers: { apikey: env.SUPABASE_ANON, Authorization: phien, 'Content-Type': 'application/json' } });
   if (!r.ok) throw new Tu(r.status === 401 ? 401 : 502, r.status === 401 ? 'Bạn cần đăng nhập lại' : 'Không kiểm được quyền');
-  if (await r.json() !== true) throw new Tu(403, 'Bạn chưa có quyền sửa kho ảnh');
+  if (await r.json() !== true) throw new Tu(403, 'Bạn chưa có quyền sửa chỗ này trong kho ảnh');
 }
 
 export async function sua(req, env, ctx, { drive, kho, the, boThe, chayLai, fetch_ = fetch }) {
@@ -31,8 +33,12 @@ export async function sua(req, env, ctx, { drive, kho, the, boThe, chayLai, fetc
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   if (req.method !== 'POST') return loi(405, 'Không hỗ trợ', h);
   try {
-    await laChu(req, env, fetch_);
     const b = await req.json().catch(() => ({})) || {}, sai = new Tu(400, 'Yêu cầu không đúng');
+    { // Mã liên quan tới việc này, để Supabase nói người đang đăng nhập có được sửa ở đó không
+      const l = [...new Set([b.cha, b.den, ...(Array.isArray(b.ids) ? b.ids : [])].filter(x => typeof x === 'string' && ID.test(x)))];
+      if (!l.length) throw sai;
+      await duocSua(req, env, fetch_, l, String(b.viec || '').slice(0, 20));
+    }
     const tra = x => new Response(JSON.stringify(x), { headers: { ...h, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     // Mọi mã đều phải nằm trong thư mục được phép sửa. cay: từ mục đó ngược lên tới thư mục được phép
     const xem = async ids => new Map((await kho('lm_drive_trong', { p_ids: ids }) || []).map(x => [x.id, x]));

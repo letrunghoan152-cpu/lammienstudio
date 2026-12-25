@@ -37,7 +37,9 @@ function driveGia({ trang = 5 } = {}) {
 async function khoMoi() {
   const db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
-    create function lm_is_member() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';`);
+    create function lm_is_member() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';
+  create function lm_toi() returns jsonb language sql as $x$ select '{"chu":true,"ghi":true,"q":{}}'::jsonb $x$;
+  create function lm_co_ten(nhom jsonb, ten text) returns boolean language sql as $x$ select coalesce(ten is not null and nhom @> jsonb_build_array(jsonb_build_object('name', ten)), false) $x$;`);
   await db.exec(SQL); await db.exec(SQL); // chạy hai lần: phải không lỗi
   const kho = async (ham, ts) => { const k = Object.keys(ts); const r = await db.query(`select ${ham}(${k.map((x, i) => `${x} => $${i + 1}`)}) as r`, k.map(x => ts[x] && typeof ts[x] === 'object' && !(Array.isArray(ts[x]) && x !== 'p_tep') ? JSON.stringify(ts[x]) : x === 'p_tep' ? JSON.stringify(ts[x]) : ts[x])); return r.rows[0]?.r ?? null; };
   const song = async () => new Set((await db.query('select id from lm_drive_files where not da_xoa')).rows.map(r => r.id));

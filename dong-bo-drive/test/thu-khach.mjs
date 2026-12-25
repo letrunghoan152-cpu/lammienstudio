@@ -5,6 +5,8 @@ import worker from '../src/index.js';
 const doc = f => readFileSync(new URL('../sql/' + f, import.meta.url), 'utf8'), db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role; create publication supabase_realtime;
   create function lm_is_member() returns boolean language sql as 'select true'; create function lm_can_write() returns boolean language sql as 'select true'; create function lm_is_owner() returns boolean language sql as 'select true';
+  create function lm_toi() returns jsonb language sql as $x$ select '{"chu":true,"ghi":true,"q":{}}'::jsonb $x$;
+  create function lm_co_ten(nhom jsonb, ten text) returns boolean language sql as $x$ select coalesce(ten is not null and nhom @> jsonb_build_array(jsonb_build_object('name', ten)), false) $x$;
   create schema auth; create function auth.uid() returns uuid language sql as $$ select null::uuid $$; create table lm_docs (col text, id text, data jsonb, primary key (col, id));`);
 for (const f of ['lm-drive.sql', 'lm-album.sql']) await db.exec(doc(f));
 let hong = 0; const kt = (t, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) hong++; console.log(ok ? '  đạt ' : '  HỎNG', t, ok ? '' : JSON.stringify([a, b])); };

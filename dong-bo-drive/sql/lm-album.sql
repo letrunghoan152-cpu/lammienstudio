@@ -96,8 +96,12 @@ $$ with recursive tm as (
 -- p_lui: studio bấm "Hoàn tác" ngay sau khi đổi, nên gỡ luôn thông báo vừa gửi.
 drop function if exists lm_album_doi_tt(uuid, text, text);
 create or replace function lm_album_doi_tt(p_album uuid, p_moi text, p_ai text, p_lui boolean default false) returns text
-  language plpgsql set search_path = public as
+  language plpgsql security definer set search_path = public as
 $$ declare cu text; n int; begin
+     if not lm_anh_al(p_album) then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     -- Sale theo suốt vòng đời album; hậu kỳ chỉ bấm được từ "Đang hậu kỳ" trở đi
+     if not (lm_anh_co('anh.album') or lm_anh_co('anh.hauky') and p_moi in ('hk', 'sg', 'giao')) then
+       raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
      select trang_thai into cu from lm_album where id = p_album for update;
      if cu is null then raise exception 'Không có album này'; end if;
      if cu = p_moi then return cu; end if;
@@ -220,22 +224,101 @@ $$ declare v uuid := lm_khach_sua(p_ma, p_ve); begin
      if not found then raise exception 'CHUA_CHON'; end if;
    end $$;
 
+-- ---------- Ai xem được album nào ----------
+-- Quyền lấy từ Cài đặt → Phân quyền (xem v2/sql/lm-quyen.sql). Chủ studio có tất cả.
+--   anh.xem.tatca  : cả kho ảnh
+--   anh.xem.cuaminh: album của buổi chụp mình được phân công
+create or replace function lm_anh_album(t jsonb) returns setof uuid
+  language sql stable set search_path = public as
+$$ select a.id from lm_album a
+    where t is not null and ((t->>'chu')::boolean or t->'q' ? 'anh.xem.tatca'
+      or (t->'q' ? 'anh.xem.cuaminh' and nullif(t->>'ten', '') is not null and exists (
+           select 1 from lm_docs d, jsonb_each(case when jsonb_typeof(d.data->'assign') = 'object' then d.data->'assign' else '{}'::jsonb end) e
+            where d.col = 'bookings' and d.id = a.booking_id and lm_co_ten(e.value, t->>'ten')))) $$;
+
+-- Thư mục người này thấy. trong = nằm trong album của họ (được mở ra xem);
+-- trong = false là thư mục cha trên đường dẫn, chỉ để cây hiện đúng chỗ.
+create or replace function lm_anh_tm(t jsonb) returns table (id text, trong boolean)
+  language sql stable set search_path = public as
+$$ with recursive g as (
+     select a.thu_muc tm from lm_album a where a.id in (select lm_anh_album(t))),
+   duoi as (
+     select tm id from g
+     union
+     select f.id from lm_drive_files f join duoi d on f.cha = d.id where f.loai = 'thu_muc' and not f.da_xoa),
+   tren as (
+     select f.cha id from lm_drive_files f where f.id in (select tm from g)
+     union
+     select f.cha from lm_drive_files f join tren x on f.id = x.id)
+   select id, true from duoi
+   union all
+   select id, false from tren where id is not null and id not in (select id from duoi) $$;
+
+-- Thư mục "Hậu kỳ" của những album đó, kèm thư mục con
+create or replace function lm_anh_hk(t jsonb) returns setof text
+  language sql stable set search_path = public as
+$$ with recursive g as (
+     select a.thu_muc_hk tm from lm_album a where a.thu_muc_hk is not null and a.id in (select lm_anh_album(t))),
+   duoi as (
+     select tm id from g
+     union
+     select f.id from lm_drive_files f join duoi d on f.cha = d.id where f.loai = 'thu_muc' and not f.da_xoa)
+   select id from duoi $$;
+
+-- Ba hàm dưới đây dùng trong luật hàng, nên trình duyệt gọi được; chúng chỉ nói về chính người gọi.
+create or replace function lm_anh_het() returns boolean
+  language sql stable security definer set search_path = public as
+$$ select coalesce((select (t->>'chu')::boolean or t->'q' ? 'anh.xem.tatca' from (select lm_toi() t) x), false) $$;
+create or replace function lm_anh_co(p_q text) returns boolean
+  language sql stable security definer set search_path = public as
+$$ select coalesce((select (t->>'chu')::boolean or t->'q' ? p_q from (select lm_toi() t) x), false) $$;
+-- lm_anh_het() đứng trước: album vừa tạo xong chưa nằm trong ảnh chụp dữ liệu của câu lệnh,
+-- nên tra trong bảng sẽ ra "không thấy" ngay khi sale vừa tạo album.
+create or replace function lm_anh_al(p_album uuid) returns boolean
+  language sql stable security definer set search_path = public as
+$$ select lm_anh_het() or p_album in (select lm_anh_album(lm_toi())) $$;
+create or replace function lm_anh_tm_ids() returns text[]
+  language sql stable security definer set search_path = public as
+$$ select coalesce(array_agg(id), '{}') from lm_anh_tm(lm_toi()) where trong $$;
+
+-- Mục này sửa được không: cho worker lammien-sync hỏi bằng chính phiên của người dùng.
+create or replace function lm_kho_sua(p_ids text[], p_viec text default null) returns boolean
+  language plpgsql stable security definer set search_path = public as
+$$ declare me jsonb := lm_toi(); q jsonb; v text[]; n int; begin
+     if me is null or not (me->>'ghi')::boolean then return false; end if;
+     if (me->>'chu')::boolean then return true; end if;
+     q := me->'q';
+     n := coalesce(array_length(p_ids, 1), 0);
+     if n = 0 then return false; end if;
+     if q ? 'anh.quanly' then
+       if lm_anh_het() then return true; end if;
+       v := lm_anh_tm_ids();                                        -- trong album của mình
+     elsif q ? 'anh.hauky' then
+       select coalesce(array_agg(x), '{}') into v from lm_anh_hk(me) x;   -- chỉ trong thư mục Hậu kỳ
+       -- lần đầu chưa có thư mục Hậu kỳ: cho tạo nó ngay trong album của mình
+       if p_viec = 'tao' then select v || coalesce(array_agg(a.thu_muc), '{}') into v
+         from lm_album a where a.id in (select lm_anh_album(me)); end if;
+     else return false; end if;
+     return (select count(*) = n and bool_and(f.id = any(v) or f.cha = any(v))
+               from lm_drive_files f where f.id = any(p_ids));
+   end $$;
+
 -- ---------- Màn studio ----------
 -- Mọi album kèm ảnh khách chọn và nhật ký. Album đã bàn giao chỉ trả số lượng, mở ra mới lấy chi tiết.
 create or replace function lm_album_ds(p_id uuid default null) returns jsonb
-  language sql stable set search_path = public as
+  language sql stable security definer set search_path = public as
 $$ select jsonb_build_object(
      'album', (select coalesce(jsonb_agg(to_jsonb(a) - 've' || jsonb_build_object(
          'so_chon', (select count(*) from lm_album_chon c where c.album_id = a.id),
          'chon', case when p_id is not null or a.trang_thai <> 'giao' then (select coalesce(jsonb_agg(to_jsonb(f) - array['luot','cap_nhat','mime','rac'] || jsonb_build_object('ghi_chu', c.ghi_chu)), '[]')
                     from lm_album_chon c join lm_drive_files f on f.id = c.file_id where c.album_id = a.id and not f.da_xoa) end,
          'nk', (select coalesce(jsonb_agg(to_jsonb(k) - 'album_id' order by k.id), '[]') from (select * from lm_album_nhat_ky k where k.album_id = a.id order by id desc limit 60) k))), '[]')
-       from lm_album a where p_id is null or a.id = p_id),
+       from lm_album a where (p_id is null or a.id = p_id) and a.id in (select lm_anh_album(lm_toi()))),
      'bao', case when p_id is null then (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'album_id', b.album_id, 'den', b.den, 'noi_dung', b.noi_dung, 'luc', b.luc, 'doc', auth.uid() = any(b.da_doc)) order by b.id desc), '[]')
-       from (select * from lm_album_bao order by id desc limit 60) b) end) $$;
+       from (select * from lm_album_bao b2 where b2.album_id in (select lm_anh_album(lm_toi())) order by id desc limit 60) b) end) $$;
 create or replace function lm_album_da_doc(p_id bigint) returns void
   language sql security definer set search_path = public as
-$$ update lm_album_bao set da_doc = da_doc || auth.uid() where id = p_id and lm_is_owner() and not auth.uid() = any(da_doc) $$;
+$$ update lm_album_bao set da_doc = da_doc || auth.uid() where id = p_id and lm_anh_al(album_id) and not auth.uid() = any(da_doc) $$;
 
 -- ---------- Quyền ----------
 do $$ declare t text; begin
@@ -243,12 +326,43 @@ do $$ declare t text; begin
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists %I on %I', t || '_read', t);
     execute format('drop policy if exists %I on %I', t || '_write', t);
-    execute format('create policy %I on %I for select using ((select lm_is_owner()))', t || '_read', t);
-    execute format('create policy %I on %I for all using ((select lm_is_owner())) with check ((select lm_is_owner()))', t || '_write', t);
+    execute format('drop policy if exists %I on %I', t || '_them', t);
+    execute format('drop policy if exists %I on %I', t || '_sua', t);
+    execute format('drop policy if exists %I on %I', t || '_xoa', t);
+    -- Đọc: album mình được xem. Mọi thứ khác (ảnh khách chọn, trao đổi, thông báo) đi theo album đó.
+    execute format('create policy %I on %I for select using ((select lm_is_owner()) or lm_anh_al(%s))',
+      t || '_read', t, case when t = 'lm_album' then 'id' else 'album_id' end);
+    execute format('create policy %I on %I for delete using ((select lm_is_owner()))', t || '_xoa', t);
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table %I', t); end if;
   end loop;
 end $$;
+-- Tạo album, sửa album: sale. Hậu kỳ chỉ đổi được trạng thái và thư mục hậu kỳ (kiểm trong trigger dưới).
+create policy lm_album_them on lm_album for insert
+  with check ((select lm_can_write()) and ((select lm_is_owner()) or lm_anh_co('anh.album')));
+create policy lm_album_sua on lm_album for update
+  using ((select lm_can_write()) and ((select lm_is_owner()) or lm_anh_co('anh.album') or lm_anh_co('anh.hauky')) and lm_anh_al(id))
+  with check (lm_anh_al(id));
+-- Trao đổi với nhau trong album: ai xem được album thì nhắn được
+create policy lm_album_nhat_ky_them on lm_album_nhat_ky for insert
+  with check ((select lm_can_write()) and lm_anh_al(album_id));
+-- Ảnh khách chọn và thông báo: chỉ máy chủ ghi, qua các hàm ở trên
+create or replace function lm_album_truoc_sua() returns trigger
+  language plpgsql set search_path = public as
+$$ declare bo text[] := array['thu_muc_hk', 'trang_thai', 'cap_nhat']; begin
+     if lm_is_owner() or lm_anh_co('anh.album') then return new; end if;
+     if to_jsonb(new) - bo is distinct from to_jsonb(old) - bo then
+       raise exception 'Vai trò của bạn chỉ đổi được trạng thái và album hậu kỳ.' using errcode = '42501'; end if;
+     return new;
+   end $$;
+drop trigger if exists lm_album_truoc_sua on lm_album;
+create trigger lm_album_truoc_sua before update on lm_album for each row execute function lm_album_truoc_sua();
+-- Danh sách tệp Drive: xem toàn bộ kho thì đọc hết, chỉ xem album của mình thì chỉ đọc tệp
+-- nằm trong những thư mục đó. Hai hàm chạy một lần cho cả câu lệnh, không chạy lại trên từng dòng.
+drop policy if exists lm_drive_files_read on lm_drive_files;
+create policy lm_drive_files_read on lm_drive_files for select
+  using ((select lm_anh_het()) or (select lm_anh_tm_ids()) @> array[cha]);
+
 alter table lm_album_sai enable row level security;   -- không có luật nào: trình duyệt không đọc được
 -- Khách không đăng nhập: chỉ đi qua hàm máy chủ dùng service_role, không gọi thẳng được.
 do $$ declare f regprocedure; begin
@@ -259,3 +373,7 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 grant execute on function lm_album_ten_tt(text), lm_album_so_hk(uuid), lm_album_doi_tt(uuid, text, text, boolean), lm_album_ds(uuid), lm_album_da_doc(bigint) to authenticated;
+-- Hàm quyền: dùng trong luật hàng nên trình duyệt phải gọi được. Mỗi hàm chỉ nói về chính người gọi.
+revoke all on function lm_anh_album(jsonb), lm_anh_tm(jsonb), lm_anh_hk(jsonb) from public, anon, authenticated;
+grant execute on function lm_anh_het(), lm_anh_co(text), lm_anh_al(uuid), lm_anh_tm_ids(), lm_kho_sua(text[], text) to authenticated;
+grant usage on sequence lm_album_nhat_ky_id_seq to authenticated;   -- để người trong album nhắn được cho nhau

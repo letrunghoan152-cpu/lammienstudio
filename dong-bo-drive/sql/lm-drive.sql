@@ -224,7 +224,8 @@ alter table lm_drive_tt    enable row level security;
 alter table lm_drive_viec  enable row level security;
 drop policy if exists lm_drive_files_read on lm_drive_files;
 drop policy if exists lm_drive_tt_read on lm_drive_tt;
-create policy lm_drive_files_read on lm_drive_files for select using ((select lm_is_owner()));   -- kiểm một lần cho cả câu lệnh
+-- Chủ studio. Luật đầy đủ theo vai trò đặt trong lm-album.sql, vì nó cần biết album của ai.
+create policy lm_drive_files_read on lm_drive_files for select using ((select lm_is_owner()));
 create policy lm_drive_tt_read    on lm_drive_tt    for select using ((select lm_is_owner()));
 -- Không có quyền ghi nào cho trình duyệt. Chỉ máy đồng bộ (service key) gọi được các hàm trên.
 do $$ declare f regprocedure; begin
@@ -249,9 +250,14 @@ end $$;
 -- Không trả từng tệp: kho hơn 100.000 ảnh, tệp chỉ nạp khi mở thư mục.
 create or replace function lm_kho_cay() returns jsonb
   language plpgsql stable security definer set search_path = public as
-$$ begin
-     if not lm_is_owner() then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
-     return (
+$$ declare me jsonb := lm_toi(); q jsonb; het boolean; sua text; begin
+     if me is null then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     q := me->'q'; het := (me->>'chu')::boolean or q ? 'anh.xem.tatca';
+     if not (het or q ? 'anh.xem.cuaminh') then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     -- Thư mục được sửa: để trống thì màn hình khoá hết nút tải lên, đổi tên, chuyển, bỏ thùng rác
+     if (me->>'ghi')::boolean and ((me->>'chu')::boolean or q ? 'anh.quanly' or q ? 'anh.hauky')
+       then select goc_sua into sua from lm_drive_tt where id = 1; end if;
+     if het then return (
        with t as (
          select cha, count(*) filter (where loai = 'anh') a, count(*) filter (where loai = 'video') v,
                 count(*) filter (where loai not in ('anh','video')) k, sum(kich_thuoc) b,
@@ -259,10 +265,27 @@ $$ begin
            from lm_drive_files where not da_xoa and loai <> 'thu_muc' group by cha)
        select jsonb_build_object(
          'goc', (select goc from lm_drive_tt where id = 1),
-         'sua', (select case when lm_is_owner() then goc_sua end from lm_drive_tt where id = 1),   -- web được sửa trong thư mục nào
+         'sua', sua,
          'dang_quet', (select dang_quet from lm_drive_tt where id = 1),
          'tm', coalesce(jsonb_agg(jsonb_build_array(f.id, f.cha, f.ten, coalesce(t.a,0), coalesce(t.v,0), coalesce(t.k,0), coalesce(t.b,0), coalesce(to_jsonb(t.m), '[]'::jsonb))), '[]'::jsonb))
-       from lm_drive_files f left join t on t.cha = f.id where f.loai = 'thu_muc' and not f.da_xoa);
+       from lm_drive_files f left join t on t.cha = f.id where f.loai = 'thu_muc' and not f.da_xoa); end if;
+     -- Chỉ thấy album của mình: gửi về album đó kèm thư mục con, và các thư mục cha để cây hiện đúng chỗ.
+     -- Thư mục cha gửi số 0, vì người này không được mở nó ra xem.
+     return (
+       with v as (select * from lm_anh_tm(me)),
+       t as (
+         select cha, count(*) filter (where loai = 'anh') a, count(*) filter (where loai = 'video') v,
+                count(*) filter (where loai not in ('anh','video')) k, sum(kich_thuoc) b,
+                (array_agg(id order by ten) filter (where loai = 'anh'))[1:3] m
+           from lm_drive_files where not da_xoa and loai <> 'thu_muc'
+            and cha in (select id from v where trong) group by cha)
+       select jsonb_build_object(
+         'goc', (select goc from lm_drive_tt where id = 1),
+         'sua', sua,
+         'dang_quet', (select dang_quet from lm_drive_tt where id = 1),
+         'tm', coalesce(jsonb_agg(jsonb_build_array(f.id, f.cha, f.ten, coalesce(t.a,0), coalesce(t.v,0), coalesce(t.k,0), coalesce(t.b,0), coalesce(to_jsonb(t.m), '[]'::jsonb))), '[]'::jsonb))
+       from lm_drive_files f join v on v.id = f.id left join t on t.cha = f.id
+        where f.loai = 'thu_muc' and not f.da_xoa);
    end $$;
 revoke all on function lm_kho_cay() from public, anon;
 grant execute on function lm_kho_cay() to authenticated;

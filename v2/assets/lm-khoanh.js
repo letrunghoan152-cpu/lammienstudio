@@ -99,7 +99,11 @@ const hkTag=l=>l&&l.length?typeof nsTag==='function'?`<span class="nsO">${l.map(
 const cuaToi=n=>{const b=n.sh&&bkCua(n),t=toi();return !!(b&&t&&b.nguoi.includes(t))};
 const thay=n=>tatCa||path(n.id).some(cuaToi)||Object.values(N).some(x=>x.sh&&cuaToi(x)&&under(x.id,n.id));
 /* Tải lên, đổi tên, chuyển, xoá. Hậu kỳ luôn làm được trong thư mục “Hậu kỳ” của album mình */
-const suaDuoc=id=>THAT?role==='chu'&&!!SUA&&!!N[id]&&(SUA===GOCD||path(id).some(n=>n.id===SUA)):(role==='chu'||duoc('anh.quanly')||duoc('anh.hauky')&&!!N[id]&&path(id).some(x=>x.ed)&&path(id).some(cuaToi));
+const trongAlbum=id=>!!N[id]&&(tatCa||path(id).some(cuaToi));   /* nằm TRONG album của mình, không tính thư mục cha */
+const trongHK=id=>!!N[id]&&path(id).some(x=>x.ed)&&(tatCa||path(id).some(cuaToi));
+const suaDuoc=id=>THAT
+  ? !!SUA&&!!N[id]&&(SUA===GOCD||path(id).some(n=>n.id===SUA))&&(role==='chu'||duoc('anh.quanly')&&trongAlbum(id)||duoc('anh.hauky')&&trongHK(id))
+  : (role==='chu'||duoc('anh.quanly')||duoc('anh.hauky')&&!!N[id]&&path(id).some(x=>x.ed)&&path(id).some(cuaToi));
 /* Buổi chụp của v2. Bản xem thử có thêm vài booking giả để khớp ảnh giả */
 let bkNho=null;
 function dsBk(){

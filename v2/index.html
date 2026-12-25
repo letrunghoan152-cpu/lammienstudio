@@ -2162,8 +2162,7 @@ function tabDuoc(t){
   const q=TAB_QUYEN[t];
   if(q==="__chu")   return laChu();
   if(q==="__lich")  return co("lich.xem.tatca")||co("lich.xem.cuaminh");
-  // Ảnh thật: trước mắt chỉ chủ studio. Mở cho nhân sự sau khi gắn album với buổi chụp và chặn được ở máy chủ.
-  if(q==="__anh")   return LM_KHO.demo ? co("anh.xem.tatca")||co("anh.xem.cuaminh") : laChu();
+  if(q==="__anh")   return co("anh.xem.tatca")||co("anh.xem.cuaminh");
   if(q==="__luong") return co("luong.xem.tatca")||co("luong.xem.cuaminh");
   return co(q);
 }
