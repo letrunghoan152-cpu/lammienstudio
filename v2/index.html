@@ -2138,6 +2138,7 @@ function apDungMuc(tab){
   document.querySelector(".month").classList.toggle("hidden", xls || (tab||S.tab)==="kho" || ((tab||S.tab)==="settings" && S.muc==="squyen"));
 }
 function chonMuc(tab, muc){
+  if(typeof cuaHienTai==="function" && cuaHienTai()) dongHetCuaSo();   // đang mở một hồ sơ: đóng lại đã
   S.tab=tab; S.muc=muc||"";
   ghiUrl(true);
   document.querySelectorAll(".chiToiGhi").forEach(x=>x.remove());
@@ -3408,10 +3409,10 @@ function phMo(b){
     tenKhach:b.customer||"", sdt:(kh&&kh.phone)||"", diaDiem:"",
     noiDung:phGoiYNoiDung(b) || st.ghiChu || "", dieuKhoan:st.dieuKhoan||""
   };
-  phVe(); $("phModal").classList.remove("hidden"); phVuaMan();
+  phVe(); $("phModal").classList.remove("hidden"); ghiUrl(true); phVuaMan();
   phNapAnh().catch(()=>{});   // nạp sẵn để lúc bấm Chép ảnh là có ngay
 }
-function phDong(){ $("phModal").classList.add("hidden"); PH.bid=null; PH.d=null; }
+function phDong(){ $("phModal").classList.add("hidden"); PH.bid=null; PH.d=null; dongUrl(); }
 function phDoc(){
   const g=id=>document.getElementById(id); if(!g("phTen")) return; const d=PH.d;
   d.tenKhach=g("phTen").value.trim(); d.sdt=g("phSdt").value.trim();
@@ -3648,6 +3649,7 @@ function ttpMo(b, idx){
              : {amount:0, loai:ps.length?"tt":"coc", pt:"ck", note:"", date:today(), time:gioBayGio(), goiY:con, anh:"", anhCu:""};
   ttpVe();
   $("ttpModal").classList.remove("hidden");
+  ghiUrl(true);
   setTimeout(()=>{ const el=$("ttpAmt"); if(el){ el.focus(); el.select(); } },30);
 }
 function gioBayGio(){ const d=new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
@@ -3758,7 +3760,7 @@ function ttpDoc(){
   TTP.d.date=dmyToIso(g("ttpDate").value, "");
   TTP.d.time=g("ttpTime").value||"";
 }
-function ttpDong(){ $("ttpModal").classList.add("hidden"); TTP.bid=null; TTP.idx=null; TTP.d=null; }
+function ttpDong(){ $("ttpModal").classList.add("hidden"); TTP.bid=null; TTP.idx=null; TTP.d=null; dongUrl(); }
 async function ttpLuu(){
   ttpDoc();
   const b=ttpB(); if(!b) return;
@@ -4102,6 +4104,7 @@ function openBooking(b){
       <span class="spacer"></span>${ttPhuHtml(b)}</div>`;
   $("bkModal").classList.remove("hidden");
   moCuaSo($("bkSheet"));
+  ghiUrl(!dangTrongCua());        // từ danh sách mở vào: thêm một bước; từ cửa sổ khác quay về: thay tại chỗ
 }
 /* Mở một cửa sổ: con trỏ bàn phím chuyển vào trong, ô vừa bấm ngoài trang thôi được chọn */
 function moCuaSo(sh){
@@ -4120,6 +4123,7 @@ function editInSheet(b){
   loadForm(b);
   $("bkModal").classList.remove("hidden");
   $("bkSheet").scrollTop=0;
+  ghiUrl(true);
 }
 function newInSheet(date){
   $("bkSheet").className="sheet";
@@ -4131,6 +4135,7 @@ function newInSheet(date){
   renderPreview();
   $("bkModal").classList.remove("hidden");
   $("bkSheet").scrollTop=0; $("bCustomer").focus();
+  ghiUrl(true);
 }
 $("bkNew").addEventListener("click",()=>newInSheet(S.bkView==="pc"&&S.pcView!=="thang"?S.pcDay:""));
 // Kéo rộng/hẹp cửa sổ thì vẽ lại lịch, vì số buổi hiện trong mỗi ô ngày phụ thuộc bề ngang
@@ -4155,6 +4160,7 @@ function closeBooking(){
   if(wasEdit && window.lmIos) lmIos.giuHinh($("sheetSlot"));   // hộp trượt xuống vẫn còn nội dung, không xẹp
   formHome(); if(wasEdit) resetForm();
   $("bkModal").classList.add("hidden");
+  dongUrl();
 }
 /* ===== duyệt buổi chụp — chỉ chủ studio ===== */
 const BUOC=[["datcoc","Đã đặt cọc"],["chupxong","Đã chụp xong"],["giaoanh","Đã giao ảnh"]];
@@ -4721,7 +4727,9 @@ function moKhach(id){
     ${nhatKyHtml(k.id)}
     <div class="row" style="margin-top:16px"><button class="btn ghost" data-kclose>Đóng</button><span class="spacer"></span>
       ${co("khach.sua")?`<button class="btn" data-ksua="${esc(k.id)}">Sửa thông tin</button>`:""}</div>`;
+  S.khCua={loai:"khach", id:k.id};
   $("khModal").classList.remove("hidden"); animIn($("khSheet"));
+  ghiUrl(!dangTrongCua());
 }
 function suaKhach(id){
   if(!co("khach.sua")) return;
@@ -4733,7 +4741,9 @@ function suaKhach(id){
     <div class="f"><label>Ghi chú</label><input id="kfGhi" value="${esc(k?k.ghiChu:"")}" placeholder="nguồn khách, lưu ý..."></div>
     <div class="row" style="margin-top:16px"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span>
       <button class="btn" id="kfLuu">${k?"Lưu":"Thêm khách"}</button></div>`;
+  S.khCua = k ? {loai:"khach-sua", id:k.id} : {loai:"khach-them"};
   $("khModal").classList.remove("hidden"); animIn($("khSheet"));
+  ghiUrl(true);
   $("kfLuu").onclick=async()=>{
     const ten=$("kfTen").value.trim(); if(!ten){ toast("Chưa nhập tên khách"); return; }
     const phone=$("kfSdt").value.trim(), ghiChu=$("kfGhi").value.trim();
@@ -4757,13 +4767,14 @@ function suaKhach(id){
     }catch(e){ handleWriteErr(e); }
   };
 }
-const dongKhach=()=>{ $("khModal").classList.add("hidden"); $("khSheet").classList.remove("tk"); };
+const dongKhachIm=()=>{ $("khModal").classList.add("hidden"); $("khSheet").classList.remove("tk"); S.khCua=null; };
+const dongKhach=()=>{ dongKhachIm(); dongUrl(); };
 $("khModal").addEventListener("click",async e=>{
   if(e.target.closest("[data-kclose]")) return dongKhach();
   const su=e.target.closest("[data-ksua]"); if(su){ suaKhach(su.dataset.ksua); return; }
   const r=e.target.closest("[data-buoi]"); if(!r) return;
   const id=r.dataset.buoi, b=khNguon().find(x=>x.id===id); if(!b) return;
-  dongKhach();
+  dongKhachIm();
   // Buổi của tháng khác thì chuyển tháng rồi mới mở được
   if(b.month && b.month!==S.month){
     S.month=b.month; setMonthUI(b.month); subscribeMonth();
@@ -4874,7 +4885,7 @@ function tkGoiYTen(nv){
   return t;
 }
 function tkMoHop(tieuDe, phu, than){
-  const sh=$("khSheet"); sh.classList.add("tk");
+  const sh=$("khSheet"); sh.classList.add("tk"); S.khCua=null;
   sh.innerHTML=`<div class="head"><div><h2>${esc(tieuDe)}</h2>${phu?`<span class="note">${esc(phu)}</span>`:""}</div>
     <button class="close" data-kclose title="Đóng" aria-label="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>
     <div class="tkloi hidden" id="tkLoi" role="alert"></div>${than}`;
@@ -6976,12 +6987,19 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ") return
   e.preventDefault(); tr.click(); });
 
 /* ===== ĐƯỜNG DẪN TRÊN THANH ĐỊA CHỈ =====
-   Mỗi mục trong menu có một địa chỉ riêng (/lich-chup, /so-thu-chi…), bộ lọc đi
-   kèm dạng ?thang=2026-12&xem=tuan. Nhờ vậy F5 vẫn đúng chỗ, copy link gửi được,
-   nút Back/Forward của trình duyệt chạy đúng.
-   Ba quy tắc: URL có gì thì theo nấy · đổi mục thì THÊM vào lịch sử, đổi bộ lọc
-   thì THAY tại chỗ · lúc đang xử lý Back/Forward thì tuyệt đối không ghi gì thêm,
-   nếu không là mất nút Forward. */
+   Mỗi mục trong menu có một địa chỉ riêng (/lich-chup, /so-thu-chi…), và mỗi
+   cửa sổ mở ra cũng là một trang con có địa chỉ của chính nó:
+     /lich-chup/them                      thêm buổi chụp
+     /lich-chup/lm-261222-01              xem một buổi
+     /lich-chup/lm-261222-01/sua          sửa buổi đó
+     /lich-chup/lm-261222-01/phieu        phiếu xác nhận
+     /lich-chup/lm-261222-01/thanh-toan   ghi một lần khách trả tiền
+     /khach-hang/them · /khach-hang/<mã> · /khach-hang/<mã>/sua
+   Bộ lọc đi kèm dạng ?thang=2026-12&xem=tuan. Nhờ vậy F5 vẫn đúng chỗ, copy link
+   gửi được, nút Back/Forward của trình duyệt chạy đúng.
+   Ba quy tắc: URL có gì thì theo nấy · mở mục hoặc mở cửa sổ thì THÊM vào lịch
+   sử, đổi bộ lọc thì THAY tại chỗ · lúc đang áp dụng URL thì tuyệt đối không ghi
+   gì thêm, nếu không là mất nút Forward. */
 const DUONG = [
   ["dash","","/"],                    ["booking","","/lich-chup"],       ["khach","","/khach-hang"],
   ["kho","","/kho-anh"],
@@ -6994,6 +7012,13 @@ const DUONG = [
   ["settings","sstudio","/cai-dat/mau-phieu"],["settings","stk","/cai-dat/tai-khoan"],
   ["settings","squyen","/cai-dat/phan-quyen"],["settings","xls","/cai-dat/xuat-excel"]
 ];
+/* Trang con của hai mục có hồ sơ riêng từng buổi / từng khách */
+const CON = {
+  "/lich-chup":  {tab:"booking", muc:"", them:"buoi-them",  xem:"buoi",
+                  viec:{"sua":"buoi-sua", "phieu":"phieu", "thanh-toan":"thanh-toan"}},
+  "/khach-hang": {tab:"khach",   muc:"", them:"khach-them", xem:"khach",
+                  viec:{"sua":"khach-sua"}}
+};
 const XEM_URL = {"danh-sach":["kh",null], "ngay":["pc","ngay"], "tuan":["pc","tuan"], "thang":["pc","thang"]};
 const MAU_URL = {"goi":"goi", "nhan-su":"ns", "trang-thai":"tt"};
 const LOC_URL = {"hom-nay":"today", "7-ngay":"7", "cuoi-tuan":"wk", "con-no":"no", "chon-ngay":"cus",
@@ -7002,18 +7027,64 @@ const LOC_SO_URL = {"chi":"chi", "thu":"thu", "tien-tui":"tui", "vuot-ngan-sach"
 const LOC_KH_URL = {"quay-lai":"lai", "con-no":"no", "lau-chua-quay-lai":"nguoi"};
 const nguoc = o => Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));
 
-let URL_IM = true;          // true = đang áp dụng URL, đừng ghi ngược trở lại
+let URL_KHOA = 1;           // >0 = đang áp dụng URL, đừng ghi ngược trở lại
+const dangApUrl = () => URL_KHOA > 0;
 const duongCua = (tab,muc) => (DUONG.find(d=>d[0]===tab && d[1]===(muc||"")) || DUONG.find(d=>d[0]===tab) || DUONG[0])[2];
-const mucCuaDuong = p => { const d=DUONG.find(x=>x[2]===p); return d ? {tab:d[0], muc:d[1]} : null; };
 function duongChuan(p){
-  p=(p||"/").replace(/\/index\.html$/,"/").replace(/\/+$/,"");
-  return p==="" ? "/" : p.toLowerCase();
+  try{ p=decodeURIComponent(p||"/"); }catch(e){ p=p||"/"; }
+  p=p.replace(/\/index\.html$/,"/").replace(/\/+$/,"");
+  return p==="" ? "/" : p;
 }
+/* Đọc địa chỉ ra {tab, muc, cua} — cua là cửa sổ cần mở, null nếu chỉ là danh sách */
+function mucCuaDuong(p){
+  const thap=p.toLowerCase();
+  const d=DUONG.find(x=>x[2]===thap);
+  if(d) return {tab:d[0], muc:d[1], cua:null};
+  for(const goc in CON){
+    if(!thap.startsWith(goc+"/")) continue;
+    const c=CON[goc], doan=p.slice(goc.length+1).split("/").filter(Boolean), nen={tab:c.tab, muc:c.muc};
+    if(doan.length===1) return doan[0].toLowerCase()==="them"
+      ? {...nen, cua:{loai:c.them}} : {...nen, cua:{loai:c.xem, id:doan[0]}};
+    if(doan.length===2 && c.viec[doan[1].toLowerCase()])
+      return {...nen, cua:{loai:c.viec[doan[1].toLowerCase()], id:doan[0]}};
+    return {...nen, cua:null};                   // đuôi lạ: cứ mở danh sách
+  }
+  return null;
+}
+/* Cửa sổ nào đang mở — đọc thẳng từ màn hình, khỏi phải nhớ */
+const moRoi = id => { const e=$(id); return !!e && !e.classList.contains("hidden"); };
+function cuaHienTai(){
+  if(moRoi("ttpModal") && TTP.bid && TTP.bid!==WP_ID) return {loai:"thanh-toan", id:TTP.bid};
+  if(moRoi("phModal")  && PH.bid) return {loai:"phieu", id:PH.bid};
+  if(moRoi("khModal")) return $("khSheet").classList.contains("tk") ? null : (S.khCua||null);
+  if(moRoi("bkModal")){
+    if(formInSheet()) return S.sheetEdit ? {loai:"buoi-sua", id:S.sheetEdit} : {loai:"buoi-them"};
+    if(S.ctXem) return {loai:"buoi", id:S.ctXem};
+  }
+  return null;
+}
+/* Mã đơn cho dễ đọc (LM-261222-01), chưa có mã thì dùng mã tài liệu */
+const maDuong = id => { const b=(S.bookings||[]).find(x=>x.id===id)||(S.khAll||[]).find(x=>x.id===id);
+  return b && b.ma ? b.ma.toLowerCase() : id; };
+const CUA_DUONG = {
+  "buoi-them":  ()  => "/lich-chup/them",
+  "buoi":       id  => "/lich-chup/"+maDuong(id),
+  "buoi-sua":   id  => "/lich-chup/"+maDuong(id)+"/sua",
+  "phieu":      id  => "/lich-chup/"+maDuong(id)+"/phieu",
+  "thanh-toan": id  => "/lich-chup/"+maDuong(id)+"/thanh-toan",
+  "khach-them": ()  => "/khach-hang/them",
+  "khach":      id  => "/khach-hang/"+id,
+  "khach-sua":  id  => "/khach-hang/"+id+"/sua"
+};
 /* Dựng lại địa chỉ từ trạng thái đang xem */
+const TAB_CUA = {"buoi":"booking","buoi-sua":"booking","buoi-them":"booking","phieu":"booking","thanh-toan":"booking",
+                 "khach":"khach","khach-sua":"khach","khach-them":"khach"};
 function urlHienTai(){
+  const c=cuaHienTai();
+  const tabQ = c ? (TAB_CUA[c.loai]||S.tab) : S.tab;
   const q=new URLSearchParams(), coDemo=new URLSearchParams(location.search).has("demo");
   if(S.month && S.month!==today().slice(0,7)) q.set("thang", S.month);
-  if(S.tab==="booking"){
+  if(tabQ==="booking"){
     const xem = S.bkView==="pc" ? S.pcView : "danh-sach";
     if(xem!=="danh-sach") q.set("xem", xem);
     if(S.bkView==="pc"){
@@ -7026,26 +7097,39 @@ function urlHienTai(){
       if(S.bkPage>1) q.set("trang", String(S.bkPage));
     }
   }
-  if(S.tab==="ledger" && S.muc==="lg"){
+  if(tabQ==="ledger" && S.muc==="lg"){
     const f=(S.lLoc || ($("lFilter")&&$("lFilter").value) || "all");
     if(f!=="all") q.set("loc", nguoc(LOC_SO_URL)[f]||f);
   }
-  if(S.tab==="khach"){
+  if(tabQ==="khach"){
     const tim=($("khSearch")&&$("khSearch").value||"").trim();
     if(tim) q.set("tim", tim);
     if(S.khLoc && S.khLoc!=="all") q.set("loc", nguoc(LOC_KH_URL)[S.khLoc]||S.khLoc);
   }
-  if(S.tab==="kho" && window.lmKhoAnh){ const t=lmKhoAnh.thuMuc(); if(t) q.set("thu-muc", t); }
+  if(tabQ==="kho" && window.lmKhoAnh){ const t=lmKhoAnh.thuMuc(); if(t) q.set("thu-muc", t); }
   let qs=q.toString();
   if(coDemo) qs = qs ? "demo&"+qs : "demo";          // giữ nguyên chế độ xem thử
-  return duongCua(S.tab,S.muc) + (qs?"?"+qs:"");
+  const p = c && CUA_DUONG[c.loai] ? CUA_DUONG[c.loai](c.id) : duongCua(S.tab,S.muc);
+  return p + (qs?"?"+qs:"");
 }
 function ghiUrl(them){
-  if(URL_IM || !window.history || !history.pushState) return;
+  if(dangApUrl() || !window.history || !history.pushState) return;
   const u=urlHienTai();
   if(u === location.pathname+location.search) return;
-  try{ history[them?"pushState":"replaceState"]({lm:1}, "", u); }catch(e){}
+  const tt={lm:1, cua: cuaHienTai()?1:0};
+  try{ history[them?"pushState":"replaceState"](tt, "", u); }catch(e){}
 }
+/* Đóng một cửa sổ = lùi một bước trong lịch sử, để nút Forward mở lại được.
+   Chỉ lùi khi đúng là đóng cửa sổ (chỉ đường dẫn đổi, bộ lọc giữ nguyên). */
+function dongUrl(){
+  if(dangApUrl() || !window.history || !history.pushState) return;
+  const u=urlHienTai();
+  if(u === location.pathname+location.search) return;
+  const moi=u.split("?")[0], cuQs=location.search.replace(/^\?/,""), moiQs=u.split("?")[1]||"";
+  if(history.state && history.state.cua && moi!==location.pathname && moiQs===cuQs) history.back();
+  else ghiUrl(false);
+}
+const dangTrongCua = () => !!(window.history && history.state && history.state.cua);
 /* Đồng bộ mấy nút lọc theo trạng thái, để mở link lọc sẵn thì nút cũng sáng đúng */
 function dongBoNutLoc(){
   document.querySelectorAll("#bkRange button").forEach(x=>x.classList.toggle("on", x.dataset.r===S.range));
@@ -7054,21 +7138,68 @@ function dongBoNutLoc(){
   if($("bkSort")) $("bkSort").value=S.sort||"new";
   if($("khSearch") && S.khTim!=null){ $("khSearch").value=S.khTim; S.khTim=null; }
 }
-/* Đọc địa chỉ và dựng lại đúng màn hình đó.
-   quayLai = true khi người dùng bấm Back/Forward: lúc đó chỉ đọc, không ghi lại. */
 function dongHetCuaSo(){
   let coDong=false;
   document.querySelectorAll(".modal:not(.hidden)").forEach(m=>{ m.classList.add("hidden"); coDong=true; });
   if(window.lmTaiKhoan && lmTaiKhoan.dong) try{ lmTaiKhoan.dong(); }catch(e){}
   if(window.lmKhoAnh) lmKhoAnh.dong();
-  if(coDong){ if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } }
+  if(coDong){ if(typeof PH!=="undefined"){ PH.bid=null; PH.d=null; } S.khCua=null; formHome(); }
   return coDong;
 }
+/* Chờ dữ liệu về rồi mới mở được hồ sơ ghi trong địa chỉ */
+const choDuLieu = async (xong, lan=40) => { for(let i=0;i<lan;i++){ if(xong()) return true; await new Promise(t=>setTimeout(t,120)); } return !!xong(); };
+const hopMa = (b,x) => b.id===String(x) || (!!b.ma && maChuan(b.ma)===maChuan(x));
+async function timBuoi(x){
+  let b=(S.bookings||[]).find(k=>hopMa(k,x));
+  if(b) return b;
+  await choDuLieu(()=>!S.db || (S.bookings||[]).length);
+  b=(S.bookings||[]).find(k=>hopMa(k,x));
+  if(b) return b;
+  await napToanBoBuoi();                     // buổi của tháng khác: tìm trong toàn bộ lịch sử
+  const xa=(S.khAll||[]).find(k=>hopMa(k,x));
+  if(!xa) return null;
+  const m=xa.month||(xa.date||"").slice(0,7);
+  if(m && m!==S.month){
+    S.month=m; setMonthUI(m); subscribeMonth();
+    await choDuLieu(()=>(S.bookings||[]).some(k=>hopMa(k,x)));
+  }
+  return (S.bookings||[]).find(k=>hopMa(k,x)) || null;
+}
+/* Mở đúng cửa sổ mà địa chỉ đang chỉ tới */
+async function moCua(c){
+  if(!c) return;
+  URL_KHOA++;
+  try{
+    if(c.loai==="khach-them" || c.loai==="khach" || c.loai==="khach-sua"){
+      if(!co("khach.xem")) return;
+      if(c.loai==="khach-them"){ if(co("khach.sua")) suaKhach(null); return; }
+      await choDuLieu(()=>!S.db || (S.khach||[]).length);
+      if(!khById(c.id)){ toast("Không tìm thấy khách này."); return; }
+      if(c.loai==="khach-sua"){ if(co("khach.sua")) suaKhach(c.id); else moKhach(c.id); }
+      else moKhach(c.id);
+      return;
+    }
+    if(!tabDuoc("booking")) return;
+    if(c.loai==="buoi-them"){ if(co("lich.tao")) newInSheet(""); return; }
+    const b=await timBuoi(c.id);
+    if(!b){ toast("Không tìm thấy buổi chụp này."); return; }
+    if(c.loai==="buoi-sua"){ if(canEditMonth() && co("lich.sua")) editInSheet(b); else openBooking(b); return; }
+    if(c.loai==="phieu"){ openBooking(b); if(co("lich.xem.tatca")) phMo(b); return; }
+    if(c.loai==="thanh-toan"){ openBooking(b); if(canEditMonth() && co("lich.sua")) ttpMo(b,null); return; }
+    openBooking(b);
+  }finally{
+    URL_KHOA--;
+    ghiUrl(false);                 // dọn lại địa chỉ: viết hoa, mã tài liệu thay mã đơn, cửa sổ không mở được…
+  }
+}
+/* Đọc địa chỉ và dựng lại đúng màn hình đó.
+   quayLai = true khi người dùng bấm Back/Forward: lúc đó chỉ đọc, không ghi lại. */
 function apDungUrl(quayLai){
-  URL_IM = true;
+  URL_KHOA++;
+  let r=null;
   if(quayLai) dongHetCuaSo();
   try{
-    const r = mucCuaDuong(duongChuan(location.pathname)) || {tab:"dash", muc:""};
+    r = mucCuaDuong(duongChuan(location.pathname)) || {tab:"dash", muc:"", cua:null};
     const q = new URLSearchParams(location.search);
     const th = q.get("thang");
     if(th && /^\d{4}-(0[1-9]|1[0-2])$/.test(th) && th!==S.month){
@@ -7094,9 +7225,12 @@ function apDungUrl(quayLai){
       const m=NAV.flatMap(g=>g.muc).find(x=>x.tab===r.tab && (x.id||"")===(r.muc||""));
       if(m && mucDuoc(m)) chonMuc(r.tab, r.muc); else applyRole();
     }else{ S.tab=r.tab; S.muc=r.muc; }    // lúc mới mở trang: applyRole() sẽ mở đúng mục này
-  }finally{ URL_IM=false; }
-  // mục không có quyền, đường dẫn viết hoa, thừa dấu / … : sửa lại địa chỉ cho khớp màn hình
-  if(quayLai) ghiUrl(false);
+  }finally{ URL_KHOA--; }
+  if(quayLai){
+    if(r && r.cua) moCua(r.cua);
+    // mục không có quyền, đường dẫn viết hoa, thừa dấu / … : sửa lại địa chỉ cho khớp màn hình
+    else ghiUrl(false);
+  }else S.cuaCho = r ? r.cua : null;      // mở trang bằng link: chờ dữ liệu về rồi mới mở cửa sổ
 }
 addEventListener("popstate", ()=>apDungUrl(true));
 
@@ -7114,7 +7248,9 @@ apDungUrl(false);            // đọc địa chỉ TRƯỚC khi tải dữ li�
     try{ const ns=await user.nhanSu(); if(ns) S.nhinNhu=ns; }catch(e){}
   }
   applyRole();
-  URL_IM=false; ghiUrl(false);     // dọn lại địa chỉ: đường dẫn lạ hoặc mục không có quyền
+  URL_KHOA=0;
+  if(S.cuaCho){ const c=S.cuaCho; S.cuaCho=null; moCua(c); }   // link gửi thẳng tới một buổi / một khách
+  else ghiUrl(false);              // dọn lại địa chỉ: đường dẫn lạ hoặc mục không có quyền
   lmTaiKhoan.nap(user);
   if(!db){ $("connBanner").className="banner warn"; $("connBanner").textContent="Không kết nối được kho dữ liệu. Tải lại trang, nếu vẫn vậy thì báo chủ studio."; $("bSave").disabled=true; return; }
   if(!S.canWrite) bangChiXem();
