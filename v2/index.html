@@ -4930,6 +4930,7 @@ function tkThemMoi(nvId){
   const nv=S.cfg.staff.find(x=>x.id===nvId);
   tkMoHop("Cấp tài khoản mới", "", tkONguoi(nvId||"")+tkOTen(nv?tkGoiYTen(nv):"")+tkOMk()+tkOQuyen("ghi")+tkOGhi("")
     +`<div class="row"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span><button class="btn" id="tkLuu">Tạo tài khoản</button></div>`);
+  S.khCua={loai:"tk-them"}; ghiUrl(true);
   tkNoiO();
   let tuGo=false; $("tkTenO").oninput=()=>{ tuGo=true; };
   $("tkNv").onchange=()=>{ const x=S.cfg.staff.find(y=>y.id===$("tkNv").value); if(x && !tuGo) $("tkTenO").value=tkGoiYTen(x); };
@@ -4945,6 +4946,7 @@ function tkChoVao(uid){
   tkMoHop("Cho "+ten+" vào app", "Tài khoản này có từ trước. Đặt mật khẩu mới để chắc chắn đúng người dùng.",
     tkONguoi("")+tkOMk()+tkOQuyen("ghi")+tkOGhi("")
     +`<div class="row"><button class="btn ghost" data-kclose>Huỷ</button><span class="spacer"></span><button class="btn" id="tkLuu">Cho vào app</button></div>`);
+  S.khCua={loai:"tk-cho-vao", id:ten}; ghiUrl(true);
   tkNoiO();
   $("tkLuu").onclick=async e=>{
     const matKhau=$("tkMk").value, d=tkDoc();
@@ -4967,6 +4969,7 @@ function tkSua(uid){
         :"Người này sẽ không vào được app nữa. Những gì họ đã nhập vẫn giữ nguyên, và mở lại được bất cứ lúc nào."}</p>
       <div class="row">${m.khoa?`<button class="btn ghost" id="tkMo">Mở khoá</button><button class="btn danger" id="tkXoa">Xoá hẳn</button>`
         :`<button class="btn danger" id="tkKhoa">Khoá tài khoản</button>`}</div>`}`);
+  S.khCua={loai:"tk", id:ten}; ghiUrl(!dangTrongCua());   // từ danh sách: thêm bước; từ hộp mật khẩu quay lại: thay tại chỗ
   tkNoiO();
   if(laToi){ $("tkQ").disabled=true; $("tkQMo").textContent="Không tự đổi quyền của chính mình được."; }
 
@@ -4983,7 +4986,10 @@ function tkSua(uid){
   $("tkDatMk").onclick=()=>{
     tkMoHop("Đặt mật khẩu mới cho "+goi, "Mật khẩu cũ sẽ hết dùng được ngay.", tkOMk()
       +`<div class="row"><button class="btn ghost" id="tkLui">Quay lại</button><span class="spacer"></span><button class="btn" id="tkLuu">Đặt mật khẩu</button></div>`);
-    tkNoiO(); $("tkLui").onclick=()=>tkSua(uid);
+    S.khCua={loai:"tk-mat-khau", id:ten}; ghiUrl(true);
+    tkNoiO();
+    // "Quay lại" = lùi một bước, để lịch sử không có hai lần cùng một địa chỉ
+    $("tkLui").onclick=()=>{ if(dangTrongCua() && /\/mat-khau$/.test(location.pathname)) history.back(); else tkSua(uid); };
     $("tkLuu").onclick=async e=>{
       const matKhau=$("tkMk").value;
       if(!await tkGui(e.currentTarget,"matkhau",{uid,matKhau})) return;
@@ -7017,7 +7023,9 @@ const CON = {
   "/lich-chup":  {tab:"booking", muc:"", them:"buoi-them",  xem:"buoi",
                   viec:{"sua":"buoi-sua", "phieu":"phieu", "thanh-toan":"thanh-toan"}},
   "/khach-hang": {tab:"khach",   muc:"", them:"khach-them", xem:"khach",
-                  viec:{"sua":"khach-sua"}}
+                  viec:{"sua":"khach-sua"}},
+  "/cai-dat/tai-khoan": {tab:"settings", muc:"stk", them:"tk-them", xem:"tk",
+                  viec:{"cho-vao":"tk-cho-vao", "mat-khau":"tk-mat-khau"}}
 };
 const XEM_URL = {"danh-sach":["kh",null], "ngay":["pc","ngay"], "tuan":["pc","tuan"], "thang":["pc","thang"]};
 const MAU_URL = {"goi":"goi", "nhan-su":"ns", "trang-thai":"tt"};
@@ -7056,7 +7064,11 @@ const moRoi = id => { const e=$(id); return !!e && !e.classList.contains("hidden
 function cuaHienTai(){
   if(moRoi("ttpModal") && TTP.bid && TTP.bid!==WP_ID) return {loai:"thanh-toan", id:TTP.bid};
   if(moRoi("phModal")  && PH.bid) return {loai:"phieu", id:PH.bid};
-  if(moRoi("khModal")) return $("khSheet").classList.contains("tk") ? null : (S.khCua||null);
+  if(moRoi("khModal")){
+    const c=S.khCua; if(!c) return null;      // thẻ hiện mật khẩu vừa cấp: cố ý không có địa chỉ
+    const laTk=$("khSheet").classList.contains("tk");
+    return laTk===c.loai.startsWith("tk") ? c : null;
+  }
   if(moRoi("bkModal")){
     if(formInSheet()) return S.sheetEdit ? {loai:"buoi-sua", id:S.sheetEdit} : {loai:"buoi-them"};
     if(S.ctXem) return {loai:"buoi", id:S.ctXem};
@@ -7074,11 +7086,16 @@ const CUA_DUONG = {
   "thanh-toan": id  => "/lich-chup/"+maDuong(id)+"/thanh-toan",
   "khach-them": ()  => "/khach-hang/them",
   "khach":      id  => "/khach-hang/"+id,
-  "khach-sua":  id  => "/khach-hang/"+id+"/sua"
+  "khach-sua":  id  => "/khach-hang/"+id+"/sua",
+  "tk-them":    ()  => "/cai-dat/tai-khoan/them",
+  "tk":         ten => "/cai-dat/tai-khoan/"+ten,
+  "tk-cho-vao": ten => "/cai-dat/tai-khoan/"+ten+"/cho-vao",
+  "tk-mat-khau":ten => "/cai-dat/tai-khoan/"+ten+"/mat-khau"
 };
 /* Dựng lại địa chỉ từ trạng thái đang xem */
 const TAB_CUA = {"buoi":"booking","buoi-sua":"booking","buoi-them":"booking","phieu":"booking","thanh-toan":"booking",
-                 "khach":"khach","khach-sua":"khach","khach-them":"khach"};
+                 "khach":"khach","khach-sua":"khach","khach-them":"khach",
+                 "tk":"settings","tk-them":"settings","tk-cho-vao":"settings","tk-mat-khau":"settings"};
 function urlHienTai(){
   const c=cuaHienTai();
   const tabQ = c ? (TAB_CUA[c.loai]||S.tab) : S.tab;
@@ -7170,6 +7187,16 @@ async function moCua(c){
   if(!c) return;
   URL_KHOA++;
   try{
+    if(c.loai.startsWith("tk")){
+      if(!tabDuoc("settings")) return;
+      await choDuLieu(()=>Array.isArray(S.thanhVien) && S.thanhVien.length);
+      if(c.loai==="tk-them"){ tkThemMoi(); return; }
+      const m=(S.thanhVien||[]).find(x=>tkTen(x)===String(c.id).toLowerCase());
+      if(!m){ toast("Không tìm thấy tài khoản này."); return; }
+      if(c.loai==="tk-cho-vao") tkChoVao(m.uid);
+      else { tkSua(m.uid); if(c.loai==="tk-mat-khau" && $("tkDatMk")) $("tkDatMk").click(); }
+      return;
+    }
     if(c.loai==="khach-them" || c.loai==="khach" || c.loai==="khach-sua"){
       if(!co("khach.xem")) return;
       if(c.loai==="khach-them"){ if(co("khach.sua")) suaKhach(null); return; }
