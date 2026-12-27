@@ -7,6 +7,6 @@
     "jszip": "^3.10.1"
   },
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   }
 }
