@@ -243,6 +243,16 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .sheet.tk .f .note{margin-top:5px}
 .tkmk{display:flex;gap:8px}
 .tkmk input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace}
+/* Cài đặt → Google Drive: cây thư mục trong hộp chọn */
+.drCay{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto;border:1px solid var(--lm-border);border-radius:12px;padding:6px;background:var(--lm-surface)}
+.drTm{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:8px 12px;background:none;border:1px solid transparent;border-radius:9px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.drTm:hover{background:var(--lm-bg)}
+.drTm.on{background:var(--lm-primary-wash);border-color:var(--lm-primary-line);color:var(--lm-primary)}
+.drTm > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drTm > small{flex:none;color:var(--lm-ink-soft);font-size:12.5px}
+.drTm .ic{flex:none;opacity:.65}
+.drTm.on .ic{opacity:1}
+#drWrap .kv a{margin-left:6px}
 .tkloi{background:#FCF4F4;color:var(--lm-bad);border:1px solid var(--lm-bad-line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:var(--lm-fs-table)}
 .tkthe{background:var(--lm-surface-sunk);border:1px solid var(--lm-border);border-radius:12px;padding:6px 16px;margin:6px 0 14px}
 .tkthe div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--lm-border-soft)}
@@ -1549,6 +1559,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <p class="note" style="margin:0 0 4px">Cấp, sửa và khoá tài khoản của mọi người ngay tại đây. Bấm lưu là có hiệu lực liền.</p>
       <div id="tkBody"></div>
     </div>
+    <div id="drWrap" data-muc="sdrive"></div>
     <div class="pqWrap" id="pqWrap" data-muc="squyen"></div>
     <div class="card" data-muc="sstaff">
       <h2>Nhân sự</h2>
@@ -1580,6 +1591,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 <script src="/assets/lm-supabase.js"></script>
 <script src="/assets/lm-excel.js"></script>
 <script src="/assets/lm-phanquyen.js"></script>
+<script src="/assets/lm-drive.js"></script>
 <script src="/assets/lm-taikhoan.js"></script>
 <script src="/assets/lm-khoanh.js"></script>
 <script>
@@ -2097,6 +2109,7 @@ const NAV=[
     {tab:"settings", id:"sstaff", ten:"Nhân sự", ic:"nhansu"},
     {tab:"settings", id:"sstudio", ten:"Mẫu phiếu xác nhận", ic:"mauphieu"},
     {tab:"settings", id:"stk",     ten:"Tài khoản truy cập", ic:"taikhoan"},
+    {tab:"settings", id:"sdrive",  ten:"Google Drive", ic:"cuaso"},
     {tab:"settings", id:"squyen",  ten:"Phân quyền", ic:"phanquyen"},
     {tab:"settings", id:"xls",     ten:"Xuất Excel", ic:"excel"}]}
 ];
@@ -2133,9 +2146,9 @@ function apDungMuc(tab){
   sec.querySelectorAll("[data-muc]").forEach(el=>el.classList.toggle("hidden", el.dataset.muc!==S.muc));
   // Hai mục này tự lưu riêng, để nút "Lưu cài đặt" ở dưới chỉ làm người ta bấm nhầm
   const xls=(tab||S.tab)==="settings" && S.muc==="xls";
-  if((tab||S.tab)==="settings") $("sLuuHang").classList.toggle("hidden", S.muc==="stk" || S.muc==="squyen" || xls);
+  if((tab||S.tab)==="settings") $("sLuuHang").classList.toggle("hidden", S.muc==="stk" || S.muc==="squyen" || S.muc==="sdrive" || xls);
   // Xuất Excel tự chọn khoảng thời gian, Phân quyền không theo tháng: ô chọn tháng chỉ gây rối
-  document.querySelector(".month").classList.toggle("hidden", xls || (tab||S.tab)==="kho" || ((tab||S.tab)==="settings" && S.muc==="squyen"));
+  document.querySelector(".month").classList.toggle("hidden", xls || (tab||S.tab)==="kho" || ((tab||S.tab)==="settings" && (S.muc==="squyen" || S.muc==="sdrive")));
 }
 function chonMuc(tab, muc){
   if(typeof cuaHienTai==="function" && cuaHienTai()) dongHetCuaSo();   // đang mở một hồ sơ: đóng lại đã
@@ -6831,6 +6844,7 @@ function render(){
   if(S.tab==="kho" && window.lmKhoAnh) lmKhoAnh.ve();
   if(S.tab==="settings" && S.muc==="stk") renderTaiKhoan();
   if(S.tab==="settings" && S.muc==="squyen") lmPhanQuyen.ve();
+  if(S.tab==="settings" && S.muc==="sdrive" && window.lmDrive) lmDrive.ve();
   if(S.tab==="ledger"){ renderLedger(); renderAssets(); }
   if(S.tab==="report") renderReport();
   if(S.tab==="payroll") renderPayroll();
@@ -7016,7 +7030,8 @@ const DUONG = [
   ["settings","sroles","/cai-dat/vai-tro"],  ["settings","spkg","/cai-dat/goi-chup"],
   ["settings","scat","/cai-dat/danh-muc-chi"],["settings","sstaff","/cai-dat/nhan-su"],
   ["settings","sstudio","/cai-dat/mau-phieu"],["settings","stk","/cai-dat/tai-khoan"],
-  ["settings","squyen","/cai-dat/phan-quyen"],["settings","xls","/cai-dat/xuat-excel"]
+  ["settings","squyen","/cai-dat/phan-quyen"],["settings","xls","/cai-dat/xuat-excel"],
+  ["settings","sdrive","/cai-dat/google-drive"]
 ];
 /* Trang con của hai mục có hồ sơ riêng từng buổi / từng khách */
 const CON = {
