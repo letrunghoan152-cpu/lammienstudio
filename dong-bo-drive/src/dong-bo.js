@@ -79,14 +79,18 @@ export async function chay({ drive, kho, goc, moc, con = () => true, epQuet = fa
   let loi = null;
   try {
     let tt = await kho('lm_drive_doc', {});
+    // Thư mục chủ studio chọn trong Cài đặt → Google Drive. Chưa chọn thì lấy cài đặt sẵn
+    // trên Cloudflare, nên bản cũ đang chạy dở cũng không đứt.
+    const dich = tt.goc_dat || goc;
     const batDau = async layMoc => {
       // Lấy mốc TRƯỚC khi quét: thay đổi xảy ra trong lúc quét vẫn được đọc sau đó.
       const t = layMoc ? (await drive('/changes/startPageToken', { q: { supportsAllDrives: 'true' } })).startPageToken : null;
-      const g = await drive(`/files/${goc}`, { q: { fields: 'id,name', supportsAllDrives: 'true' } });
-      await kho('lm_drive_bat_dau', { p_goc: goc, p_ten: g.name, p_token: t });
+      const g = await drive(`/files/${dich}`, { q: { fields: 'id,name', supportsAllDrives: 'true' } });
+      await kho('lm_drive_bat_dau', { p_goc: dich, p_ten: g.name, p_token: t });
       tt = await kho('lm_drive_doc', {});
     };
-    if (!tt.trang_token || tt.goc !== goc) await batDau(true);
+    // Đổi thư mục tổng = quét lại từ đầu, vì danh sách cũ nói về thư mục khác
+    if (!tt.trang_token || tt.goc !== dich) await batDau(true);
     try { await docThayDoi(drive, kho, tt.trang_token, con); }
     catch (e) { if (e.status !== 400 && e.status !== 404 && e.status !== 410) throw e; await batDau(true); }
     // Đọc trọn thư mục tổng chỉ một lần đầu (hoặc khi Google không nhận mốc cũ nữa), sau đó chỉ nhận thay đổi.

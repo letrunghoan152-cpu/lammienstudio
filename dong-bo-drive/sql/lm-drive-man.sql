@@ -1,0 +1,65 @@
+-- ============================================================
+--  Lam Miên: màn Cài đặt → Google Drive
+--  Chạy SAU lm-drive.sql, lm-drive-the.sql và lm-album.sql.
+--  Chạy lại được nhiều lần, không mất dữ liệu.
+--
+--  Vì sao tên hàm bắt đầu bằng lm_kho_ chứ không phải lm_drive_:
+--  cuối lm-drive.sql có vòng lặp thu hồi quyền của MỌI hàm lm_drive_%, chỉ để
+--  lại cho máy đồng bộ. Hàm nào trình duyệt phải gọi được thì đặt tên khác đi,
+--  giống lm_kho_cay và lm_kho_sua đã làm.
+-- ============================================================
+
+-- Thư mục tổng do chủ studio chọn trong app. Trống thì máy đồng bộ lấy cài đặt
+-- sẵn trên Cloudflare (THU_MUC_TONG), nên đang chạy dở cũng không đứt.
+alter table lm_drive_tt add column if not exists goc_dat text;
+
+-- ---------- 1. Màn hình đọc ----------
+-- Trả email tài khoản Google đang nối. TUYỆT ĐỐI không trả cột ma (refresh token):
+-- bảng lm_drive_the cố ý khoá kín, hàm này là cái cửa sổ duy nhất nhìn vào nó.
+create or replace function lm_kho_drive() returns jsonb
+  language sql stable security definer set search_path = public as
+$$ select case when (select lm_is_owner()) then jsonb_build_object(
+     'email',   (select email from lm_drive_the where id = 1),
+     'noi_luc', (select luc   from lm_drive_the where id = 1),
+     'goc_dat', (select goc_dat from lm_drive_tt where id = 1)) end $$;
+
+-- ---------- 2. Đổi thư mục tổng ----------
+-- Chỉ ghi ý muốn. Lượt đồng bộ sau thấy khác thư mục đang theo dõi thì tự quét
+-- lại từ đầu (xem chay() trong src/dong-bo.js), nên ở đây không đụng gì tới
+-- danh sách tệp cũ — lỡ tay chọn nhầm, chọn lại là xong.
+create or replace function lm_kho_drive_goc(p_id text) returns void
+  language plpgsql security definer set search_path = public as
+$$ begin
+     if not (select lm_is_owner()) then
+       raise exception 'Chỉ chủ studio đổi được thư mục đồng bộ' using errcode = '42501';
+     end if;
+     if p_id is null or p_id !~ '^[A-Za-z0-9_-]{10,}$' then
+       raise exception 'Mã thư mục Drive không đúng';
+     end if;
+     update lm_drive_tt set goc_dat = p_id where id = 1;
+   end $$;
+
+-- ---------- 3. Ngắt kết nối ----------
+-- Bỏ quyền vào Drive. Ảnh trên Drive không mất gì, danh sách tệp cũ vẫn còn,
+-- chỉ là thôi cập nhật cho tới khi nối lại ở trang /noi.
+create or replace function lm_kho_drive_ngat() returns void
+  language plpgsql security definer set search_path = public as
+$$ begin
+     if not (select lm_is_owner()) then
+       raise exception 'Chỉ chủ studio ngắt được kết nối' using errcode = '42501';
+     end if;
+     delete from lm_drive_the where id = 1;
+   end $$;
+
+-- ---------- 4. Máy đồng bộ hỏi lại ----------
+-- Worker lammien-sync gọi hàm này KÈM PHIÊN của người đang bấm nút, để biết có
+-- đúng là chủ studio không. Worker không tự quyết, giống cách /sua hỏi lm_kho_sua.
+create or replace function lm_kho_drive_chu() returns boolean
+  language sql stable security definer set search_path = public as
+$$ select coalesce((select lm_is_owner()), false) $$;
+
+-- ---------- 5. Quyền ----------
+revoke all on function lm_kho_drive(), lm_kho_drive_goc(text), lm_kho_drive_ngat(), lm_kho_drive_chu()
+  from public, anon;
+grant execute on function lm_kho_drive(), lm_kho_drive_goc(text), lm_kho_drive_ngat(), lm_kho_drive_chu()
+  to authenticated;

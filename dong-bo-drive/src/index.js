@@ -1,6 +1,6 @@
 // Cloudflare Worker "lammien-sync": nghe Google báo thay đổi, và tự hỏi lại mỗi phút.
 import { chay } from './dong-bo.js';
-import { tai, taoLink } from './tai.js';
+import { tai, taoLink, cors, loi } from './tai.js';
 import { sua } from './sua.js';
 import { khach } from './khach.js';
 
@@ -88,6 +88,27 @@ function dungCu(env, fetch_ = fetch) {
     moc: env.DIA_CHI && { url: env.DIA_CHI.replace(/\/$/, '') + '/bao', ma: env.MA_BAO } };
 }
 
+// ---------- Hai nút trong app: Cài đặt → Google Drive ----------
+// Worker không tự quyết ai được bấm: hỏi Supabase bằng chính phiên của người bấm,
+// giống cách /sua hỏi lm_kho_sua.
+async function dongBoTay(req, env, ctx, c, fetch_ = fetch) {
+  const h = cors(req, env);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.method !== 'POST') return loi(405, 'Không hỗ trợ', h);
+  const phien = req.headers.get('Authorization') || '';
+  if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(phien)) return loi(401, 'Bạn cần đăng nhập lại', h);
+  const r = await fetch_(`${env.SUPABASE_URL}/rest/v1/rpc/lm_kho_drive_chu`, { method: 'POST', body: '{}',
+    headers: { apikey: env.SUPABASE_ANON, Authorization: phien, 'Content-Type': 'application/json' } });
+  if (!r.ok) return loi(r.status === 401 ? 401 : 502, r.status === 401 ? 'Bạn cần đăng nhập lại' : 'Không kiểm được quyền', h);
+  if (await r.json() !== true) return loi(403, 'Chỉ chủ studio làm được việc này', h);
+  const b = await req.json().catch(() => ({})) || {};
+  if (b.viec !== 'ngay' && b.viec !== 'quet-lai') return loi(400, 'Yêu cầu không đúng', h);
+  // Quét kho lớn mất vài phút, đừng bắt trình duyệt chờ: chạy nền, màn hình đọc lại
+  // tình trạng trong lm_drive_tt sau đó.
+  ctx.waitUntil(chay({ ...c, epQuet: b.viec === 'quet-lai' }));
+  return new Response(JSON.stringify({ batDau: true }), { headers: { ...h, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+
 const worker = {
   async scheduled(_e, env, ctx) { if (SAN(env)) ctx.waitUntil(chay(dungCu(env))); },
   async fetch(req, env, ctx) {
@@ -100,6 +121,7 @@ const worker = {
     if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
     if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: () => { the = { t: '', het: 0 }; } });
     if (p.startsWith('/khach/') && DU(env)) return khach(req, env, dungCu(env));
+    if (p === '/dong-bo' && SAN(env)) return dongBoTay(req, env, ctx, dungCu(env));
     if (p === '/sua' && SAN(env)) { const c = dungCu(env);
       // Lượt đồng bộ chạy kèm dùng chung 50 lệnh gọi của gói miễn phí, nên chỉ cho nó một phần
       return sua(req, env, ctx, { ...c, the: () => layThe(env, fetch, c.kho), boThe: () => { the = { t: '', het: 0 }; }, chayLai: () => chay(dungCu({ ...env, TOI_DA_LENH: 24 })) }); }
@@ -107,5 +129,5 @@ const worker = {
   },
 };
 // Cloudflare không nhận hàm lẻ xuất từ tệp chính, nên bài thử lấy hai hàm này qua worker.
-worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink; worker.sua = sua; worker.khach = khach;
+worker.dungCu = dungCu; worker.noi = noi; worker.tai = tai; worker.taoLink = taoLink; worker.sua = sua; worker.khach = khach; worker.dongBoTay = dongBoTay;
 export default worker;

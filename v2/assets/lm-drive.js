@@ -6,17 +6,16 @@
    Dữ liệu lấy từ ba nơi:
      lm_drive_tt    tình trạng đồng bộ (chủ studio đọc được sẵn)
      lm_kho_cay     cây thư mục kèm số ảnh, để biết tên thư mục
-     lm_drive_tk    email tài khoản đang nối — HÀM NÀY CHƯA CÓ, xem GHI CHÚ dưới
+     lm_kho_drive   email tài khoản đang nối (sql/lm-drive-man.sql). Hàm này là
+                    cửa sổ DUY NHẤT nhìn vào lm_drive_the — nó chỉ trả email,
+                    không bao giờ trả refresh token.
 
-   GHI CHÚ — phần còn phải làm để màn này chạy thật (xem ghi chú bàn giao):
-     1. Hàm SQL lm_drive_tk() trả về {email, luc}, KHÔNG bao giờ trả refresh
-        token. Bảng lm_drive_the cố ý không cho trình duyệt đọc.
-     2. Cột lm_drive_tt.goc_dat + hàm đặt, để đổi thư mục tổng từ app. Hiện
-        thư mục tổng là biến THU_MUC_TONG trên Cloudflare, sửa tay mới đổi.
-     3. Worker lammien-sync thêm đường /dong-bo/ngay và /dong-bo/quet-lai cho
-        hai nút tương ứng, và đọc goc_dat thay cho biến môi trường.
-   Chưa có ba thứ đó thì màn vẫn mở được: phần đọc hiện đúng số thật, phần đổi
-   báo rõ là chưa bật. Chạy với ?demo thì mọi thứ là dữ liệu mẫu, bấm thử thoải mái. */
+   Ba nút đổi đi qua:
+     lm_kho_drive_goc(id)  ghi thư mục tổng chủ studio chọn vào lm_drive_tt.goc_dat
+     lm_kho_drive_ngat()   xoá quyền vào Drive
+     POST cdn/dong-bo      {viec:"ngay"|"quet-lai"} — worker hỏi lại Supabase bằng
+                           chính phiên của người bấm rồi mới chạy
+   Chạy với ?demo thì mọi thứ là dữ liệu mẫu, bấm thử thoải mái. */
 (function () {
   "use strict";
 
@@ -68,8 +67,8 @@
       const { data: tt, error } = await SB.from("lm_drive_tt").select("*").eq("id", 1).maybeSingle();
       if (error) throw error;
       const cay = await SB.rpc("lm_kho_cay").then((r) => (r.error ? null : r.data)).catch(() => null);
-      // Hàm này có thể chưa được tạo: thiếu thì để trống, không coi là lỗi màn hình
-      const tk = await SB.rpc("lm_drive_tk").then((r) => (r.error ? null : r.data)).catch(() => null);
+      // Hàm này có thể chưa được tạo trên kho: thiếu thì để trống, không coi là lỗi màn hình
+      const tk = await SB.rpc("lm_kho_drive").then((r) => (r.error ? null : r.data)).catch(() => null);
       D.tt = gop(tt, cay, tk);
       D.loi = "";
     } catch (e) {
@@ -86,7 +85,7 @@
     const tong = ds.reduce((t, r) => ({ tm: t.tm + 1, a: t.a + (r[3] || 0), v: t.v + (r[4] || 0), k: t.k + (r[5] || 0), b: t.b + Number(r[6] || 0) }),
       { tm: 0, a: 0, v: 0, k: 0, b: 0 });
     return {
-      email: (tk && tk.email) || "", noiLuc: (tk && tk.luc) || "", quyenConHan: !(tt && tt.loi && /invalid_grant|không còn cho/i.test(tt.loi)),
+      email: (tk && tk.email) || "", noiLuc: (tk && tk.noi_luc) || "", gocDat: (tk && tk.goc_dat) || "", quyenConHan: !(tt && tt.loi && /invalid_grant|không còn cho/i.test(tt.loi)),
       goc: (tt && tt.goc) || (cay && cay.goc) || "", gocTen: ten((tt && tt.goc) || (cay && cay.goc)) || "",
       dangQuet: !!(tt && tt.dang_quet), lanCuoi: tt && tt.lan_cuoi, quetXong: tt && tt.quet_xong,
       luot: (tt && tt.luot) || 0, buThem: (tt && tt.bu_them) || 0, boDi: (tt && tt.bo_di) || 0,
@@ -157,6 +156,7 @@
       <p class="note" style="margin-top:-6px">App chỉ nhìn vào một thư mục tổng trên Drive. Mọi thứ nằm ngoài nó thì app không biết tới.</p>
       ${kv("Thư mục tổng", t.goc ? `<b>${esc(t.gocTen || "(chưa đọc được tên)")}</b> <a href="${driveTm(t.goc)}" target="_blank" rel="noopener">mở trên Drive</a>` : '<span class="tag w">chưa chọn</span>',
         t.goc ? "mã " + esc(t.goc) : "")}
+      ${t.gocDat && t.gocDat !== t.goc ? `<div class="banner warn" style="margin-top:10px">Vừa đổi sang thư mục khác. Máy đồng bộ sẽ quét lại trong ít phút, trong lúc đó màn Quản lí album còn thiếu.</div>` : ""}
       <div class="row" style="margin-top:12px"><button class="btn ghost" data-dr="doi-goc">${ic("anh")}Đổi thư mục tổng…</button></div>
     </div>`;
   }
@@ -237,10 +237,27 @@
   };
   function dongHop() { D.hop = null; D.nhap = ""; ve(); }
 
-  async function lamThat(ten) {
-    // Chưa nối worker: nói thẳng thay vì giả vờ đã làm
-    await hoi({ tieuDe: "Chưa bật ở bản thật", oke: "Đã hiểu", huy: "",
-      noiDung: `Nút <b>${esc(ten)}</b> mới chạy trong bản xem thử. Để chạy thật còn phải thêm đường gọi trong máy đồng bộ (worker lammien-sync) và một hàm nhỏ trong kho dữ liệu. Nói một tiếng là em làm.` });
+  /* Bảo máy đồng bộ chạy ngay. Nó chạy nền nên trả lời liền, màn hình đọc lại sau. */
+  async function goiMay(viec) {
+    const SB = await kho();
+    if (!SB) throw new Error("Bạn cần đăng nhập lại");
+    const { data: { session } } = await SB.auth.getSession();
+    if (!session) throw new Error("Bạn cần đăng nhập lại");
+    let r;
+    try {
+      r = await fetch(CDN + "/dong-bo", { method: "POST",
+        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ viec }) });
+    } catch (e) { throw new Error("Mất mạng, chưa gọi được máy đồng bộ"); }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).loi || "Máy đồng bộ chưa trả lời (" + r.status + ")");
+  }
+  /* Chạy một việc thật: khoá nút, báo lỗi bằng lời người thường, xong thì đọc lại tình trạng */
+  async function that(nut, chu, lam) {
+    const cu = nut && nut.textContent;
+    if (nut) { nut.disabled = true; nut.textContent = "Đang làm…"; }
+    try { await lam(); toast(chu); await nap(true); }
+    catch (e) { console.error("Google Drive", e); toast(e.message || "Chưa làm được, thử lại sau ít giây."); }
+    finally { if (nut && nut.isConnected) { nut.disabled = false; nut.textContent = cu; } }
   }
 
   async function lam(viec, nut) {
@@ -262,7 +279,10 @@
         noiDung: "Ảnh sẽ ngừng cập nhật về app ngay. Ảnh trên Drive không mất gì, và nối lại lúc nào cũng được. Album đang chia sẻ cho khách sẽ không xem được ảnh trong lúc ngắt." });
       if (!ok) return;
       if (DEMO) { D.tt = { ...t, email: "", noiLuc: "", dangQuet: false }; ghiDemo("Ngắt kết nối Google Drive"); ve(); toast("Đã ngắt kết nối (bản xem thử)"); return; }
-      return lamThat("Ngắt kết nối");
+      return that(nut, "Đã ngắt kết nối Google Drive", async () => {
+        const SB = await kho(); if (!SB) throw new Error("Bạn cần đăng nhập lại");
+        const { error } = await SB.rpc("lm_kho_drive_ngat"); if (error) throw error;
+      });
     }
 
     if (viec === "doi-goc") { D.hop = { chon: t.goc }; D.nhap = ""; ve(); return; }
@@ -280,7 +300,12 @@
       if (!ok) return;
       if (DEMO) { D.tt = { ...t, goc: id, gocTen: ten ? ten.ten : "(thư mục vừa dán)", dangQuet: true, luot: t.luot + 1, quetXong: null };
         ghiDemo("Đổi thư mục tổng sang " + (ten ? ten.ten : id)); dongHop(); toast("Đã đổi, đang quét lại (bản xem thử)"); return; }
-      dongHop(); return lamThat("Đổi thư mục tổng");
+      return that(nut, "Đã đổi thư mục, máy đồng bộ đang quét lại", async () => {
+        const SB = await kho(); if (!SB) throw new Error("Bạn cần đăng nhập lại");
+        const { error } = await SB.rpc("lm_kho_drive_goc", { p_id: id }); if (error) throw error;
+        dongHop();
+        await goiMay("ngay");          // chạy luôn, khỏi chờ lượt mỗi phút
+      });
     }
 
     if (viec === "ngay" || viec === "quet-lai") {
@@ -298,7 +323,10 @@
         ve(); toast(viec === "ngay" ? "Đã đồng bộ (bản xem thử)" : "Đang quét lại (bản xem thử)");
         return;
       }
-      return lamThat(viec === "ngay" ? "Đồng bộ ngay" : "Quét lại từ đầu");
+      return that(nut, viec === "ngay" ? "Máy đồng bộ đang chạy" : "Đang quét lại từ đầu", async () => {
+        await goiMay(viec);
+        await new Promise((r) => setTimeout(r, 1500));   // chờ một nhịp cho lm_drive_tt kịp đổi
+      });
     }
   }
   function ghiDemo(chu) { D.demoDoi.push({ luc: new Date().toISOString(), chu }); }
