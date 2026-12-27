@@ -79,5 +79,24 @@ const chayThu = async (goc_dat) => {
   kt('đang theo dõi đúng thư mục thì không quét lại', !r.batDau);
 }
 
+console.log('Đổi tài khoản Google');
+/* Cờ quet_lai do lm_drive_the_ghi đặt: lượt sau phải quét lại toàn bộ, giữ nguyên mốc */
+{
+  const ghi = [];
+  await chay({
+    goc: 'thu_muc_cu',
+    drive: async (p) => (p === '/changes' ? { changes: [], newStartPageToken: 'mốc' } : { id: 'x', name: 'Thư mục' }),
+    kho: async (ham, ts) => { ghi.push([ham, ts]);
+      if (ham === 'lm_drive_khoa') return true;
+      if (ham === 'lm_drive_doc') return { goc: 'thu_muc_cu', goc_dat: null, trang_token: 'mốc', quet_lai: true, gio: new Date().toISOString(), kenh: null };
+      if (ham === 'lm_drive_lay_viec') return null;
+      return null; },
+    con: () => true,
+  });
+  const bd = (ghi.find(([h]) => h === 'lm_drive_bat_dau') || [])[1];
+  kt('vừa đổi tài khoản thì quét lại toàn bộ', !!bd);
+  kt('và giữ nguyên mốc đọc thay đổi', bd && bd.p_token, null);
+}
+
 console.log(`${dat} đạt, ${hong} hỏng`);
 if (hong) process.exit(1);

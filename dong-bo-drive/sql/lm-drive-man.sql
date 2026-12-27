@@ -140,3 +140,37 @@ $$ begin
             goc_tk  = (select email from lm_drive_the where id = 1)
       where id = 1;
    end $$;
+
+-- ---------- 8. Đổi tài khoản Google thì phải quét lại toàn bộ ----------
+-- 27/12/2026: đổi sang một tài khoản chỉ xem được 865 trên 143.625 mục, mà
+-- đồng bộ gia tăng (/changes) không hề lộ ra — phải quét toàn bộ mới biết.
+-- Nên từ nay hễ đổi tài khoản là tự đặt cờ, lượt đồng bộ sau quét lại hết.
+alter table lm_drive_tt add column if not exists quet_lai boolean not null default false;
+
+create or replace function lm_drive_the_ghi(p_ma text, p_email text) returns void
+  language plpgsql set search_path = public as
+$$ declare cu text; begin
+     select email into cu from lm_drive_the where id = 1;
+     insert into lm_drive_the (id, ma, email) values (1, p_ma, p_email)
+       on conflict (id) do update set ma = excluded.ma, email = excluded.email, luc = now();
+     if cu is distinct from p_email then
+       update lm_drive_tt set quet_lai = true where id = 1;
+     end if;
+   end $$;
+revoke all on function lm_drive_the_ghi(text, text) from public, anon, authenticated;
+grant execute on function lm_drive_the_ghi(text, text) to service_role;
+
+-- Bắt đầu quét là coi như đã nhận lời, bỏ cờ đi
+create or replace function lm_drive_bat_dau(p_goc text, p_ten text, p_token text) returns void
+  language plpgsql set search_path = public as
+$$ begin
+     update lm_drive_tt set goc = p_goc, luot = luot + 1, dang_quet = true, bu_them = 0, bo_di = 0,
+            quet_lai = false, trang_token = coalesce(p_token, trang_token) where id = 1;
+     delete from lm_drive_viec where so is not null;
+     insert into lm_drive_files (id, cha, ten, loai, luot)
+       select p_goc, null, p_ten, 'thu_muc', luot from lm_drive_tt
+       on conflict (id) do update set luot = excluded.luot, da_xoa = false, cha = null, ten = excluded.ten;
+     insert into lm_drive_viec (ids) values (array[p_goc]);
+   end $$;
+revoke all on function lm_drive_bat_dau(text, text, text) from public, anon, authenticated;
+grant execute on function lm_drive_bat_dau(text, text, text) to service_role;

@@ -95,7 +95,9 @@ export async function chay({ drive, kho, goc, moc, con = () => true, epQuet = fa
     catch (e) { if (e.status !== 400 && e.status !== 404 && e.status !== 410) throw e; await batDau(true); }
     // Đọc trọn thư mục tổng chỉ một lần đầu (hoặc khi Google không nhận mốc cũ nữa), sau đó chỉ nhận thay đổi.
     // Chủ studio chốt 24/12/2026: không đọc lại toàn bộ hằng đêm. epQuet để dành khi cần đối chiếu bằng tay.
-    if (epQuet && !tt.dang_quet) await batDau(false);
+    // quet_lai: cờ do lm_drive_the_ghi đặt khi đổi tài khoản Google. Không quét lại thì
+    // không bao giờ biết tài khoản mới đọc được bao nhiêu phần kho.
+    if ((epQuet || tt.quet_lai) && !tt.dang_quet) await batDau(false);
     if (await quet(drive, kho, con)) await kho('lm_drive_ket_thuc', {});
     // Kênh báo hỏng thì vẫn còn lịch mỗi phút, nên không để nó làm hỏng cả lượt
     try { if (con()) await giuKenh(drive, kho, await kho('lm_drive_doc', {}), moc); } catch (e) { loi = 'Kênh báo: ' + e.message; }
