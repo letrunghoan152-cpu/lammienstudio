@@ -133,6 +133,10 @@ console.log('\n6. Trình duyệt và đăng nhập Google');
   const loi = async f => { try { await f(); return ''; } catch (e) { return e.message; } }, d = dungCu(env, gia);
   kt('chưa nối thì báo rõ', /Chưa nối Google Drive/.test(await loi(() => d.drive('/files'))));
   const mo = async (p, ck = '') => noi(new Request('https://w.dev' + p, { headers: { Cookie: ck } }), env, gia);
+  { // Mở từ tên miền khác: phải chuyển về đúng nhà TRƯỚC, và không được tiêu mất vé
+    const r = await noi(new Request('https://cdn.khac/noi?ve=ve-that'), env, gia);
+    kt('mở từ tên miền khác thì chuyển về đúng nhà', [r.status, r.headers.get('Location')], [302, 'https://w.dev/noi?ve=ve-that']);
+  }
   kt('không có vé thì không mở được trang nối', (await mo('/noi')).status, 403);
   kt('vé sai cũng không mở được', (await mo('/noi?ve=ve-bay')).status, 403);
   const di = await mo('/noi?ve=ve-that'), g = new URL(di.headers.get('Location')), ck = di.headers.get('Set-Cookie').split(';')[0], xong = '/noi/xong?code=c&state=' + g.searchParams.get('state');

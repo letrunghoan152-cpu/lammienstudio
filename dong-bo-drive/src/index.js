@@ -36,6 +36,12 @@ async function noi(req, env, fetch_ = fetch) {
   const u = new URL(req.url), ve = env.DIA_CHI.replace(/\/$/, '') + '/noi/xong';
   if (!DU(env)) return trang('Chưa nối được', 'Máy chủ còn thiếu khoá. Nhập đủ khoá trên Cloudflare rồi mở lại trang này.', 503);
   if (u.pathname === '/noi') {
+    // Cookie giữ phiên nối mang tiền tố __Host- nên chỉ sống đúng một tên miền, mà Google
+    // thì luôn trả về DIA_CHI. Mở /noi từ tên miền khác (app mở qua cdn.lammienstudio.com)
+    // là lúc quay về cookie không theo, báo "phiên nối đã hết hạn". Nên chuyển về đúng nhà
+    // trước đã — chuyển trước khi hỏi vé, để cú này không tiêu mất vé.
+    const nha = env.DIA_CHI.replace(/\/$/, '');
+    if (u.origin !== nha) return Response.redirect(nha + '/noi' + u.search, 302);
     // Google gọi ngược về trang này nên nó không mang theo phiên của app: ai cũng mở được.
     // Vì vậy phải có vé, mà vé thì chỉ chủ studio xin được trong Cài đặt → Google Drive.
     // Dùng một lần, sống 10 phút. Nhờ cái vé này mới bỏ được khoá cứng một địa chỉ Gmail.
