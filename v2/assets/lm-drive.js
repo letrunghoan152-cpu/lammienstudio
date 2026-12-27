@@ -50,7 +50,7 @@
     ],
   });
 
-  const D = { tt: null, loi: "", dangNap: false, hop: null, nhap: "", demoDoi: [], doiCho: false };
+  const D = { tt: null, loi: "", dangNap: false, hop: null, nhap: "", demoDoi: [], doiCho: false, linkNoi: "" };
 
   /* ---------- Đọc kho thật ---------- */
   async function kho() {
@@ -146,7 +146,8 @@
         <button class="btn" data-dr="noi">${ic("taikhoan")}${co ? "Đổi sang tài khoản khác" : "Nối tài khoản Google"}</button>
         ${co ? `<span class="spacer"></span><button class="btn danger" data-dr="ngat">${ic("xoa")}Ngắt kết nối</button>` : ""}
       </div>
-      ${co ? `<p class="note" style="margin:10px 0 0">Đổi tài khoản thì phải chia sẻ lại thư mục ảnh cho tài khoản mới, nếu không app sẽ không thấy ảnh cũ nữa.</p>` : ""}
+      ${D.linkNoi ? `<div class="banner warn" style="margin-top:10px">Trình duyệt chặn mở thẻ mới. <a href="${esc(D.linkNoi)}" target="_blank" rel="noopener">Bấm vào đây để mở trang nối</a> (chỉ dùng được một lần, trong 10 phút).</div>` : ""}
+      <p class="note" style="margin:10px 0 0">Thẻ mới sẽ mở ra trang của Google: chọn tài khoản Gmail chứa ảnh của studio rồi đánh dấu ô cho phép xem và sửa tệp Drive.${co ? " Nối xong là thay hẳn tài khoản cũ — ảnh trên Drive cũ không mất, nhưng app thôi nhìn thấy chúng cho tới khi bạn chia sẻ thư mục cho tài khoản mới." : ""}</p>
     </div>`;
   }
 
@@ -265,25 +266,27 @@
     if (viec === "lai") { D.loi = ""; D.tt = null; ve(); nap(true); return; }
 
     if (viec === "noi") {
-      // Mở sẵn thẻ trống ngay lúc bấm. Xin vé xong mới có địa chỉ, mà lúc đó trình
-      // duyệt coi là "tự mở" và chặn mất, nên phải giành chỗ trước.
-      const the = DEMO ? null : window.open("about:blank", "_blank");
-      if (the) { try { the.opener = null; } catch (e) {} }
-      const ok = await hoi({ tieuDe: t.email ? "Đổi sang tài khoản Google khác" : "Nối tài khoản Google",
-        oke: "Mở trang nối",
-        noiDung: `Trang của Google sẽ mở ở thẻ mới. Chọn tài khoản Gmail chứa ảnh của studio, rồi đánh dấu ô cho phép xem và sửa tệp Drive.${t.email ? "<br><br>Nối xong là thay hẳn tài khoản cũ. Ảnh trên Drive cũ không mất, nhưng app sẽ thôi nhìn thấy chúng cho tới khi anh chia sẻ thư mục cho tài khoản mới." : ""}` });
-      if (!ok) { if (the) the.close(); return; }
       if (DEMO) { toast("Bản xem thử nên không mở trang nối thật."); return; }
+      // Mở thẻ mới NGAY lúc bấm, kẻo xin vé xong trình duyệt coi là cửa sổ tự mở và chặn.
+      // Viết luôn một dòng vào đó: thẻ mới nhảy lên trước mặt, để trống thì người dùng
+      // tưởng hỏng. Cũng vì vậy mà ở đây không hỏi lại — hộp hỏi sẽ nằm khuất ở thẻ cũ.
+      const the = window.open("about:blank", "_blank");
+      const viet = (chu) => { if (!the || the.closed) return;
+        try { the.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Nối Google Drive</title><body style="font:17px/1.6 -apple-system,system-ui,sans-serif;max-width:460px;margin:14vh auto;padding:0 20px;color:#1C2230">' + chu); the.document.close(); } catch (e) {} };
+      viet("Đang mở trang nối Google Drive…");
+      D.linkNoi = "";
       try {
         const SB = await kho(); if (!SB) throw new Error("Bạn cần đăng nhập lại");
         const { data, error } = await SB.rpc("lm_kho_drive_ve"); if (error) throw error;
         const dc = CDN + "/noi?ve=" + encodeURIComponent(data);
         D.doiCho = true;                       // quay lại màn này thì đọc lại xem đã nối chưa
-        if (the) the.location.replace(dc); else window.open(dc, "_blank", "noopener");
+        if (the && !the.closed) the.location.replace(dc);
+        else { D.linkNoi = dc; ve(); toast("Trình duyệt chặn mở thẻ mới, bấm đường dẫn vừa hiện"); }
       } catch (e) {
-        if (the) the.close();
         console.error("Google Drive", e);
-        toast(e.message || "Chưa mở được trang nối, thử lại sau ít giây.");
+        const chu = e.message || "Chưa mở được trang nối, thử lại sau ít giây.";
+        viet("<b>Chưa mở được trang nối</b><p>" + esc(chu) + "</p><p>Quay lại app và bấm lần nữa giúp mình.</p>");
+        toast(chu);
       }
       return;
     }
