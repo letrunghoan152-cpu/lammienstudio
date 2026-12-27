@@ -63,3 +63,38 @@ revoke all on function lm_kho_drive(), lm_kho_drive_goc(text), lm_kho_drive_ngat
   from public, anon;
 grant execute on function lm_kho_drive(), lm_kho_drive_goc(text), lm_kho_drive_ngat(), lm_kho_drive_chu()
   to authenticated;
+
+-- ---------- 6. Vé mở trang nối Google ----------
+-- Trang cdn/noi ai mở cũng được (Google gọi ngược về đó, không mang theo phiên
+-- của app). Trước đây nó tự vệ bằng cách chỉ nhận đúng một địa chỉ Gmail ghi
+-- cứng trong wrangler.toml — nên "đổi sang tài khoản khác" thật ra không đổi
+-- được. Nay nó đòi một tấm vé mà CHỈ chủ studio xin được, dùng một lần, sống
+-- 10 phút; nhờ vậy bỏ được khoá cứng kia và chọn Gmail nào cũng nối được.
+alter table lm_drive_tt add column if not exists ve jsonb;
+
+create or replace function lm_kho_drive_ve() returns text
+  language plpgsql security definer set search_path = public as
+$$ declare m text; begin
+     if not (select lm_is_owner()) then
+       raise exception 'Chi chu studio noi duoc Google Drive' using errcode = '42501';
+     end if;
+     m := gen_random_uuid()::text;
+     update lm_drive_tt
+        set ve = jsonb_build_object('ma', m, 'het', extract(epoch from now())::bigint + 600)
+      where id = 1;
+     return m;
+   end $$;
+
+-- Máy đồng bộ hỏi bằng khoá máy chủ. Dùng rồi là xoá: một vé chỉ mở được một lần.
+create or replace function lm_drive_ve_dung(p_ma text) returns boolean
+  language plpgsql security definer set search_path = public as
+$$ declare ok boolean; begin
+     select ve->>'ma' = p_ma and (ve->>'het')::bigint > extract(epoch from now())::bigint
+       into ok from lm_drive_tt where id = 1;
+     if coalesce(ok, false) then update lm_drive_tt set ve = null where id = 1; end if;
+     return coalesce(ok, false);
+   end $$;
+
+revoke all on function lm_kho_drive_ve(), lm_drive_ve_dung(text) from public, anon, authenticated;
+grant execute on function lm_kho_drive_ve() to authenticated;
+grant execute on function lm_drive_ve_dung(text) to service_role;

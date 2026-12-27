@@ -121,26 +121,31 @@ console.log('\n6. Trình duyệt và đăng nhập Google');
   const ch = { on: (_, __, f) => (cb = f, ch), subscribe: f => (st = f, ch) }; let ve = 0; const k = await moKhoDrive({ from: q, channel: () => ch, removeChannel() {} }, () => ve++);
   st('SUBSCRIBED'); await new Promise(r => setTimeout(r, 300)); kt('đọc đủ 2.500 dòng dù mỗi lần chỉ được 1.000', k.ds.size, 2500);
   cb({ new: { id: 'moi', da_xoa: false } }); cb({ new: { id: 'i00001', da_xoa: true } }); await new Promise(r => setTimeout(r, 300)); kt('có thay đổi thì vẽ lại ngay', [k.ds.has('moi'), k.ds.has('i00001'), ve], [true, false, 2]);
-  const env = { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'cs', SUPABASE_URL: 'https://kho', SUPABASE_SERVICE_KEY: 'k', DIA_CHI: 'https://w.dev/', EMAIL_STUDIO: 'Studio@gmail.com' };
-  let ma = null, lan = 0, google = { access_token: 't', expires_in: 3600 }, gOk = true, email = 'studio@gmail.com'; const gui = [];
+  const env = { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'cs', SUPABASE_URL: 'https://kho', SUPABASE_SERVICE_KEY: 'k', DIA_CHI: 'https://w.dev/' };
+  let ma = null, lan = 0, google = { access_token: 't', expires_in: 3600 }, gOk = true, email = 'nguoimoi@gmail.com', chuaXacNhan = false; const gui = [];
   const gia = async (u, o = {}) => { u = String(u);
     if (u.includes('oauth2.googleapis')) { gui.push(Object.fromEntries(o.body)); return Response.json(google, { status: gOk ? 200 : 400 }); }
-    if (u.includes('userinfo')) return Response.json({ email, email_verified: true });
+    if (u.includes('userinfo')) return Response.json({ email, email_verified: !chuaXacNhan });
+    if (u.endsWith('lm_drive_ve_dung')) return Response.json(JSON.parse(o.body).p_ma === 've-that');
     if (u.endsWith('lm_drive_the_doc')) return Response.json(ma);
     if (u.endsWith('lm_drive_the_ghi')) { ma = JSON.parse(o.body).p_ma; return new Response(null, { status: 204 }); }
     return ++lan < 3 ? new Response('{"error":{"message":"rateLimitExceeded"}}', { status: 403 }) : Response.json({ ok: 1 }); };
   const loi = async f => { try { await f(); return ''; } catch (e) { return e.message; } }, d = dungCu(env, gia);
   kt('chưa nối thì báo rõ', /Chưa nối Google Drive/.test(await loi(() => d.drive('/files'))));
-  const mo = async (p, ck = '') => noi(new Request('https://w.dev' + p, { headers: { Cookie: ck } }), env, gia), di = await mo('/noi'), g = new URL(di.headers.get('Location')), ck = di.headers.get('Set-Cookie').split(';')[0], xong = '/noi/xong?code=c&state=' + g.searchParams.get('state');
+  const mo = async (p, ck = '') => noi(new Request('https://w.dev' + p, { headers: { Cookie: ck } }), env, gia);
+  kt('không có vé thì không mở được trang nối', (await mo('/noi')).status, 403);
+  kt('vé sai cũng không mở được', (await mo('/noi?ve=ve-bay')).status, 403);
+  const di = await mo('/noi?ve=ve-that'), g = new URL(di.headers.get('Location')), ck = di.headers.get('Set-Cookie').split(';')[0], xong = '/noi/xong?code=c&state=' + g.searchParams.get('state');
   kt('sang Google xin đúng quyền lâu dài', [g.searchParams.get('access_type'), g.searchParams.get('redirect_uri'), g.searchParams.get('scope').includes('auth/drive')], ['offline', 'https://w.dev/noi/xong', true]);
+  kt('cho chọn tài khoản, không dính tài khoản đang đăng nhập', [g.searchParams.get('prompt'), g.searchParams.get('login_hint')], ['consent select_account', null]);
   google = { ...google, refresh_token: 'rt', scope: 'openid email https://www.googleapis.com/auth/drive' };
   kt('không đúng phiên thì chặn', [(await mo(xong)).status, (await mo(xong, '__Host-noi=khac')).status, ma], [400, 400, null]);
-  email = 'nguoila@gmail.com'; kt('tài khoản lạ thì chặn', [(await mo(xong, ck)).status, ma], [403, null]); email = 'studio@gmail.com';
+  { const cu = chuaXacNhan; chuaXacNhan = true; kt('Google chưa xác nhận địa chỉ thì chặn', [(await mo(xong, ck)).status, ma], [403, null]); chuaXacNhan = cu; }
   const du = google.scope; google.scope = 'openid email'; kt('thiếu quyền Drive thì chặn', [(await mo(xong, ck)).status, ma], [400, null]); google.scope = du;
-  kt('đúng tài khoản thì lưu quyền', [(await mo(xong, ck)).status, ma], [200, 'rt']);
+  kt('cầm vé thì nối tài khoản Gmail nào cũng được', [(await mo(xong, ck)).status, ma], [200, 'rt']);
   const r = await d.drive('/files'); kt('dùng quyền đã lưu, Drive nghẽn thì tự thử lại', [gui.at(-1).refresh_token, r.ok, lan], ['rt', 1, 3]);
   await mo(xong, ck); gOk = false; google = { error: 'invalid_grant' }; kt('mất quyền thì nhắc nối lại', /đăng nhập lại/.test(await loi(() => d.drive('/files'))));
-  kt('thiếu khoá thì trang nối báo, không chạy', (await noi(new Request('https://w.dev/noi'), { ...env, GOOGLE_CLIENT_SECRET: '' }, gia)).status, 503);
+  kt('thiếu khoá thì trang nối báo, không chạy', (await noi(new Request('https://w.dev/noi?ve=ve-that'), { ...env, GOOGLE_CLIENT_SECRET: '' }, gia)).status, 503);
   kt('nhận đúng loại tệp', [loai({ mimeType: 'video/quicktime' }), loai({ mimeType: 'image/png' })], ['video', 'anh']);
 }
 console.log(`\n${dat} đạt, ${hong} hỏng`); process.exit(hong ? 1 : 0);

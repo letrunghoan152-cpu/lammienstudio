@@ -36,26 +36,33 @@ async function noi(req, env, fetch_ = fetch) {
   const u = new URL(req.url), ve = env.DIA_CHI.replace(/\/$/, '') + '/noi/xong';
   if (!DU(env)) return trang('Chưa nối được', 'Máy chủ còn thiếu khoá. Nhập đủ khoá trên Cloudflare rồi mở lại trang này.', 503);
   if (u.pathname === '/noi') {
+    // Google gọi ngược về trang này nên nó không mang theo phiên của app: ai cũng mở được.
+    // Vì vậy phải có vé, mà vé thì chỉ chủ studio xin được trong Cài đặt → Google Drive.
+    // Dùng một lần, sống 10 phút. Nhờ cái vé này mới bỏ được khoá cứng một địa chỉ Gmail.
+    const coVe = await dungCu(env, fetch_).kho('lm_drive_ve_dung', { p_ma: u.searchParams.get('ve') || '' }).catch(() => false);
+    if (coVe !== true) return trang('Chưa mở được trang nối',
+      'Hãy vào app, mở Cài đặt → Google Drive rồi bấm nút nối ở đó. Đường dẫn này chỉ mở được một lần, trong 10 phút.', 403);
     const st = crypto.randomUUID(), g = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    // prompt=consent: bắt buộc, không thì lần nối thứ hai Google không trả refresh token
+    // prompt=consent: bắt buộc, không thì lần nối thứ hai Google không trả refresh token.
+    // select_account: để chọn được tài khoản khác, không dính luôn tài khoản đang đăng nhập.
     for (const [k, v] of Object.entries({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: ve, response_type: 'code', scope: 'openid email ' + QUYEN,
-      access_type: 'offline', prompt: 'consent', login_hint: env.EMAIL_STUDIO, state: st })) g.searchParams.set(k, v);
+      access_type: 'offline', prompt: 'consent select_account', state: st })) g.searchParams.set(k, v);
     return new Response(null, { status: 302, headers: { Location: g.href, 'Cache-Control': 'no-store', 'Set-Cookie': `__Host-noi=${st}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600` } });
   }
   const st = /(?:^|;\s*)__Host-noi=([^;]+)/.exec(req.headers.get('Cookie') || '')?.[1];
-  if (!st || st !== u.searchParams.get('state')) return trang('Chưa nối được', 'Phiên nối đã hết hạn. <a href="/noi">Bấm vào đây để làm lại</a>.', 400);
-  if (!u.searchParams.get('code')) return trang('Chưa nối', 'Bạn chưa bấm cho phép. <a href="/noi">Làm lại</a>.', 400);
+  if (!st || st !== u.searchParams.get('state')) return trang('Chưa nối được', 'Phiên nối đã hết hạn. quay lại app bấm nối lần nữa.', 400);
+  if (!u.searchParams.get('code')) return trang('Chưa nối', 'Bạn chưa bấm cho phép. quay lại app bấm nối lần nữa.', 400);
   const { ok, d } = await doiThe(fetch_, env, { grant_type: 'authorization_code', code: u.searchParams.get('code'), redirect_uri: ve });
   if (!ok) return trang('Chưa nối được', 'Google từ chối. Kiểm tra lại Client ID và Client secret, rồi <a href="/noi">làm lại</a>.', 502);
   const ai = await (await fetch_('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + d.access_token } })).json();
-  // Ai cũng mở được trang này, nên chỉ nhận đúng tài khoản studio
-  if (!ai.email_verified || String(ai.email).toLowerCase() !== env.EMAIL_STUDIO.toLowerCase())
-    return trang('Sai tài khoản', 'Hãy đăng nhập bằng đúng tài khoản Gmail của studio. <a href="/noi">Làm lại</a>.', 403);
-  if (!String(d.scope).split(' ').includes(QUYEN)) return trang('Thiếu quyền', 'Bạn chưa đánh dấu ô cho phép xem và sửa tệp Google Drive. <a href="/noi">Làm lại</a> và đánh dấu ô đó.', 400);
-  if (!d.refresh_token) return trang('Chưa nối được', 'Google chưa cho quyền lâu dài. <a href="/noi">Làm lại</a>.', 502);
+  // Vé ở bước trước đã chứng minh người làm việc này là chủ studio, nên tới đây
+  // họ chọn tài khoản Google nào cũng được. Chỉ đòi Google xác nhận địa chỉ đó có thật.
+  if (!ai.email_verified) return trang('Chưa nối được', 'Google chưa xác nhận địa chỉ thư của tài khoản này. Hãy chọn tài khoản khác.', 403);
+  if (!String(d.scope).split(' ').includes(QUYEN)) return trang('Thiếu quyền', 'Bạn chưa đánh dấu ô cho phép xem và sửa tệp Google Drive. quay lại app bấm nối lần nữa và đánh dấu ô đó.', 400);
+  if (!d.refresh_token) return trang('Chưa nối được', 'Google chưa cho quyền lâu dài. quay lại app bấm nối lần nữa.', 502);
   await dungCu(env, fetch_).kho('lm_drive_the_ghi', { p_ma: d.refresh_token, p_email: ai.email });
   the = { t: '', het: 0 };
-  return trang('Đã nối Google Drive', 'Xong rồi, bạn đóng trang này được.');
+  return trang('Đã nối Google Drive', `Đang nối bằng <b>${String(ai.email).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</b>. Xong rồi, bạn đóng trang này được.`);
 }
 
 function dungCu(env, fetch_ = fetch) {

@@ -50,7 +50,7 @@
     ],
   });
 
-  const D = { tt: null, loi: "", dangNap: false, hop: null, nhap: "", demoDoi: [] };
+  const D = { tt: null, loi: "", dangNap: false, hop: null, nhap: "", demoDoi: [], doiCho: false };
 
   /* ---------- Đọc kho thật ---------- */
   async function kho() {
@@ -265,12 +265,26 @@
     if (viec === "lai") { D.loi = ""; D.tt = null; ve(); nap(true); return; }
 
     if (viec === "noi") {
+      // Mở sẵn thẻ trống ngay lúc bấm. Xin vé xong mới có địa chỉ, mà lúc đó trình
+      // duyệt coi là "tự mở" và chặn mất, nên phải giành chỗ trước.
+      const the = DEMO ? null : window.open("about:blank", "_blank");
+      if (the) { try { the.opener = null; } catch (e) {} }
       const ok = await hoi({ tieuDe: t.email ? "Đổi sang tài khoản Google khác" : "Nối tài khoản Google",
         oke: "Mở trang nối",
-        noiDung: `Trang nối của Google sẽ mở ở thẻ mới. Đăng nhập bằng <b>đúng tài khoản Gmail của studio</b> và đánh dấu ô cho phép xem, sửa tệp Drive.${t.email ? "<br><br>Tài khoản cũ sẽ bị thay ngay khi nối xong." : ""}` });
-      if (!ok) return;
+        noiDung: `Trang của Google sẽ mở ở thẻ mới. Chọn tài khoản Gmail chứa ảnh của studio, rồi đánh dấu ô cho phép xem và sửa tệp Drive.${t.email ? "<br><br>Nối xong là thay hẳn tài khoản cũ. Ảnh trên Drive cũ không mất, nhưng app sẽ thôi nhìn thấy chúng cho tới khi anh chia sẻ thư mục cho tài khoản mới." : ""}` });
+      if (!ok) { if (the) the.close(); return; }
       if (DEMO) { toast("Bản xem thử nên không mở trang nối thật."); return; }
-      window.open(CDN + "/noi", "_blank", "noopener");
+      try {
+        const SB = await kho(); if (!SB) throw new Error("Bạn cần đăng nhập lại");
+        const { data, error } = await SB.rpc("lm_kho_drive_ve"); if (error) throw error;
+        const dc = CDN + "/noi?ve=" + encodeURIComponent(data);
+        D.doiCho = true;                       // quay lại màn này thì đọc lại xem đã nối chưa
+        if (the) the.location.replace(dc); else window.open(dc, "_blank", "noopener");
+      } catch (e) {
+        if (the) the.close();
+        console.error("Google Drive", e);
+        toast(e.message || "Chưa mở được trang nối, thử lại sau ít giây.");
+      }
       return;
     }
 
@@ -342,6 +356,8 @@
     lam(b.dataset.dr, b);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && D.hop) dongHop(); });
+  // Nối xong ở thẻ Google rồi quay lại đây: đọc lại cho thấy tài khoản mới ngay
+  addEventListener("focus", () => { if (D.doiCho && dangODay()) { D.doiCho = false; nap(true); } });
 
   window.lmDrive = {
     ve: () => { if (!D.tt && !D.dangNap) nap(); ve(); },
