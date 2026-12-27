@@ -98,3 +98,45 @@ $$ declare ok boolean; begin
 revoke all on function lm_kho_drive_ve(), lm_drive_ve_dung(text) from public, anon, authenticated;
 grant execute on function lm_kho_drive_ve() to authenticated;
 grant execute on function lm_drive_ve_dung(text) to service_role;
+
+-- ---------- 7. Thư mục này chọn dưới tài khoản nào ----------
+-- Đổi tài khoản Google KHÔNG tự đổi thư mục: ảnh vẫn nằm nguyên chỗ cũ. Nhưng
+-- người dùng dễ tưởng là đổi theo, nên app phải hỏi lại. Ghi lại thư mục đang
+-- dùng được chốt dưới tài khoản nào; khác tài khoản đang nối thì app nhắc.
+alter table lm_drive_tt add column if not exists goc_tk text;
+
+create or replace function lm_kho_drive_giu_goc() returns void
+  language plpgsql security definer set search_path = public as
+$$ begin
+     if not (select lm_is_owner()) then
+       raise exception 'Chi chu studio chot duoc thu muc dong bo' using errcode = '42501';
+     end if;
+     update lm_drive_tt set goc_tk = (select email from lm_drive_the where id = 1) where id = 1;
+   end $$;
+
+revoke all on function lm_kho_drive_giu_goc() from public, anon;
+grant execute on function lm_kho_drive_giu_goc() to authenticated;
+
+-- lm_kho_drive() trả thêm goc_tk, lm_kho_drive_goc() chốt luôn tài khoản hiện tại
+create or replace function lm_kho_drive() returns jsonb
+  language sql stable security definer set search_path = public as
+$$ select case when (select lm_is_owner()) then jsonb_build_object(
+     'email',   (select email from lm_drive_the where id = 1),
+     'noi_luc', (select luc   from lm_drive_the where id = 1),
+     'goc_dat', (select goc_dat from lm_drive_tt where id = 1),
+     'goc_tk',  (select goc_tk  from lm_drive_tt where id = 1)) end $$;
+
+create or replace function lm_kho_drive_goc(p_id text) returns void
+  language plpgsql security definer set search_path = public as
+$$ begin
+     if not (select lm_is_owner()) then
+       raise exception 'Chi chu studio doi duoc thu muc dong bo' using errcode = '42501';
+     end if;
+     if p_id is null or p_id !~ '^[A-Za-z0-9_-]{10,}$' then
+       raise exception 'Ma thu muc Drive khong dung';
+     end if;
+     update lm_drive_tt
+        set goc_dat = p_id,
+            goc_tk  = (select email from lm_drive_the where id = 1)
+      where id = 1;
+   end $$;

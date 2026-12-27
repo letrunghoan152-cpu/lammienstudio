@@ -31,7 +31,7 @@
     email: "lammienstudio22@gmail.com",
     noiLuc: "2026-12-24T18:07:00+07:00",
     quyenConHan: true,
-    goc: "1gcoKbBwwiN78Gg3xrfy9FBztiqxZ16iy", gocTen: "2026",
+    goc: "1gcoKbBwwiN78Gg3xrfy9FBztiqxZ16iy", gocTen: "2026", gocTk: "",
     dangQuet: false,
     lanCuoi: new Date(Date.now() - 42 * 1000).toISOString(),
     quetXong: "2026-12-27T09:12:00+07:00",
@@ -85,7 +85,8 @@
     const tong = ds.reduce((t, r) => ({ tm: t.tm + 1, a: t.a + (r[3] || 0), v: t.v + (r[4] || 0), k: t.k + (r[5] || 0), b: t.b + Number(r[6] || 0) }),
       { tm: 0, a: 0, v: 0, k: 0, b: 0 });
     return {
-      email: (tk && tk.email) || "", noiLuc: (tk && tk.noi_luc) || "", gocDat: (tk && tk.goc_dat) || "", quyenConHan: !(tt && tt.loi && /invalid_grant|không còn cho/i.test(tt.loi)),
+      email: (tk && tk.email) || "", noiLuc: (tk && tk.noi_luc) || "", gocDat: (tk && tk.goc_dat) || "",
+      gocTk: (tk && tk.goc_tk) || "", quyenConHan: !(tt && tt.loi && /invalid_grant|không còn cho/i.test(tt.loi)),
       goc: (tt && tt.goc) || (cay && cay.goc) || "", gocTen: ten((tt && tt.goc) || (cay && cay.goc)) || "",
       dangQuet: !!(tt && tt.dang_quet), lanCuoi: tt && tt.lan_cuoi, quetXong: tt && tt.quet_xong,
       luot: (tt && tt.luot) || 0, buThem: (tt && tt.bu_them) || 0, boDi: (tt && tt.bo_di) || 0,
@@ -151,10 +152,18 @@
     </div>`;
   }
 
+  // Đổi tài khoản Google không làm ảnh chuyển sang Drive của tài khoản mới.
+  // Người dùng dễ tưởng là chuyển theo, nên hỏi lại cho rõ.
+  const canHoiGoc = (t) => !!t.email && !!t.goc && t.gocTk !== t.email;
   function theThuMuc(t) {
     return `<div class="card">
       <h2>Thư mục đồng bộ</h2>
       <p class="note" style="margin-top:-6px">App chỉ nhìn vào một thư mục tổng trên Drive. Mọi thứ nằm ngoài nó thì app không biết tới.</p>
+      ${canHoiGoc(t) ? `<div class="banner warn">
+        <b>Đang nối bằng ${esc(t.email)} — thư mục đồng bộ có đúng ý chưa?</b>
+        App vẫn đồng bộ thư mục <b>${esc(t.gocTen || t.goc)}</b>. Đổi tài khoản Google không làm ảnh chuyển sang Drive của tài khoản mới: ảnh nằm nguyên chỗ cũ, và app vẫn đọc được chừng nào tài khoản này còn xem được thư mục đó.
+        <div class="row" style="margin-top:10px"><button class="btn" data-dr="doi-goc">Chọn thư mục cho tài khoản này</button>
+          <button class="btn ghost" data-dr="giu-goc">Giữ thư mục này</button></div></div>` : ""}
       ${kv("Thư mục tổng", t.goc ? `<b>${esc(t.gocTen || "(chưa đọc được tên)")}</b> <a href="${driveTm(t.goc)}" target="_blank" rel="noopener">mở trên Drive</a>` : '<span class="tag w">chưa chọn</span>',
         t.goc ? "mã " + esc(t.goc) : "")}
       ${t.gocDat && t.gocDat !== t.goc ? `<div class="banner warn" style="margin-top:10px">Vừa đổi sang thư mục khác. Máy đồng bộ sẽ quét lại trong ít phút, trong lúc đó màn Quản lí album còn thiếu.</div>` : ""}
@@ -207,7 +216,8 @@
       <div class="f"><label for="drLink">Dán link thư mục trên Drive</label>
         <input id="drLink" value="${esc(D.nhap)}" placeholder="https://drive.google.com/drive/folders/..." autocapitalize="off" spellcheck="false">
         <div class="note">Mở thư mục trên Drive rồi chép thanh địa chỉ. Dán mã thư mục cũng được.</div></div>
-      <h3 style="margin-top:18px">Hoặc chọn trong thư mục đang đồng bộ</h3>
+      ${canHoiGoc(t) ? `<p class="note" style="margin:-4px 0 0">Đang nối bằng <b>${esc(t.email)}</b>. Mở Drive của tài khoản này, vào thư mục muốn đồng bộ rồi chép thanh địa chỉ dán vào ô trên.</p>` : ""}
+      <h3 style="margin-top:18px">Hoặc chọn trong thư mục đang đồng bộ${canHoiGoc(t) ? " (của tài khoản cũ)" : ""}</h3>
       <div class="drCay">${goc ? `<button type="button" class="drTm ${h.chon === goc.id ? "on" : ""}" data-drtm="${esc(goc.id)}">${ic("anh")}<span>${esc(goc.ten)}</span><small>${so(goc.anh)} ảnh</small></button>` + sau(goc.id, 1) : '<p class="note">Chưa đọc được cây thư mục.</p>'}</div>
       <div class="tkloi hidden" id="drLoi" role="alert"></div>
       <div class="row" style="margin-top:16px"><button class="btn ghost" data-drdong>Huỷ</button><span class="spacer"></span>
@@ -304,6 +314,14 @@
 
     if (viec === "doi-goc") { D.hop = { chon: t.goc }; D.nhap = ""; ve(); return; }
 
+    if (viec === "giu-goc") {
+      if (DEMO) { D.tt = { ...t, gocTk: t.email }; ghiDemo("Giữ nguyên thư mục cũ"); ve(); toast("Đã chốt giữ thư mục này (bản xem thử)"); return; }
+      return that(nut, "Đã chốt giữ thư mục này", async () => {
+        const SB = await kho(); if (!SB) throw new Error("Bạn cần đăng nhập lại");
+        const { error } = await SB.rpc("lm_kho_drive_giu_goc"); if (error) throw error;
+      });
+    }
+
     if (viec === "luu-tm") {
       const h = D.hop; if (!h) return;
       const loi = (m) => { const e = document.getElementById("drLoi"); if (e) { e.textContent = m; e.classList.remove("hidden"); } };
@@ -361,6 +379,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && D.hop) dongHop(); });
   // Nối xong ở thẻ Google rồi quay lại đây: đọc lại cho thấy tài khoản mới ngay
   addEventListener("focus", () => { if (D.doiCho && dangODay()) { D.doiCho = false; nap(true); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && D.doiCho && dangODay()) { D.doiCho = false; nap(true); } });
 
   window.lmDrive = {
     ve: () => { if (!D.tt && !D.dangNap) nap(); ve(); },
