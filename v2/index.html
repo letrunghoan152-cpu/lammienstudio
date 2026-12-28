@@ -155,6 +155,13 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .tt.giaoanh{background:var(--lm-primary-wash);color:var(--lm-primary);border-color:var(--lm-primary-line)}
 .tt.huy{background:#F1EEE7;color:#86837C;border-color:#E2DDD3}
 .tt.hoantien{background:var(--lm-bad-wash);color:var(--lm-bad);border-color:var(--lm-bad-line)}
+/* Trạng thái album, đứng cạnh trạng thái buổi chụp. Màu lấy từ Kho ảnh nên đặt thẳng vào thẻ. */
+.tt.alTt{padding-left:8px}
+.tt.alTt .alDot{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:5px;vertical-align:1px}
+.tt.alTrong{background:transparent;color:var(--lm-ink-muted);border-style:dashed;border-color:var(--lm-border);font-weight:500}
+.ttx.alTt{margin-left:6px;opacity:.9}
+.ttDoi{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ttDoi > .tt{margin-left:0}
 .ttbtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
 /* Hộp xác nhận riêng của app: khung sandbox chặn confirm() của trình duyệt */
 #hoiModal{z-index:170}   /* câu hỏi xác nhận luôn nổi trên cửa sổ đã mở nó */
@@ -1881,6 +1888,27 @@ const laNhanSu = ten => (S.cfg.staff||[]).some(x=>x.name===ten);
 function tenGoi(b){ const p=pkgOf(S.cfg,b.pkg); return p?p.name:(b.pkg||"Khác"); }
 const ttOf = b => (b && TT[b.trangThai]) ? b.trangThai : ((b && b.status==="cancel") ? "huy" : "giaoanh");
 const ttTen = b => TT[ttOf(b)];
+/* ===== HAI TRẠNG THÁI SONG SONG: BUỔI CHỤP VÀ ALBUM =====
+   Một buổi chụp đi theo ba bước: đã đặt cọc → đã chụp xong → đã giao ảnh (hoặc huỷ, hoàn tiền).
+   Album của buổi đó đi theo đường riêng sáu bước: chờ khách xem → khách đang chọn →
+   khách chọn xong → đang hậu kỳ → sẵn sàng bàn giao → đã bàn giao.
+   Hai việc chạy song song, nên ở đâu hiện trạng thái buổi thì hiện luôn trạng thái album.
+   Dữ liệu album do Kho ảnh (lm-khoanh.js) giữ, lấy qua window.lmAnhTT. */
+const xemDuocAlbum = () => laChu() || co("anh.xem.tatca") || co("anh.xem.cuaminh") || co("anh.quanly") || co("anh.album") || co("anh.hauky");
+const albCua = b => { const m=window.lmAnhTT; return (b && m) ? m.cua(b.id) : null; };
+const albMoTa = b => { const a=albCua(b), m=window.lmAnhTT; return (a && m) ? m.moTa(a.tt) : null; };
+/* Chip trạng thái album. nho: chỗ chật, chỉ còn chữ. trong: buổi chưa có album thì nói rõ ra. */
+function albChipHtml(b, {nho=false, trong=true}={}){
+  if(!xemDuocAlbum()) return "";
+  const m=albMoTa(b);
+  if(!m) return (trong && !nho) ? `<span class="tt alTrong" title="Buổi này chưa có album trong Kho ảnh">Chưa có album</span>` : "";
+  return nho
+    ? `<span class="ttx alTt" title="Album: ${esc(m[1])}" style="color:${m[2]}">${esc(m[1])}</span>`
+    : `<span class="tt alTt" title="Trạng thái album" style="background:${m[3]};color:${m[2]};border-color:${m[3]}"><i class="alDot" style="background:${m[2]}"></i>${esc(m[1])}</span>`;
+}
+/* Cặp chip dùng chung cho mọi màn: buổi chụp trước, album ngay sau */
+const ttDoiHtml = (b,o) => `<span class="tt ${ttOf(b)}" title="Trạng thái buổi chụp">${esc(ttTen(b))}</span>${albChipHtml(b,o)}`;
+const albTen = b => { const m=albMoTa(b); return m ? m[1] : "chưa có album"; };
 // Buổi có sinh doanh thu không
 const coDoanhThu = b => { const t=ttOf(b); return t!=="huy" && t!=="hoantien"; };
 // Vai này đã được chốt tiền chưa
@@ -3197,7 +3225,7 @@ function bkDongHtml(b,cfg,anT,xemCong){
   return `<tr tabindex="0" class="click bkRow ${huy?"cancel":""}" data-id="${esc(b.id)}">
     <td class="c1"><div class="kh">${av}<div class="kt">
       <div class="l1"><b>${hlight(b.customer||"—")}</b></div>
-      <div class="l2"><span class="tt ${t}">${esc(ttTen(b))}</span>${miss&&!huy?'<span class="tag w">thiếu thông tin</span>':""}</div>
+      <div class="l2 ttDoi">${ttDoiHtml(b)}${miss&&!huy?'<span class="tag w">thiếu thông tin</span>':""}</div>
       <div class="l3">${maHtml(b)}${sdt?`<span>${esc(sdt)}</span>`:""}</div></div></div></td>
     <td class="cdv"><span class="dv"><i class="${huy?"huy":"g"+g}"></i>${hlight((p1&&p1.name)||b.pkg||"—")}</span>${p2?`<span class="dv"><i class="g${goiSo(cfg,{pkg:b.pkg2})}"></i>${hlight(p2.name)}</span>`:""}
       ${xemCong?`<div class="sub">${fmtN(bookingCong(cfg,b))} công${extras?" · "+esc(extras):""}</div>`:(extras?`<div class="sub">${esc(extras)}</div>`:"")}</td>
@@ -4244,7 +4272,7 @@ function openBooking(b){
   S.ctXem = b.id;
   const sua = (CT.id===b.id && CT.draft) ? CT.sec : null;
   $("bkSheet").className="sheet wide";
-  $("bkSheet").innerHTML=`<div class="head"><div><h2>${esc(bookingLabel(b))}</h2><span class="note"><span class="tt ${t}">${esc(TT[t])}</span> ${esc(moTa)}${isMiss(b)?' <span class="tag w">thiếu thông tin</span>':""}</span></div><button class="close" data-close title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>${b.ma?`<div class="maBox"><span class="note">Mã đơn</span><span class="ma">${esc(b.ma)}</span><button type="button" data-chepma="${esc(b.ma)}">Chép mã</button></div>`:""}
+  $("bkSheet").innerHTML=`<div class="head"><div><h2>${esc(bookingLabel(b))}</h2><span class="note"><span class="tt ${t}" title="Trạng thái buổi chụp">${esc(TT[t])}</span>${albChipHtml(b)} ${esc(moTa)}${isMiss(b)?' <span class="tag w">thiếu thông tin</span>':""}</span></div><button class="close" data-close title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>${b.ma?`<div class="maBox"><span class="note">Mã đơn</span><span class="ma">${esc(b.ma)}</span><button type="button" data-chepma="${esc(b.ma)}">Chép mã</button></div>`:""}
     ${canEditMonth()?`<div class="ttbtns">${ttNutHtml(b)}</div>`:""}
 
     <div class="fvSec"><div class="fvHd"><span class="t">Khách và lịch</span><span class="spacer"></span>${ctNutSua("lich")}</div>
@@ -4925,7 +4953,7 @@ function moKhach(id){
         <td><b>${esc((b.date||"").slice(8,10))}.${esc((b.date||"").slice(5,7))}</b><div class="note">${esc((b.date||"").slice(0,4))}${b.time?" · "+esc(timeLabel(b.time)):""}</div></td>
         <td>${b.ma?maHtml(b)+" ":""}${esc(b.tenJob||(pkgOf(S.cfg,b.pkg)||{}).name||b.pkg||"—")}<div class="nsO">${whoShort(b,S.cfg).names.map(n=>nsTag(n)).join("")||'<span class="note">chưa phân công</span>'}</div></td>
         ${anT?"":`<td class="n">${fmt(bookingTotal(b))}${bookingOwed(b)>0?`<div class="note" style="color:var(--warn)">nợ ${fmt(bookingOwed(b))}</div>`:""}</td>`}
-        <td><span class="tt ${ttOf(b)}">${esc(ttTen(b))}</span></td></tr>`).join("")}
+        <td class="ttDoi">${ttDoiHtml(b,{trong:false})}</td></tr>`).join("")}
       </table></div><p class="note" style="margin-top:6px">Bấm một dòng để mở chi tiết buổi đó.</p>`
       :'<p class="note">Chưa có buổi chụp nào.</p>'}
     ${nhatKyHtml(k.id)}
@@ -6836,11 +6864,11 @@ function pcEvHtml(o, hh, nho){
   const ten=b.customer||pcTen(b);
   const ns = nho ? [...new Set(ng.map(p=>p.ten))].map(n=>`<i class="nsD ns${nsSo(n)}">${esc(n)}</i>`).join("")
                  : ng.map(p=>nsTag(p.ten,{vai:p.vai.replace(" · thuê ngoài",""),ngoai:p.ngoai})).join("");
-  const tip=esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+(b.time||"")+"–"+p2hm(pcTo(b))+" · "+TT[tt]+(ng.length?" · "+ng.map(p=>p.ten+" ("+p.vai+")").join(", "):""));
+  const tip=esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+(b.time||"")+"–"+p2hm(pcTo(b))+" · "+TT[tt]+" · album: "+albTen(b)+(ng.length?" · "+ng.map(p=>p.ten+" ("+p.vai+")").join(", "):""));
   return `<button type="button" class="pcEv ${mauGoi(b)} ${tt}${nho?" sm":""}" data-id="${esc(b.id)}"
      style="top:${top}px;height:${cao}px;left:calc(${(lane*w).toFixed(4)}% + 3px);width:calc(${w.toFixed(4)}% - 6px)" title="${tip}">
      ${nho?"":'<span class="r1">'}<b class="nm">${esc(ten)}</b><span class="gi">${gio}</span>`
-   + (nho ? `<span class="ttx ${tt}">${esc(TT[tt])}</span>` : `<span class="tt ${tt}">${esc(TT[tt])}</span></span>`)
+   + (nho ? `<span class="ttx ${tt}">${esc(TT[tt])}</span>${albChipHtml(b,{nho:true})}` : `<span class="tt ${tt}">${esc(TT[tt])}</span>${albChipHtml(b,{trong:false})}</span>`)
    + (ns ? `<span class="${nho?"ns":"nsO"}">${ns}</span>` : "") + `</button>`;
 }
 function pcLanHtml(evs, lo, hi, hh, nho, ngay){
@@ -6872,7 +6900,7 @@ function pcTuanGon(all, ngays){
     const e=all.filter(b=>b.date===ds).sort((a,b)=>pcFrom(a)-pcFrom(b));
     return `<section class="${ds===t?"td":""}${e.length?"":" trong"}"><h3>${PC_THU[pcD(ds).getDay()]}, ${pcDM(ds)}<span>${e.length?`${e.length} buổi`:"trống"}</span></h3>`
       + e.map(b=>{ const tt=ttOf(b), ng=pcPeople(b);
-        return `<button type="button" class="pcEv ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}"><span class="r1"><b class="nm">${esc(b.customer||pcTen(b))}</b><span class="tt ${tt}">${esc(TT[tt])}</span></span>
+        return `<button type="button" class="pcEv ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}"><span class="r1"><b class="nm">${esc(b.customer||pcTen(b))}</b><span class="tt ${tt}">${esc(TT[tt])}</span>${albChipHtml(b,{trong:false})}</span>
           <span class="gi">${esc(b.time||"")} – ${esc(p2hm(pcTo(b)))} · ${esc(tenGoi(b))}</span>${ng.length?`<span class="nsO">${ng.map(p=>nsTag(p.ten,{ngoai:p.ngoai})).join("")}</span>`:""}</button>`; }).join("")+`</section>`;
   }).join("")+`</div>`;
 }
@@ -6921,7 +6949,7 @@ function pcTheoThang(all){
     h+=`<div class="cell ${ds===t?"today":""}" data-day="${ds}"><span class="dn">${d}</span>`
       + e.slice(0,CAP).map(b=>{
           const tt=ttOf(b);
-          return `<span class="pill ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}" title="${esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+TT[tt])}"><b>${esc(b.time||"—")}</b><span>${esc(b.customer||pcTen(b))}</span></span>`;
+          return `<span class="pill ${mauGoi(b)} ${tt}" data-id="${esc(b.id)}" title="${esc((b.ma?b.ma+" · ":"")+pcTen(b)+" · "+tenGoi(b)+" · "+TT[tt]+" · album: "+albTen(b))}"><b>${esc(b.time||"—")}</b><span>${esc(b.customer||pcTen(b))}</span></span>`;
         }).join("")
       + (e.length>CAP?`<span class="more">+${e.length-CAP} lịch khác</span>`:"")
       + `</div>`;
@@ -7139,6 +7167,14 @@ function subscribeMonth(){
     S.unsubs.push(S.db.doc("bal/"+prevMonth(m)).onSnapshot(d=>{S.balPrev=d.exists?d.data():null; render();},onErr));
   }
   napToanBoBuoi();
+  /* Trạng thái album: lấy một bảng gọn để mọi màn hiện được hai trạng thái song song.
+     Đổi ở Kho ảnh thì vẽ lại, cho hai bên luôn khớp nhau.
+     Không chặn theo quyền ở đây: lúc mới mở trang, cài đặt nhân sự chưa về nên chưa biết ai có
+     quyền gì. Máy chủ đã lọc sẵn — ai không được xem album nào thì nhận về danh sách rỗng. */
+  if(window.lmAnhTT){
+    if(!S.ngheAlb){ S.ngheAlb=1; window.lmAnhTT.khiDoi(()=>render()); }
+    window.lmAnhTT.nap(true).then(()=>render());
+  }
 }
 
 /* ===== thu gọn thẻ =====

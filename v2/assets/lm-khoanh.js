@@ -114,6 +114,12 @@ function dsBk(){
   return bkNho=[...KS.bk.map(b=>({max:15,rt:t,nguoi:t,...b})),...v2.sort((a,b)=>b.ngay.localeCompare(a.ngay))];
 }
 const mo=n=>/xem|chon/.test(n.al.tt);            /* khách còn được chọn ảnh? */
+/* ---------- Trạng thái buổi chụp, hiện song song với trạng thái album ----------
+   Tra thẳng trong danh sách buổi của v2, kể cả buổi đã huỷ hay hoàn tiền —
+   chính chỗ lệch ấy mới là chỗ cần nhìn thấy. */
+const ttBuoi=n=>{const id=n&&n.al&&n.al.bk; if(!id||typeof khNguon!=='function')return '';
+  const b=khNguon().find(x=>x.id===id); return b&&typeof ttOf==='function'?ttOf(b):''};
+const chipBuoi=(n,them='')=>{const t=ttBuoi(n); return t?`<span class="tt ${t}${them?' '+them:''}" title="Trạng thái buổi chụp">${esc(ttTen({trangThai:t}))}</span>`:''};
 /* Booking: mỗi buổi chụp chỉ gắn với một album */
 if(!KS.bk)KS.bk=[['A','0900 555 001',-2,10,'Áo dài'],['B','0900 555 002',-5,7,'Mẹ và con gái'],['C','0900 555 003',-1,10,'Couple'],['D','0900 555 004',0,10,'Mẹ và con gái'],['E','0900 555 005',1,14,'Áo dài Tết']].map(([k,tel,a,b,goi])=>({id:'bk'+k,kh:'Khách mẫu '+k,tel,ngay:off0(a),han:off0(a+b),goi}));
 KS.nt=KS.nt||[];
@@ -211,7 +217,7 @@ function ganAlbum(){for(const k in N){const n=N[k];if(n.sh){delete n.sh;delete n
     for(const k of ['kh','tel','ngay'])Object.defineProperty(n.al,k,{enumerable:true,configurable:true,get:()=>(dsBk().find(b=>b.id===a.booking_id)||{})[k]||''});
     const h=a.thu_muc_hk&&N[a.thu_muc_hk];if(h)h.ed=1;
     for(const f of a.chon||[])if(N[f.id]){N[f.id].pick=1;if(f.ghi_chu)N[f.id].note=f.ghi_chu}else if(N[f.cha])N[f.id]=tuDong(f)}
-  KS.nt=BAO.map(b=>({id:b.id,to:b.den==='sale'?'sale':'rt1',al:(AL.get(b.album_id)||{}).thu_muc,tx:b.noi_dung,t:Date.parse(b.luc),rd:b.doc?1:0}));IDX=null}
+  KS.nt=BAO.map(b=>({id:b.id,to:b.den==='sale'?'sale':'rt1',al:(AL.get(b.album_id)||{}).thu_muc,tx:b.noi_dung,t:Date.parse(b.luc),rd:b.doc?1:0}));IDX=null;daTT=true;dungTT()}
 /* Ghi lên bảng album. Xong thì lấy lại đúng dữ liệu của máy chủ */
 const loiAlbum=e=>/CHUA_CO_ANH_HK/.test(e.message)?'Tải ảnh đã chỉnh lên album hậu kỳ trước nhé':e.code==='23505'?(/booking/.test(e.message)?'Booking này đã có album. Nếu không thấy thì thư mục của nó đang ở trong thùng rác':'Thư mục này đã có album'):e.code==='42501'?'Bạn chưa có quyền làm việc này':e.dung||/^(Mất mạng|Google|Máy chủ|Bạn)/.test(e.message)?e.message:loiGon(e);
 async function ghiA(f){try{const {error}=await f();if(error)throw error;await napAlbum();if(dangODay())draw();return true}catch(e){console.error('Kho ảnh',e);toast(loiAlbum(e));return false}}
@@ -351,7 +357,7 @@ function thuLai(){const u=U;if(!u||!u.hong.length)return;u.end=0;u.sm=[];u.q=u.h
 /* ---------- Đổi trạng thái, báo việc ---------- */
 const note=(to,n,tx)=>KS.nt.unshift({id:newId('n'),to,al:n.id,tx,t:Date.now()});
 const log=(n,who,tx,me)=>(n.al.log=n.al.log||[]).push({t:Date.now(),who,tx,me});
-function setTT(n,k,who){const a=n.al,o=a.tt;if(o===k)return;a.tt=k;log(n,who,`chuyển sang “${tt3(k)[1]}”`);
+function setTT(n,k,who){const a=n.al,o=a.tt;if(o===k)return;a.tt=k;log(n,who,`chuyển sang “${tt3(k)[1]}”`);dungTT();
   if(k==='xong')note('rt1',n,`Khách chọn xong ${picks(n.id).length} ảnh, chờ bạn nhận hậu kỳ`);
   if(k==='chon'&&ti(o)>1)note('rt1',n,'Album mở lại cho khách chọn, tạm dừng sửa');
   if(k==='hk'&&!kids(n.id,'f').some(x=>x.ed)){const id=newId('f'),src=kids(n.id,'f').filter(x=>picks(x.id).length);N[id]={id,t:'f',name:'Hậu kỳ',p:n.id,ed:1};src.forEach(x=>{const k=newId('f');N[k]={id:k,t:'f',name:x.name,p:id}})}
@@ -387,7 +393,7 @@ const nxt=n=>{if(role==='xem')return'';const t=n.al.tt,rt=/^rt/.test(role),sa=ro
   return t==='xem'||t==='chon'?(rt?'':B('data-a="share"',ic('link')+(t==='xem'?'Gửi link cho khách':'Nhắc khách chọn'))):t==='xong'?(rt?'':L)+(sa?'':B('data-nx="hk"','Tạo album hậu kỳ')):t==='hk'?(rt?'':L)+(sa?'':B('data-nx="sg"'+(edF(n)&&soHK(edF(n).id)?'':' disabled title="Tải ảnh đã chỉnh lên trước"'),'Sẵn sàng bàn giao')):t==='sg'?(rt?'':B('data-a="share"',ic('link')+'Gửi ảnh cho khách'))+(sa?'':B('data-nx="giao"','Đã bàn giao',rt?'':'g')):rt?'':L};
 const when=(n,k)=>{const l=(n.al.log||[]).filter(x=>x.tx.includes(`“${tt3(k)[1]}”`)).pop();return l?new Date(l.t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}):''};
 const head=n=>{const A=n.al,cv=cover(n),dd=due(n),i=ti(A.tt),f=(l,v,c='')=>v?`<div><dt>${l}</dt><dd class="${c}">${esc(v)}</dd></div>`:'',m=(A.log||[]).filter(x=>x.me).length;
-  return `<section class="hd" aria-label="Thông tin album"><div class="hi">${cv?`<img src="${pic(cv)}" alt="Ảnh bìa">`:''}<div class="hx"><h1>${esc(A.kh||n.name)}</h1><dl>${f('Ngày chụp',vn(A.ngay))}${f('Hạn trả',A.han?vn(A.han)+(A.tt==='giao'?'':', '+dd[0].toLowerCase()):'Chưa có','du '+dd[1])}${f('Ảnh chọn',soChon(n)+(n.sh.max?' / '+n.sh.max:'')+' ảnh')}<div><dt>Hậu kỳ</dt><dd>${hkN(n)}</dd></div></dl></div><div class="ha">${nxt(n)}<button class="b n" data-a="talk" aria-label="Trao đổi">${ic('chat')}${m||''}</button><button class="b n ic1" data-m="${n.id}" aria-label="Thao tác khác">${ic('dots')}</button></div></div><ol class="sp6">${TT.map(([k,l],j)=>`<li class="${j<i?'d':j===i?'d c':''}"><button data-tk="${k}" ${canTT(k)||j===i?'':'disabled'} ${j===i?'aria-current="step"':`title="Chuyển sang ${l}"`}><i></i><span>${l}</span>${j<=i&&when(n,k)?`<small>${when(n,k)}</small>`:''}</button></li>`).join('')}</ol></section>`};
+  return `<section class="hd" aria-label="Thông tin album"><div class="hi">${cv?`<img src="${pic(cv)}" alt="Ảnh bìa">`:''}<div class="hx"><h1>${esc(A.kh||n.name)}</h1><dl><div><dt>Buổi chụp</dt><dd>${chipBuoi(n)||'<span class="note">chưa gắn buổi</span>'}</dd></div>${f('Ngày chụp',vn(A.ngay))}${f('Hạn trả',A.han?vn(A.han)+(A.tt==='giao'?'':', '+dd[0].toLowerCase()):'Chưa có','du '+dd[1])}${f('Ảnh chọn',soChon(n)+(n.sh.max?' / '+n.sh.max:'')+' ảnh')}<div><dt>Hậu kỳ</dt><dd>${hkN(n)}</dd></div></dl></div><div class="ha">${nxt(n)}<button class="b n" data-a="talk" aria-label="Trao đổi">${ic('chat')}${m||''}</button><button class="b n ic1" data-m="${n.id}" aria-label="Thao tác khác">${ic('dots')}</button></div></div><ol class="sp6">${TT.map(([k,l],j)=>`<li class="${j<i?'d':j===i?'d c':''}"><button data-tk="${k}" ${canTT(k)||j===i?'':'disabled'} ${j===i?'aria-current="step"':`title="Chuyển sang ${l}"`}><i></i><span>${l}</span>${j<=i&&when(n,k)?`<small>${when(n,k)}</small>`:''}</button></li>`).join('')}</ol></section>`};
 /* Album hậu kỳ: kéo ảnh đã chỉnh vào từng set */
 const hkBox=n=>{const e=edF(n);if(!e||ti(n.al.tt)<2)return'';const sub=kids(e.id,'f'),tg=sub.length?sub:[e];
   return `<section class="hk"><div class="gh2"><h2>Hậu kỳ</h2><span>${/sg|giao/.test(n.al.tt)?'Khách đang xem được':'Khách chưa thấy cho tới khi bàn giao'}</span>${soHK(e.id)||n.al.tt!=='hk'?`<button class="lnk" data-go="${e.id}">Mở thư mục</button>`:'<button class="lnk" data-bohk>Bỏ album này</button>'}</div><div class="hkg">${tg.map(t=>{const k=soHK(t.id),o=sub.length?kids(n.id,'f').find(x=>x.name===t.name&&!x.ed):n,m=o?picks(o.id).length:0;return `<button class="hkt ${m&&k>=m?'ok':''}" data-upto="${t.id}" data-to="${t.id}">${ic(m&&k>=m?'tick':'up')}<span><b>${esc(t===e?'Ảnh đã chỉnh':t.name)}</b><small>Kéo ảnh đã chỉnh vào đây</small></span><em>${m?k+' / '+m:k} ảnh</em></button>`}).join('')}</div></section>`};
@@ -404,7 +410,7 @@ const doDau=()=>{const c=$('#top').offsetHeight;if(c)$('#studio').style.setPrope
 function ghimDau(){if(window.ResizeObserver)new ResizeObserver(doDau).observe($('#top'),{box:'border-box'})}
 /* Đổi bộ lọc, đổi trang khi đang cuộn sâu: đưa danh sách mới về đầu, ngay dưới phần ghim */
 let xemCu='';function veDauDS(){const k=[mode,cur,flt,srt,gc,af,view,$('#q').value.trim()].join('|');if(k===xemCu)return;xemCu=k;const l=$('#body').getBoundingClientRect().top-$('#bar').getBoundingClientRect().bottom;if(l<-1)scrollBy(0,l)}
-function draw(){if(mode==='pick'&&!shareOf(cur))mode='all';
+function draw(){if(mode==='pick'&&!shareOf(cur))mode='all';dungTT();
   /* thanh "Đã chọn" thấp hơn thanh thường: giữ nguyên chiều cao để ảnh không nhảy lúc bấm chọn */
   const thanh=$('#bar');if(!sel.size)thanh.style.minHeight='';else if(!thanh.style.minHeight&&innerWidth>900)thanh.style.minHeight=thanh.getBoundingClientRect().height+'px';
   const mine=KS.nt.filter(x=>cuaVai(x)&&!x.rd&&N[x.al]&&thay(N[x.al])).length,rt=/^rt/.test(role);$('#bell').innerHTML=ic('bellq')+(mine?`<i>${mine}</i>`:'');/* bỏ ô chọn vai của bản mẫu: v2 đã có phân quyền */
@@ -424,7 +430,7 @@ function draw(){if(mode==='pick'&&!shareOf(cur))mode='all';
   if(mode==='bin'){const d=Object.values(N).filter(n=>n.del&&(tatCa||thay(n)));h=d.length?sec('',d.filter(n=>n.t==='f'),d.filter(n=>n.t!=='f')):THAT&&!racSan?'<div class="emp"><b>Đang mở thùng rác</b></div>':'<div class="emp"><b>Thùng rác trống</b></div>';}
   else if(mode==='star'&&!q){const r=Object.values(N).filter(n=>n.st&&!dead(n)&&(tatCa||thay(n))).sort(byName);h=r.length?sec('',r.filter(n=>n.t==='f'),r.filter(n=>n.t!=='f')):'<div class="emp"><b>Chưa gắn sao mục nào</b>Bấm dấu ba chấm trên thư mục hoặc tệp, chọn “Gắn sao”.</div>';}
   else if(mode==='alb'&&!q){const L=albs(),l=L.filter(n=>!af||n.al.tt===af),ac={xem:['Gửi link',1],chon:['Nhắc khách',1],xong:['Tạo album hậu kỳ',0,1],hk:['Xem tiến độ',0],sg:['Gửi ảnh cho khách',1,1],giao:['Mở album',0]};
-    h=`<div class="pipe" role="group" aria-label="Lọc theo trạng thái">${TT.map(t=>{const c=L.filter(n=>n.al.tt===t[0]).length;return `<button class="${af===t[0]?'on':c?'':'z'}" aria-pressed="${af===t[0]}" data-af="${af===t[0]?'':t[0]}"><b>${c}</b><span>${dot(t[0])}${t[1]}</span></button>`}).join('')}</div>`+(l.length?`<div class="at"><div class="al ah"><span>Album</span><span>Hạn trả</span><span>Trạng thái</span><span>Ảnh chọn</span><span>Hậu kỳ</span><span>Việc tiếp theo</span></div>${l.map(n=>{const c=cover(n),d=due(n),t=n.al.tt,a=role==='xem'?['Mở album',0]:rt?[t==='xong'?'Tạo album hậu kỳ':'Mở album',0,t==='xong']:ac[t];return `<div class="al" data-go="${n.id}"><div class="a1">${c?`<img src="${pic(c)}" alt="">`:ic('folder')}<span><button class="nb0" data-go="${n.id}">${esc(n.al.kh||n.name)}</button><small>${esc(n.name)}</small></span></div><span class="a2"><b>${n.al.han?vn(n.al.han).replace(/\/\d{4}$/,''):'Chưa có'}</b><small class="du ${d[1]}">${n.al.han?d[0]:'Bấm để đặt hạn'}</small></span><span class="a3"><button class="ka-chip" ${chip(t)} data-tt="${n.id}" aria-label="Đổi trạng thái, đang là ${tt3(t)[1]}">${tt3(t)[1]}${ic('down')}</button></span><span class="ka-a4">${soChon(n)} / ${n.sh.max||so(soAnh(n.id))}</span><span class="a5">${hkN(n)}</span><span class="a6"><button class="b ${a[2]?'':'n'}" ${a[1]?`data-shr="${n.id}"`:`data-go="${n.id}"`}>${a[0]}</button></span></div>`}).join('')}</div>`:THAT&&!sanSang?dangMo():THAT&&!L.length?'<div class="emp"><b>Chưa có album nào</b>Bấm “Tạo album”, chọn thư mục ảnh của khách rồi chọn booking.</div>':'<div class="emp"><b>Không có album nào ở đây</b></div>');}
+    h=`<div class="pipe" role="group" aria-label="Lọc theo trạng thái">${TT.map(t=>{const c=L.filter(n=>n.al.tt===t[0]).length;return `<button class="${af===t[0]?'on':c?'':'z'}" aria-pressed="${af===t[0]}" data-af="${af===t[0]?'':t[0]}"><b>${c}</b><span>${dot(t[0])}${t[1]}</span></button>`}).join('')}</div>`+(l.length?`<div class="at"><div class="al ah"><span>Album</span><span>Hạn trả</span><span>Album · buổi chụp</span><span>Ảnh chọn</span><span>Hậu kỳ</span><span>Việc tiếp theo</span></div>${l.map(n=>{const c=cover(n),d=due(n),t=n.al.tt,a=role==='xem'?['Mở album',0]:rt?[t==='xong'?'Tạo album hậu kỳ':'Mở album',0,t==='xong']:ac[t];return `<div class="al" data-go="${n.id}"><div class="a1">${c?`<img src="${pic(c)}" alt="">`:ic('folder')}<span><button class="nb0" data-go="${n.id}">${esc(n.al.kh||n.name)}</button><small>${esc(n.name)}</small></span></div><span class="a2"><b>${n.al.han?vn(n.al.han).replace(/\/\d{4}$/,''):'Chưa có'}</b><small class="du ${d[1]}">${n.al.han?d[0]:'Bấm để đặt hạn'}</small></span><span class="a3"><button class="ka-chip" ${chip(t)} data-tt="${n.id}" aria-label="Đổi trạng thái album, đang là ${tt3(t)[1]}">${tt3(t)[1]}${ic('down')}</button>${chipBuoi(n,'alBuoi')}</span><span class="ka-a4">${soChon(n)} / ${n.sh.max||so(soAnh(n.id))}</span><span class="a5">${hkN(n)}</span><span class="a6"><button class="b ${a[2]?'':'n'}" ${a[1]?`data-shr="${n.id}"`:`data-go="${n.id}"`}>${a[0]}</button></span></div>`}).join('')}</div>`:THAT&&!sanSang?dangMo():THAT&&!L.length?'<div class="emp"><b>Chưa có album nào</b>Bấm “Tạo album”, chọn thư mục ảnh của khách rồi chọn booking.</div>':'<div class="emp"><b>Không có album nào ở đây</b></div>');}
   else if(q&&THAT)h=timVe(q);
   else if(q){const r=Object.values(N).filter(n=>n.id!=='root'&&!dead(n)&&(tatCa||thay(n))&&(n.name+' '+(n.note||'')).toLowerCase().includes(q));h=r.length?sec('',r.filter(n=>n.t==='f'),r.filter(n=>n.t!=='f').slice(0,200)):'<div class="emp"><b>Không tìm thấy</b>Thử tên khách, ngày chụp hoặc số ảnh.</div>';}
   else{
@@ -625,5 +631,49 @@ function dong(){
   lb=null; $('#lb').hidden=true; $('#ka-menu').hidden=true; if(D.open) D.close();
   if(cl){ cl=null; $('#studio').hidden=false; $('#client').hidden=true; document.body.classList.remove('incl'); }
 }
+/* ---------- Trạng thái album, cho các màn khác của v2 dùng ----------
+   Lịch chụp, hồ sơ khách và màn phân công cần biết album của một buổi đang ở bước nào,
+   mà không phải mở cả Kho ảnh. Nên giữ riêng một bảng gọn: buổi chụp → trạng thái album. */
+const TTBK=new Map(),ngheTT=[];let dauTT='';
+/* Chỉ báo khi bảng thật sự đổi, kẻo v2 vẽ lại → màn này vẽ lại → lại báo, thành vòng quẩn */
+function baoTT(){
+  const dau=[...TTBK].map(([k,v])=>k+':'+v.tt).sort().join('|');
+  if(dau===dauTT) return; dauTT=dau;
+  ngheTT.forEach(f=>{try{f()}catch(e){console.error('Trạng thái album',e)}});
+}
+function dungTT(){                       /* dựng lại bảng từ dữ liệu đang có sẵn trong màn này */
+  TTBK.clear();
+  if(THAT){ for(const a of AL.values()) if(a.booking_id) TTBK.set(a.booking_id,{tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||''}); }
+  else for(const n of Object.values(N)) if(n.sh&&n.al&&n.al.bk&&!dead(n)) TTBK.set(n.al.bk,{tt:n.al.tt,ma:n.sh.key,thu_muc:n.id,han:n.al.han||''});
+  baoTT(); return TTBK;
+}
+let dangTT=null,daTT=false;
+/* Hỏi máy chủ đúng một bảng gọn, không kéo theo ảnh khách chọn hay nhật ký.
+   RLS đã lọc sẵn: ai xem được album nào thì chỉ thấy album ấy. */
+async function napTT(lai){
+  if(!THAT) return dungTT();
+  if(daTT&&!lai) return TTBK;
+  if(dangTT) return dangTT;
+  return dangTT=(async()=>{
+    try{
+      const c=window.claude, sb=SB||(c&&c.kho?await c.kho():null);
+      if(!sb) return TTBK;
+      const {data,error}=await sb.from('lm_album').select('booking_id,trang_thai,ma,thu_muc,han_tra');
+      if(error) throw error;
+      TTBK.clear();
+      for(const a of data||[]) if(a.booking_id) TTBK.set(a.booking_id,{tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||''});
+      daTT=true; baoTT();
+    }catch(e){ console.error('Trạng thái album',e) }
+    finally{ dangTT=null }
+    return TTBK;
+  })();
+}
+window.lmAnhTT={
+  buoc:TT,                               /* 6 bước của album, theo đúng thứ tự công việc */
+  moTa:k=>tt3(k)||null,                  /* [mã, tên, màu chữ, màu nền] */
+  cua:bk=>TTBK.get(bk)||null,            /* album của một buổi chụp, null là chưa có */
+  nap:napTT,
+  khiDoi:f=>{ if(typeof f==='function') ngheTT.push(f) }
+};
 window.lmKhoAnh={ve,thuMuc,moThuMuc,dong};
 })();

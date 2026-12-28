@@ -299,6 +299,10 @@ body.incl #tab-kho #ka-toast{bottom:98px}
 #tab-kho .hx dl{display:flex;flex-wrap:wrap;gap:10px 30px;margin:14px 0 0}
 #tab-kho .hx dt{font-size:13px;color:#5E6069}
 #tab-kho .hx dd{margin:0;font-weight:600;font-size:14px}
+/* Trạng thái buổi chụp, đứng song song với trạng thái album */
+#tab-kho .hx dd > .tt{margin-left:0;vertical-align:0}
+#tab-kho .a3 .tt.alBuoi{display:block;width:max-content;margin:5px 0 0;font-size:12px;padding:2px 8px}
+
 #tab-kho .ha{display:flex;flex-wrap:wrap;gap:8px}
 #tab-kho .ic1{padding:9px 11px}
 #tab-kho .sp6{list-style:none;margin:0;padding:14px 22px 14px;background:var(--lm-surface-alt);border-top:1px solid #EFEBE3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px}
