@@ -150,6 +150,23 @@ console.log('\n6. Trình duyệt và đăng nhập Google');
   const r = await d.drive('/files'); kt('dùng quyền đã lưu, Drive nghẽn thì tự thử lại', [gui.at(-1).refresh_token, r.ok, lan], ['rt', 1, 3]);
   await mo(xong, ck); gOk = false; google = { error: 'invalid_grant' }; kt('mất quyền thì nhắc nối lại', /đăng nhập lại/.test(await loi(() => d.drive('/files'))));
   kt('thiếu khoá thì trang nối báo, không chạy', (await noi(new Request('https://w.dev/noi?ve=ve-that'), { ...env, GOOGLE_CLIENT_SECRET: '' }, gia)).status, 503);
+  { // Đổi tài khoản: bản sao worker đang chạy sẵn phải bỏ khoá nhớ, không gõ cửa bằng khoá cũ
+    gOk = true; google = { access_token: 'khoa-cu', expires_in: 3600, refresh_token: 'rt', scope: du };
+    ma = 'the-cua-tai-khoan-cu';
+    const d2 = dungCu(env, gia);
+    await d2.drive('/files'); const lan1 = gui.at(-1).refresh_token;
+    google = { ...google, access_token: 'khoa-moi' };
+    ma = 'the-cua-tai-khoan-moi';          // chủ studio vừa nối tài khoản khác
+    const soNgay = gui.length; await d2.drive('/files');
+    kt('trong 30 giây đầu vẫn dùng khoá nhớ, không gọi Google thêm', gui.length, soNgay);
+    // Giả bộ 31 giây trôi qua: khoá cũ còn hạn cả tiếng, chỉ hết cữ soi lại thẻ
+    const nowCu = Date.now; Date.now = () => nowCu() + 31e3;
+    try { await d2.drive('/files'); } finally { Date.now = nowCu; }
+    const lan2 = gui.at(-1).refresh_token;
+    kt('soi lại thấy thẻ đổi thì xin khoá mới, không dùng khoá nhớ', [lan1, lan2], ['the-cua-tai-khoan-cu', 'the-cua-tai-khoan-moi']);
+    const soCu = gui.length; await d2.drive('/files');
+    kt('thẻ không đổi thì vẫn dùng khoá nhớ, không xin lại', gui.length, soCu);
+  }
   kt('nhận đúng loại tệp', [loai({ mimeType: 'video/quicktime' }), loai({ mimeType: 'image/png' })], ['video', 'anh']);
 }
 console.log(`\n${dat} đạt, ${hong} hỏng`); process.exit(hong ? 1 : 0);

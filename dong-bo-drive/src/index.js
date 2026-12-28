@@ -4,7 +4,9 @@ import { tai, taoLink, cors, loi } from './tai.js';
 import { sua } from './sua.js';
 import { khach } from './khach.js';
 
-let the = { t: '', het: 0 };
+let the = { t: '', het: 0, ma: '' };
+let soatLuc = 0;                      // lần cuối soi lại thẻ trong kho
+const boNhoThe = () => { the = { t: '', het: 0, ma: '' }; soatLuc = 0; };
 const QUYEN = 'https://www.googleapis.com/auth/drive';
 const DU = env => env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY;
 const SAN = env => DU(env) && env.THU_MUC_TONG;   // đủ khoá và đã chọn thư mục thì mới chạy
@@ -17,14 +19,20 @@ const doiThe = async (goi, env, ts) => {
 // Đăng nhập bằng quyền mà tài khoản Gmail của studio đã cho ở trang /noi.
 // Gmail thường không dùng được service account: tài khoản máy không có dung lượng để tải ảnh lên.
 async function layThe(env, goi, kho) {
-  if (the.t && Date.now() < the.het) return the.t;
+  // Khoá vào Drive sống gần một tiếng. Nhớ suông thì đổi tài khoản xong, bản sao
+  // worker nào đang chạy sẵn vẫn gõ cửa Drive bằng khoá của tài khoản cũ — 27/12/2026
+  // đã dính đúng chuyện này, app báo "không lỗi" trong khi chỉ đọc được 2.564 trên
+  // 143.625 mục. Nên cứ 30 giây soi lại thẻ trong kho một lần; thẻ đổi là bỏ khoá nhớ.
+  if (the.t && Date.now() < the.het && Date.now() - soatLuc < 3e4) return the.t;
   const ma = await kho('lm_drive_the_doc', {});
-  if (!ma) throw new Error('Chưa nối Google Drive. Mở trang nối và đăng nhập bằng tài khoản studio.');
+  if (!ma) { boNhoThe(); throw new Error('Chưa nối Google Drive. Mở trang nối và đăng nhập bằng tài khoản studio.'); }
+  soatLuc = Date.now();
+  if (the.t && the.ma === ma && Date.now() < the.het) return the.t;
   const { ok, d } = await doiThe(goi, env, { grant_type: 'refresh_token', refresh_token: ma });
-  if (!ok) throw new Error(d.error === 'invalid_grant'
+  if (!ok) { boNhoThe(); throw new Error(d.error === 'invalid_grant'
     ? 'Google không còn cho web vào Drive. Mở trang nối và đăng nhập lại bằng tài khoản studio.'
-    : 'Không đăng nhập được Google: ' + (d.error_description || d.error));
-  the = { t: d.access_token, het: Date.now() + (d.expires_in - 120) * 1000 };
+    : 'Không đăng nhập được Google: ' + (d.error_description || d.error)); }
+  the = { t: d.access_token, het: Date.now() + (d.expires_in - 120) * 1000, ma };
   return the.t;
 }
 
@@ -67,7 +75,7 @@ async function noi(req, env, fetch_ = fetch) {
   if (!String(d.scope).split(' ').includes(QUYEN)) return trang('Thiếu quyền', 'Bạn chưa đánh dấu ô cho phép xem và sửa tệp Google Drive. quay lại app bấm nối lần nữa và đánh dấu ô đó.', 400);
   if (!d.refresh_token) return trang('Chưa nối được', 'Google chưa cho quyền lâu dài. quay lại app bấm nối lần nữa.', 502);
   await dungCu(env, fetch_).kho('lm_drive_the_ghi', { p_ma: d.refresh_token, p_email: ai.email });
-  the = { t: '', het: 0 };
+  boNhoThe();
   return trang('Đã nối Google Drive', `Đang nối bằng <b>${String(ai.email).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</b>. Xong rồi, bạn đóng trang này được.`);
 }
 
@@ -89,7 +97,7 @@ function dungCu(env, fetch_ = fetch) {
         headers: { Authorization: 'Bearer ' + await layThe(env, goi, kho), 'Content-Type': 'application/json' } });
       if (r.ok) return r.status === 204 ? {} : r.json().catch(() => ({}));
       const chu = await r.text();
-      if (r.status === 401) the = { t: '', het: 0 };
+      if (r.status === 401) boNhoThe();
       const nghen = r.status === 401 || r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimit/i.test(chu));
       if (!nghen || lan >= 2) { let m = chu.slice(0, 200); try { m = JSON.parse(chu).error.message; } catch {}
         throw Object.assign(new Error(`Drive ${r.status}: ${m}`), { status: r.status }); }
@@ -132,12 +140,12 @@ const worker = {
       return new Response(null, { status: 204 });
     }
     if (req.method === 'GET' && (p === '/noi' || p === '/noi/xong')) return noi(req, env);
-    if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: () => { the = { t: '', het: 0 }; } });
+    if (p === '/link' || p.startsWith('/t/')) return tai(req, env, ctx, { the: () => layThe(env, fetch, dungCu(env).kho), boThe: boNhoThe });
     if (p.startsWith('/khach/') && DU(env)) return khach(req, env, dungCu(env));
     if (p === '/dong-bo' && SAN(env)) return dongBoTay(req, env, ctx, dungCu(env));
     if (p === '/sua' && SAN(env)) { const c = dungCu(env);
       // Lượt đồng bộ chạy kèm dùng chung 50 lệnh gọi của gói miễn phí, nên chỉ cho nó một phần
-      return sua(req, env, ctx, { ...c, the: () => layThe(env, fetch, c.kho), boThe: () => { the = { t: '', het: 0 }; }, chayLai: () => chay(dungCu({ ...env, TOI_DA_LENH: 24 })) }); }
+      return sua(req, env, ctx, { ...c, the: () => layThe(env, fetch, c.kho), boThe: boNhoThe, chayLai: () => chay(dungCu({ ...env, TOI_DA_LENH: 24 })) }); }
     return new Response('lammien-sync', { status: p === '/' ? 200 : 404 });
   },
 };
