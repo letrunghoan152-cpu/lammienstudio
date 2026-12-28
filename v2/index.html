@@ -4162,8 +4162,15 @@ const gcO = (gia, chu) => `<div class="gcForm"><textarea id="gcChu" rows="3" pla
     <button type="button" class="btn ghost" data-gchuy>Huỷ</button>
     <button type="button" class="btn" data-gcluu="${esc(gia)}">Lưu</button></div></div>`;
 
+/* Ô ghi chú nào đang mở để sửa */
+const gcDangMo = b => (GC.bid===b.id ? GC.sua : null);
+/* Nút thêm ghi chú đứng ở hàng tiêu đề, bên phải — cùng chỗ với nút Sửa của các mục khác,
+   nên ngón tay cái đỡ phải với sang trái màn hình. */
+const gcNutThem = b => (gcGhiDuoc() && !gcDangMo(b) && !CT.sec)
+  ? `<button type="button" class="ctEdit" data-gcthem><svg class="ic ic-s" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm ghi chú</button>` : "";
+
 function gcHtml(b){
-  const dang = GC.bid===b.id ? GC.sua : null, cu = String(b.note||"").trim(), ds = gcDs(b);
+  const dang = gcDangMo(b), cu = String(b.note||"").trim(), ds = gcDs(b);
   const nut = (ma, sua) => (sua && !dang && !CT.sec)
     ? `<button type="button" class="ctEdit" data-gcsua="${esc(ma)}"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa</button>
        <button type="button" class="ctEdit" data-gcxoa="${esc(ma)}"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-xoa"></use></svg>Xoá</button>` : "";
@@ -4175,9 +4182,7 @@ function gcHtml(b){
   ds.forEach(g=>{ h += dang===g.id ? `<div class="gcRow">${gcO(g.id, g.chu)}</div>`
     : hang(g.ai||"Không rõ", gcLuc(g.luc) + (g.suaLuc?` · ${esc(g.suaBoi||"")} sửa ${gcLuc(g.suaLuc)}`:""), g.chu, nut(g.id, gcSuaDuoc(g)), g.anh); });
   if(dang==="moi") h += `<div class="gcRow">${gcO("moi","")}</div>`;
-  if(!h) h = `<div class="fvPad note">Chưa có ghi chú nào.</div>`;
-  if(gcGhiDuoc() && !dang && !CT.sec)
-    h += `<button type="button" class="addbtn" data-gcthem><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm ghi chú</button>`;
+  if(!h) h = `<div class="fvPad note">${gcGhiDuoc()?"Chưa có ghi chú nào. Bấm “Thêm ghi chú” ở trên để viết.":"Chưa có ghi chú nào."}</div>`;
   return h;
 }
 
@@ -4482,7 +4487,7 @@ function openBooking(b){
       ${(duTru&&!chiMinh)?`<div class="note" style="margin-top:8px">Còn dự trù, chưa chốt: ${fmt(duTru)}</div>`:""}
     </div>
 
-    ${(b.note||gcDs(b).length||gcGhiDuoc())?`<div class="fvSec"><div class="fvHd"><span class="t">Ghi chú</span></div>
+    ${(b.note||gcDs(b).length||gcGhiDuoc())?`<div class="fvSec"><div class="fvHd"><span class="t">Ghi chú</span><span class="spacer"></span>${gcNutThem(b)}</div>
       <div class="fvBox">${gcHtml(b)}</div></div>`:""}
 
     ${laChu()?nhatKyHtml(b.id):""}
