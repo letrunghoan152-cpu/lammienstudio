@@ -266,6 +266,9 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .hCh{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:inherit;cursor:pointer;
   padding:12px 14px;border:1px solid var(--lm-border);border-radius:12px;background:var(--lm-surface)}
 .hCh:hover{border-color:var(--lm-primary-line);background:var(--lm-primary-wash)}
+.hCh.bad{border-color:var(--lm-bad-line)}
+.hCh.bad:hover{border-color:var(--lm-bad);background:var(--lm-bad-wash)}
+.hCh.bad b{color:var(--lm-bad)}
 .hCh b{font-size:var(--lm-fs-table)}
 .hCh span{font-size:var(--lm-fs-label);color:var(--lm-ink-soft);line-height:1.45}
 .hCh.bad b{color:var(--lm-bad)}
@@ -5552,6 +5555,33 @@ $("tkBody").addEventListener("click",e=>{
 /* ===== payroll ===== */
 function allPeople(){ return [...new Set(S.cfg.staff.filter(x=>x.active).map(x=>x.name))].filter(Boolean); }
 const staffByName=n=>S.cfg.staff.find(x=>x.name===n);
+
+/* ===== CHỐT AN TOÀN KHI ĐỔI TÊN NHÂN SỰ =====
+   Buổi chụp, thưởng phạt và sổ thu chi đều gắn người bằng TÊN CHỮ, không phải mã.
+   Đổi tên trong Cài đặt mà không sửa dữ liệu cũ thì bảng lương tách người ấy làm hai:
+   tên cũ ôm hết tiền công các buổi đã làm, tên mới chỉ còn lương cứng. */
+async function nsTimTen(tens){
+  const bo=new Set(tens);
+  const [bq,aq,gq]=await Promise.all([
+    S.db.collection("bookings").get(), S.db.collection("adjust").get(), S.db.collection("ledger").get()]);
+  return {
+    buoi:   snapList(bq).filter(b=>Object.values(b.assign||{}).some(l=>(l||[]).some(x=>bo.has(x&&x.name)))),
+    thuong: snapList(aq).filter(a=>bo.has(a.person)),
+    so:     snapList(gq).filter(l=>bo.has(l.payer))
+  };
+}
+/* Đổi tên trong dữ liệu cũ. Chỉ sửa chỗ gắn người; nhật ký giữ nguyên vì đó là chuyện đã xảy ra. */
+async function nsDoiTenCu(cap, d){
+  const map=new Map(cap.map(x=>[x.cu,x.moi])), doi=t=>map.has(t)?map.get(t):t;
+  let n=0, luc=new Date().toISOString();
+  for(const b of d.buoi){
+    const a={}; for(const [k,l] of Object.entries(b.assign||{})) a[k]=(l||[]).map(x=>x&&x.name?{...x, name:doi(x.name)}:x);
+    await S.db.collection("bookings").doc(b.id).update({assign:a, updatedAt:luc}); n++;
+  }
+  for(const x of d.thuong){ await S.db.collection("adjust").doc(x.id).update({person:doi(x.person)}); n++; }
+  for(const x of d.so){ await S.db.collection("ledger").doc(x.id).update({payer:doi(x.payer)}); n++; }
+  return n;
+}
 function renderPayroll(){
   if(!co("luong.xem.tatca") && !co("luong.xem.cuaminh")) return;
   // Nhân sự chỉ thấy lương của chính mình
@@ -6225,7 +6255,41 @@ $("sSave").addEventListener("click",async()=>{
     $("sConfirm").classList.remove("hidden");
     return;
   }
-  try{ await S.db.doc("cfg/settings").set(cfg); S._settingsDirty=false; S._rateOk=false; $("sConfirm").classList.add("hidden"); $("sMsg").textContent=""; toast("Đã lưu cài đặt"); }
+  /* Có ai đổi tên không? So theo mã nội bộ của nhân sự, nên đổi tên vẫn nhận ra đúng người. */
+  const doiTen = staff.map(m=>{ const cu=(old.staff||[]).find(x=>x.id===m.id);
+    return (cu && cu.name && cu.name!==m.name) ? {cu:cu.name, moi:m.name} : null; }).filter(Boolean);
+  let suaCu=null;
+  if(doiTen.length){
+    $("sMsg").textContent="Đang dò dữ liệu cũ…";
+    let d; try{ d=await nsTimTen(doiTen.map(x=>x.cu)); }
+    catch(err){ console.error(err); $("sMsg").textContent="Chưa dò được dữ liệu cũ, thử lại giúp em."; return; }
+    $("sMsg").textContent="";
+    const tong=d.buoi.length+d.thuong.length+d.so.length;
+    if(tong){
+      const ke=[d.buoi.length?`${d.buoi.length} buổi chụp`:"", d.thuong.length?`${d.thuong.length} khoản thưởng phạt`:"",
+                d.so.length?`${d.so.length} dòng sổ thu chi`:""].filter(Boolean).join(", ");
+      const ai=doiTen.map(x=>`“${esc(x.cu)}” → “${esc(x.moi)}”`).join("<br>");
+      const chon=await hoiChon({
+        tieuDe:"Đổi tên nhân sự",
+        noiDung:`${ai}<p>Tên này đang nằm trong <b>${esc(ke)}</b>. App gắn người bằng tên chữ, nên nếu không sửa luôn dữ liệu cũ thì bảng lương sẽ tách người ấy làm hai: tên cũ ôm tiền công các buổi đã làm, tên mới chỉ còn lương cứng.</p>`,
+        chon:[{nhan:"Đổi cả dữ liệu cũ", mo:`Sửa ${tong} bản ghi, lịch sử và lương giữ nguyên một mối`, gia:"ca"},
+              {nhan:"Chỉ đổi trong Cài đặt", mo:"Dữ liệu cũ vẫn mang tên cũ, bảng lương sẽ tách đôi", gia:"rieng", nguyHiem:true}]});
+      if(!chon) return;
+      if(chon==="ca") suaCu={cap:doiTen, d, tong};
+    }
+  }
+  try{
+    if(suaCu){
+      /* Tên trong danh sách "không tính lương" cũng đi theo người */
+      const m=new Map(suaCu.cap.map(x=>[x.cu,x.moi]));
+      cfg.unpaid=(Array.isArray(cfg.unpaid)?cfg.unpaid:[]).map(t=>m.has(t)?m.get(t):t);
+      $("sMsg").textContent=`Đang sửa ${suaCu.tong} bản ghi cũ…`;
+      const n=await nsDoiTenCu(suaCu.cap, suaCu.d);
+      ghiNhatKy("caidat","","sua", `Đổi tên nhân sự ${suaCu.cap.map(x=>`${x.cu} → ${x.moi}`).join(", ")}, sửa theo ${n} bản ghi cũ`);
+    }
+    await S.db.doc("cfg/settings").set(cfg); S._settingsDirty=false; S._rateOk=false; $("sConfirm").classList.add("hidden"); $("sMsg").textContent="";
+    toast(suaCu?`Đã lưu và sửa ${suaCu.tong} bản ghi cũ theo tên mới`:"Đã lưu cài đặt");
+  }
   catch(err){ handleWriteErr(err); }
 });
 
