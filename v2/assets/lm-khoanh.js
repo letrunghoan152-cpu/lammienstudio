@@ -223,6 +223,15 @@ const loiAlbum=e=>/CHUA_CO_ANH_HK/.test(e.message)?'Tải ảnh đã chỉnh lê
 async function ghiA(f){try{const {error}=await f();if(error)throw error;await napAlbum();if(dangODay())draw();return true}catch(e){console.error('Kho ảnh',e);toast(loiAlbum(e));return false}}
 const ttThat=(n,k,lui)=>SB.rpc('lm_album_doi_tt',{p_album:n.al.id,p_moi:k,p_ai:ai(),p_lui:!!lui});
 let banTT=false;
+/* Đổi trạng thái album. Màn Kho ảnh dùng, và màn lịch chụp cũng gọi vào đây
+   để đi đúng một đường: cùng kiểm tra, cùng ghi nhật ký, cùng nút hoàn tác. */
+function doiTTAlbum(n,k){
+  if(k==='sg'&&!(edF(n)&&soHK(edF(n).id)))return toast('Tải ảnh đã chỉnh lên album hậu kỳ trước nhé');
+  if(THAT)return void chgThat(n,k);
+  const o=n.al.tt,nn=KS.nt.length;setTT(n,k,ai());draw();
+  toast(k==='chon'&&ti(o)>1?'Đã mở lại, khách chọn ảnh tiếp được':`Đã chuyển sang “${tt3(k)[1]}”`,
+    ()=>{if(k==='hk')dropHK(n);n.al.tt=o;log(n,ai(),`hoàn tác về “${tt3(o)[1]}”`);KS.nt.splice(0,KS.nt.length-nn)});
+}
 async function chgThat(n,k){if(banTT)return;banTT=true;const o=n.al.tt,id=n.id;try{
     if(k==='hk'&&!await taoHK(n))return;
     if(!await ghiA(()=>ttThat(N[id],k)))return;ghiNK('sua',`Album ${N[id].al.kh||N[id].name}: ${tt3(k)[1]}`);
@@ -455,7 +464,7 @@ function del(ids){ids=ids.filter(i=>N[i]&&i!=='root');if(!ids.length||!ids.every
 function restore(ids){if(THAT)return restoreThat(ids);ids.forEach(i=>{delete N[i].del;if(!N[N[i].p]||dead(N[N[i].p]))N[i].p='root'});sel.clear();save();draw();toast('Đã khôi phục');}
 function mvdlg(ids){let to=null;const row=(id,l)=>`<button type="button" data-p="${id}" style="padding-left:${10+l*18}px" ${ids.some(i=>under(id,i))?'disabled':''}>${ic('folder')}${esc(N[id].name)}</button>`+kids(id,'f').map(k=>row(k.id,l+1)).join('');
   ask(`<h3>Chuyển ${ids.length} mục đến</h3><div class="mv">${row('root',0)}</div>`,'Chuyển vào đây',()=>{if(!to)return false;move(ids,to)});D.querySelector('.mv').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;to=b.dataset.p;D.querySelectorAll('.mv .on').forEach(x=>x.classList.remove('on'));b.classList.add('on')}}
-function album(id,tab='info'){if(THAT&&!(ABIA.id===id&&Date.now()-ABIA.luc<6e4)){layAnhBia(id).then(l=>{ABIA={id,l,luc:Date.now()};album(id,tab)},e=>toast(loiGon(e)));return}bkNho=null;const nut=i=>N[i]||(THAT&&i?{id:i}:null);const n=N[id],neu=!n.sh,al={kh:'',tel:'',ngay:'',han:'',tt:'xem',log:[],...n.al},used=new Set(Object.values(N).filter(x=>x.sh&&x.id!==id&&!dead(x)).map(x=>x.al.bk)),s={max:15,dl:1,on:1,key:THAT?maLink(n.name):slug(n.name)+'-'+Math.random().toString(36).slice(2,6),...n.sh},ph=THAT?ABIA.l:deep(id);let bia=al.bia||(cover({...n,al})||{}).id,vx=al.vx??50;const fs=kids(id,'f').filter(x=>!x.ed);
+function album(id,tab='info'){if(THAT&&!(ABIA.id===id&&Date.now()-ABIA.luc<6e4)){layAnhBia(id).then(l=>{ABIA={id,l,luc:Date.now()};album(id,tab)},e=>toast(loiGon(e)));return}bkNho=null;const nut=i=>N[i]||(THAT&&i?{id:i}:null);const n=N[id],neu=!n.sh,al={kh:'',tel:'',ngay:'',han:'',tt:'xem',log:[],...n.al};if(neu&&bkMoi&&!al.bk)al.bk=bkMoi;bkMoi='';const used=new Set(Object.values(N).filter(x=>x.sh&&x.id!==id&&!dead(x)).map(x=>x.al.bk)),s={max:15,dl:1,on:1,key:THAT?maLink(n.name):slug(n.name)+'-'+Math.random().toString(36).slice(2,6),...n.sh},ph=THAT?ABIA.l:deep(id);let bia=al.bia||(cover({...n,al})||{}).id,vx=al.vx??50;const fs=kids(id,'f').filter(x=>!x.ed);
   const f=(i,l,x)=>`<div><label for="${i}">${l}</label><input id="${i}" ${x}></div>`;
   ask(`<h3>${neu?'Tạo link album':'Album cho khách'}: ${esc(n.name)}</h3><div class="alg"><div>
 <section data-pn="info"><h4>Thông tin album</h4><label for="d-l">Booking</label><select id="d-l"><option value="">Chọn booking</option>${dsBk().map(x=>`<option value="${x.id}" ${used.has(x.id)?'disabled':''} ${al.bk===x.id?'selected':''}>${vn(x.ngay)}, ${esc(x.kh)}, ${esc(x.goi)}${used.has(x.id)?' (đã có album)':''}</option>`).join('')}</select><p id="d-bk" class="hn"></p><div class="g2">${f('d-han','Hạn trả ảnh','type="date"')}<div><label>Người hậu kỳ</label><div id="d-rt" class="hkn"></div></div></div><div class="qk"><span>Trả sau ngày chụp</span>${[7,10,14,21].map(k=>`<button type="button" data-k="${k}">${k} ngày</button>`).join('')}</div></section>
@@ -475,6 +484,7 @@ ${fs.length?`<section><h4>Album hiển thị</h4>${fs.map(x=>`<label class="k ln
       (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(xong,()=>{D.querySelector('.lkd')?.remove();const o=document.createElement('input');o.className='lkd';o.style.marginTop='12px';o.value=t;o.readOnly=true;o.setAttribute('aria-label','Link album');b.parentNode.before(o);o.select();try{if(document.execCommand('copy')){o.remove();xong()}}catch(e){}})}};
   show2(tab);up();if(CHEP){const c=CHEP;CHEP=null;if(tab==='link')c.then(toast)}}
 function talk(id){const n=N[id],L=(n.al.log||[]).slice().reverse();ask(`<h3>Trao đổi: ${esc(n.al.kh||n.name)}</h3><label for="d-tk">Nội dung chỉnh sửa, gửi cho ${/^rt/.test(role)?'Sale':'Hậu kỳ'}</label><textarea id="d-tk" rows="3" placeholder="Ví dụ: ảnh LM_1031 khách muốn làm sáng thêm"></textarea><ul class="lg">${L.map(x=>`<li class="${x.me?'me':''}">${esc(x.who)}${x.me?': ':' '}${esc(x.tx)}<small>${new Date(x.t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})}</small></li>`).join('')||'<li>Chưa có trao đổi nào</li>'}</ul>`,'Gửi',()=>{const v=$('#d-tk').value.trim();if(!v)return false;if(THAT){const den=/^rt/.test(role)?'sale':'hauky',a=n.al.id;ghiA(async()=>{const x=await SB.from('lm_album_nhat_ky').insert({album_id:a,ai:ai(),noi_dung:v,la_tin:true});return x.error?x:SB.from('lm_album_bao').insert({album_id:a,den,noi_dung:`${ai()}: ${v}`})}).then(ok=>ok&&toast('Đã gửi'));return}log(n,ai(),v,1);note(/^rt/.test(role)?'sale':'rt1',n,`${ai()}: ${v}`);save();draw();toast('Đã gửi')});$('#d-tk').focus()}
+let bkMoi='';   /* buổi chụp màn lịch chụp gửi sang, để chọn sẵn trong hộp tạo album */
 function newAlb(){let to=null;const row=(id,l)=>`<button type="button" data-p="${id}" style="padding-left:${10+l*18}px" ${id==='root'||shareOf(id)||kids(id,'f').some(function w(x){return x.sh||kids(x.id,'f').some(w)})?'disabled':''}>${ic('folder')}${esc(N[id].name)}</button>`+kids(id,'f').map(k=>row(k.id,l+1)).join('');
   ask(`<h3>Chọn thư mục</h3><div class="mv">${row('root',0)}</div>`,'Tiếp tục',()=>{if(!to)return false;setTimeout(()=>album(to),0)});D.querySelector('.mv').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;to=b.dataset.p;D.querySelectorAll('.mv .on').forEach(x=>x.classList.remove('on'));b.classList.add('on')}}
 /* Bấm gửi link là link vào bộ nhớ tạm ngay (phải gọi thẳng trong lúc bấm, iPhone mới cho). Báo sau khi hộp mở, kẻo bị hộp che */
@@ -570,7 +580,7 @@ function buoc1(){
   $('#client').oninput=e=>{if(e.target.id==='cloi'){N[cl].al.loi=e.target.value;save()}};
   function act(a){const ids=[...sel],s=shareOf(cur);({nf,tai:()=>taiVe(ids),up:()=>pickF($('#fi')),share:()=>share(s?s.id:cur),info:()=>album(s.id),clr:()=>{sel.clear();draw()},move:()=>mvdlg(ids),ren:()=>ren(ids[0]),del:()=>del(ids),restore:()=>restore(ids),asclient:()=>client(s.id),talk:()=>talk(s.id),
     copy:()=>{const t=picks(cur).map(n=>n.name.replace(/\.\w+$/,'')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Đã chép. Dán vào Capture One: Select By, Filename List')).catch(()=>{ask('<h3>Tên file khách chọn</h3><textarea id="d-t" rows="9" readonly aria-label="Danh sách tên file"></textarea>');$('#d-t').value=t;$('#d-t').select()})}})[a]();}
-  const chg=(n,k)=>{if(k==='sg'&&!(edF(n)&&soHK(edF(n).id)))return toast('Tải ảnh đã chỉnh lên album hậu kỳ trước nhé');if(THAT)return void chgThat(n,k);const o=n.al.tt,nn=KS.nt.length;setTT(n,k,ai());draw();toast(k==='chon'&&ti(o)>1?'Đã mở lại, khách chọn ảnh tiếp được':`Đã chuyển sang “${tt3(k)[1]}”`,()=>{if(k==='hk')dropHK(n);n.al.tt=o;log(n,ai(),`hoàn tác về “${tt3(o)[1]}”`);KS.nt.splice(0,KS.nt.length-nn)})};
+  const chg=doiTTAlbum;
   const popup=(r,html,fn)=>{const M=$('#menu-');M.innerHTML=html;M.hidden=false;M.style.left=Math.max(8,Math.min(r.left,innerWidth-M.offsetWidth-8))+'px';M.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-M.offsetHeight-8))+'px';M.onclick=e=>{const b=e.target.closest('button');if(b){M.hidden=true;fn(b.dataset)}}};
   $('#bell').onclick=e=>{e.stopPropagation();const l=KS.nt.filter(x=>cuaVai(x)&&N[x.al]&&!dead(N[x.al])&&thay(N[x.al])).slice(0,20);popup(e.currentTarget.getBoundingClientRect(),l.length?l.map(x=>`<button class="${x.rd?'':'un'}" data-nt="${x.id}"><span>${esc(N[x.al].al?.kh||N[x.al].name)}<small>${esc(x.tx)}</small></span></button>`).join(''):`<p>Chưa có thông báo cho ${ROLE[role]}.</p>`,d=>{const x=KS.nt.find(y=>String(y.id)===d.nt);x.rd=1;if(THAT){const b=BAO.find(y=>y.id===x.id);if(b)b.doc=true;SB.rpc('lm_album_da_doc',{p_id:x.id}).then(()=>{})}save();go(x.al,ti(N[x.al].al.tt)>1?'pick':'all')})};
   $('#bar').onchange=e=>{const k=e.target.dataset.s;if(k==='flt')flt=e.target.value;if(k==='srt')srt=e.target.value;if(k)draw()};
@@ -643,8 +653,8 @@ function baoTT(){
 }
 function dungTT(){                       /* dựng lại bảng từ dữ liệu đang có sẵn trong màn này */
   TTBK.clear();
-  if(THAT){ for(const a of AL.values()) if(a.booking_id) TTBK.set(a.booking_id,{tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||''}); }
-  else for(const n of Object.values(N)) if(n.sh&&n.al&&n.al.bk&&!dead(n)) TTBK.set(n.al.bk,{tt:n.al.tt,ma:n.sh.key,thu_muc:n.id,han:n.al.han||''});
+  if(THAT){ for(const a of AL.values()) if(a.booking_id) TTBK.set(a.booking_id,{id:a.id,tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||'',bat:+a.bat_link}); }
+  else for(const n of Object.values(N)) if(n.sh&&n.al&&n.al.bk&&!dead(n)) TTBK.set(n.al.bk,{id:n.al.id,tt:n.al.tt,ma:n.sh.key,thu_muc:n.id,han:n.al.han||'',bat:+n.sh.on});
   baoTT(); return TTBK;
 }
 let dangTT=null,daTT=false;
@@ -658,18 +668,51 @@ async function napTT(lai){
     try{
       const c=window.claude, sb=SB||(c&&c.kho?await c.kho():null);
       if(!sb) return TTBK;
-      const {data,error}=await sb.from('lm_album').select('booking_id,trang_thai,ma,thu_muc,han_tra');
+      const {data,error}=await sb.from('lm_album').select('id,booking_id,trang_thai,ma,thu_muc,han_tra,bat_link');
       if(error) throw error;
       TTBK.clear();
-      for(const a of data||[]) if(a.booking_id) TTBK.set(a.booking_id,{tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||''});
+      for(const a of data||[]) if(a.booking_id) TTBK.set(a.booking_id,{id:a.id,tt:a.trang_thai,ma:a.ma,thu_muc:a.thu_muc,han:a.han_tra||'',bat:+a.bat_link});
       daTT=true; baoTT();
     }catch(e){ console.error('Trạng thái album',e) }
     finally{ dangTT=null }
     return TTBK;
   })();
 }
+/* Đổi trạng thái khi màn Kho ảnh chưa được mở lần nào, nên chưa có cây thư mục:
+   gọi thẳng máy chủ. Máy chủ vẫn kiểm quyền và vẫn ghi nhật ký như thường. */
+async function doiTTxa(a,k){
+  try{
+    const c=window.claude, sb=SB||(c&&c.kho?await c.kho():null);
+    if(!sb) return 'Chưa nối được máy chủ';
+    const {error}=await sb.rpc('lm_album_doi_tt',{p_album:a.id,p_moi:k,p_ai:ai(),p_lui:false});
+    if(error) throw error;
+    await napTT(true);
+    return '';
+  }catch(e){ console.error('Đổi trạng thái album',e); return loiAlbum(e); }
+}
 window.lmAnhTT={
-  buoc:TT,                               /* 6 bước của album, theo đúng thứ tự công việc */
+  buoc:TT,
+  /* Tạo album cho một buổi chụp, gọi từ màn lịch chụp. Mở Kho ảnh rồi hỏi thư mục như thường,
+     chỉ khác là buổi chụp đã được chọn sẵn nên không phải dò lại trong danh sách. */
+  taoCho:async bk=>{
+    bkMoi=bk||'';
+    if(THAT&&!sanSang){ toast('Đang mở kho ảnh…'); for(let i=0;i<80&&!sanSang;i++) await new Promise(r=>setTimeout(r,250)); }
+    if(THAT&&!sanSang){ bkMoi=''; return toast('Chưa mở được kho ảnh, anh thử lại giúp em'); }
+    newAlb();
+  },
+  /* Vai này có được chuyển album sang bước ấy không */
+  doiDuoc:k=>{ role=vaiKho(); return canTT(k) },
+  /* Đổi trạng thái album của một buổi chụp. Trả về '' là xong, còn lại là câu báo lỗi. */
+  doi:async(bk,k)=>{
+    const a=TTBK.get(bk); if(!a) return 'Buổi này chưa có album';
+    if(a.tt===k) return '';
+    role=vaiKho(); if(!canTT(k)) return 'Bạn chưa có quyền chuyển sang bước này';
+    const n=N[a.thu_muc];
+    if(n&&n.al){ doiTTAlbum(n,k); return ''; }          /* đã mở Kho ảnh: đi đường đầy đủ, có hoàn tác */
+    if(k==='hk') return 'Bước này còn phải dựng thư mục hậu kỳ trên Drive, anh làm trong Quản lí album nhé';
+    return doiTTxa(a,k);
+  },
+  diaChi:ma=>ma?('https://'+url({sh:{key:ma}})):'',   /* link khách mở album */                               /* 6 bước của album, theo đúng thứ tự công việc */
   moTa:k=>tt3(k)||null,                  /* [mã, tên, màu chữ, màu nền] */
   cua:bk=>TTBK.get(bk)||null,            /* album của một buổi chụp, null là chưa có */
   nap:napTT,
