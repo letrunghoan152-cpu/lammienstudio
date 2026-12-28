@@ -95,13 +95,15 @@ $$ with recursive tm as (
 -- Đổi trạng thái, ghi nhật ký, báo đúng người. KHÔNG đụng trạng thái buổi chụp (vì liên quan tiền công).
 -- p_lui: studio bấm "Hoàn tác" ngay sau khi đổi, nên gỡ luôn thông báo vừa gửi.
 drop function if exists lm_album_doi_tt(uuid, text, text);
-create or replace function lm_album_doi_tt(p_album uuid, p_moi text, p_ai text, p_lui boolean default false) returns text
+-- Đổi trạng thái album. Tách làm hai: hàm _lam chỉ làm việc, hàm ngoài kiểm quyền
+-- nhân sự rồi mới gọi vào.
+-- 28/12/2026: trước đây chỉ có một hàm kèm sẵn phần kiểm quyền, mà lm_khach_mo
+-- cũng gọi nó khi KHÁCH vào album lần đầu (xem → chon). Khách không có phiên nhân
+-- sự nên lm_anh_co('anh.album') trả false, hàm ném KHONG_DU_QUYEN, worker không
+-- hiểu mã đó nên trả 503 "Máy chủ đang bận" — khách không vào được album của mình.
+create or replace function lm_album_doi_tt_lam(p_album uuid, p_moi text, p_ai text, p_lui boolean default false) returns text
   language plpgsql security definer set search_path = public as
 $$ declare cu text; n int; begin
-     if not lm_anh_al(p_album) then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
-     -- Sale theo suốt vòng đời album; hậu kỳ chỉ bấm được từ "Đang hậu kỳ" trở đi
-     if not (lm_anh_co('anh.album') or lm_anh_co('anh.hauky') and p_moi in ('hk', 'sg', 'giao')) then
-       raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
      select trang_thai into cu from lm_album where id = p_album for update;
      if cu is null then raise exception 'Không có album này'; end if;
      if cu = p_moi then return cu; end if;
@@ -115,6 +117,17 @@ $$ declare cu text; n int; begin
      elsif p_moi = 'sg' then insert into lm_album_bao (album_id, den, noi_dung) values (p_album, 'sale', 'Ảnh sẵn sàng bàn giao, gửi khách giúp nhé');
      elsif p_moi = 'giao' then insert into lm_album_bao (album_id, den, noi_dung) values (p_album, 'sale', 'Album đã bàn giao xong'); end if;
      return p_moi;
+   end $$;
+
+-- Nhân sự bấm đổi trạng thái: kiểm quyền trước đã.
+create or replace function lm_album_doi_tt(p_album uuid, p_moi text, p_ai text, p_lui boolean default false) returns text
+  language plpgsql security definer set search_path = public as
+$$ begin
+     if not lm_anh_al(p_album) then raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     -- Sale theo suốt vòng đời album; hậu kỳ chỉ bấm được từ "Đang hậu kỳ" trở đi
+     if not (lm_anh_co('anh.album') or lm_anh_co('anh.hauky') and p_moi in ('hk', 'sg', 'giao')) then
+       raise exception 'KHONG_DU_QUYEN' using errcode = '42501'; end if;
+     return lm_album_doi_tt_lam(p_album, p_moi, p_ai, p_lui);
    end $$;
 
 -- Khách thả hoặc bỏ tim. Khoá dòng album để hai máy cùng bấm không vượt số ảnh cho phép.
@@ -181,7 +194,7 @@ $$ declare a lm_album; b jsonb; v_thu boolean; r jsonb; v_bia lm_drive_files; be
          delete from lm_album_sai where luc < now() - interval '1 day';
          insert into lm_album_sai (album_id, ip) values (a.id, p_ip); return '{"loi":"SAI_MA"}'; end if;
      end if;
-     if p_vao and not v_thu and a.trang_thai = 'xem' then a.trang_thai := lm_album_doi_tt(a.id, 'chon', 'Khách'); end if;
+     if p_vao and not v_thu and a.trang_thai = 'xem' then a.trang_thai := lm_album_doi_tt_lam(a.id, 'chon', 'Khách'); end if;
      select data into b from lm_docs where col = 'bookings' and id = a.booking_id;
      select * into v_bia from lm_khach_thay(a.id, array[a.bia]) where loai = 'anh';
      if v_bia.id is null then
