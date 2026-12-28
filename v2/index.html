@@ -253,6 +253,14 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .drTm .ic{flex:none;opacity:.65}
 .drTm.on .ic{opacity:1}
 #drWrap .kv a{margin-left:6px}
+/* Ghi chú buổi chụp: mỗi cái một hàng, có người viết và giờ viết */
+.gcRow{padding:12px 14px;border-bottom:1px solid var(--lm-border)}
+.gcRow:last-of-type{border-bottom:0}
+.gcHd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;min-height:28px}
+.gcHd b{font-size:var(--lm-fs-table)}
+.gcT{font-size:12.5px;color:var(--lm-ink-soft)}
+.gcChu{font-size:var(--lm-fs-table);line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.gcForm textarea{width:100%;min-height:76px;resize:vertical}
 .tkloi{background:#FCF4F4;color:var(--lm-bad);border:1px solid var(--lm-bad-line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:var(--lm-fs-table)}
 .tkthe{background:var(--lm-surface-sunk);border:1px solid var(--lm-border);border-radius:12px;padding:6px 16px;margin:6px 0 14px}
 .tkthe div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--lm-border-soft)}
@@ -3856,6 +3864,97 @@ function ttpLichSuHtml(b, opt){
     </div>`).join("");
 }
 
+/* ===== GHI CHÚ BUỔI CHỤP =====
+   Mỗi ghi chú nhớ ai viết và viết lúc nào. Ghi chú gõ ở màn tạo buổi vẫn nằm
+   trong b.note như cũ (phiếu xác nhận và ô tìm kiếm đang dùng nó), nên nó hiện
+   ở trên cùng với nhãn "lúc tạo buổi"; những ghi chú thêm sau nằm trong
+   b.ghiChu[] = [{id, ai, luc, chu, suaLuc, suaBoi}].
+   Ai sửa xoá được: người viết ra nó, hoặc chủ studio. */
+const GC = {bid:null, sua:null};          // sua: mã ghi chú đang sửa, "moi", "__cu", hoặc null
+const gcDs = b => (Array.isArray(b.ghiChu) ? b.ghiChu : []).slice()
+  .sort((a,c)=>String(a.luc||"").localeCompare(String(c.luc||"")));
+const gcToi = () => toiLa() || "Chủ studio";
+const gcGhiDuoc = () => co("lich.sua");
+const gcSuaDuoc = g => laChu() || (!!g.ai && g.ai === gcToi());
+const gcLuc = iso => { if(!iso) return ""; const d=new Date(iso);
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} lúc ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const gcMa = () => "gc" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+const gcO = (gia, chu) => `<div class="gcForm"><textarea id="gcChu" rows="3" placeholder="Viết ghi chú…">${esc(chu||"")}</textarea>
+  <div class="row ctAct"><span class="note" id="gcMsg"></span><span class="spacer"></span>
+    <button type="button" class="btn ghost" data-gchuy>Huỷ</button>
+    <button type="button" class="btn" data-gcluu="${esc(gia)}">Lưu</button></div></div>`;
+
+function gcHtml(b){
+  const dang = GC.bid===b.id ? GC.sua : null, cu = String(b.note||"").trim(), ds = gcDs(b);
+  const nut = (ma, sua) => (sua && !dang && !CT.sec)
+    ? `<button type="button" class="ctEdit" data-gcsua="${esc(ma)}"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa</button>
+       <button type="button" class="ctEdit" data-gcxoa="${esc(ma)}"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-xoa"></use></svg>Xoá</button>` : "";
+  const hang = (ten, luc, chu, n) => `<div class="gcRow"><div class="gcHd"><b>${esc(ten)}</b>${luc?`<span class="gcT">${esc(luc)}</span>`:""}<span class="spacer"></span>${n}</div>
+      <div class="gcChu">${esc(chu).replace(/\n/g,"<br>")}</div></div>`;
+  let h = "";
+  if(cu) h += dang==="__cu" ? `<div class="gcRow">${gcO("__cu", cu)}</div>`
+    : hang("Ghi chú lúc tạo buổi", "", cu, nut("__cu", laChu() || co("lich.sua")));
+  ds.forEach(g=>{ h += dang===g.id ? `<div class="gcRow">${gcO(g.id, g.chu)}</div>`
+    : hang(g.ai||"Không rõ", gcLuc(g.luc) + (g.suaLuc?` · ${esc(g.suaBoi||"")} sửa ${gcLuc(g.suaLuc)}`:""), g.chu, nut(g.id, gcSuaDuoc(g))); });
+  if(dang==="moi") h += `<div class="gcRow">${gcO("moi","")}</div>`;
+  if(!h) h = `<div class="fvPad note">Chưa có ghi chú nào.</div>`;
+  if(gcGhiDuoc() && !dang && !CT.sec)
+    h += `<button type="button" class="addbtn" data-gcthem><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm ghi chú</button>`;
+  return h;
+}
+
+async function gcLuu(b, gia){
+  const o=document.getElementById("gcChu"); if(!o) return;
+  const chu=o.value.trim(), msg=t=>{ const m=document.getElementById("gcMsg"); if(m) m.textContent=t; };
+  if(!chu) return msg("Chưa viết gì.");
+  if(!gcGhiDuoc()) return msg("Bạn chưa có quyền ghi chú vào buổi chụp.");
+  const nut=document.querySelector("[data-gcluu]"); if(nut) nut.disabled=true;
+  try{
+    let patch, viec="Sửa";
+    if(gia==="__cu") patch={note:chu};
+    else{
+      const ds=(Array.isArray(b.ghiChu)?b.ghiChu:[]).map(x=>({...x}));
+      if(gia==="moi"){ viec="Thêm"; ds.push({id:gcMa(), ai:gcToi(), luc:new Date().toISOString(), chu}); }
+      else{
+        const i=ds.findIndex(x=>x.id===gia);
+        if(i<0) throw new Error("Ghi chú này không còn nữa, tải lại trang giúp mình");
+        if(!gcSuaDuoc(ds[i])) throw new Error("Chỉ người viết hoặc chủ studio sửa được ghi chú này");
+        ds[i]={...ds[i], chu, suaLuc:new Date().toISOString(), suaBoi:gcToi()};
+      }
+      patch={ghiChu:ds};
+    }
+    patch.updatedAt=new Date().toISOString();
+    await S.db.collection("bookings").doc(b.id).update(patch);
+    const moi={...b, ...patch};
+    ghiNhatKy("booking", b.id, "sua", `${viec} ghi chú buổi ${moi.customer||"(chưa có tên)"} ${dmy(moi.date)}`);
+    GC.bid=null; GC.sua=null;
+    const i=S.bookings.findIndex(x=>x.id===b.id); if(i>=0) S.bookings[i]=moi;
+    toast(viec==="Thêm"?"Đã thêm ghi chú":"Đã lưu ghi chú");
+    openBooking(moi);
+  }catch(err){ handleWriteErr(err); if(nut) nut.disabled=false; }
+}
+
+async function gcXoa(b, ma){
+  const ds=(Array.isArray(b.ghiChu)?b.ghiChu:[]);
+  const g = ma==="__cu" ? {ai:"", luc:"", chu:String(b.note||"")} : ds.find(x=>x.id===ma);
+  if(!g) return;
+  if(ma!=="__cu" && !gcSuaDuoc(g)) return toast("Chỉ người viết hoặc chủ studio xoá được ghi chú này.");
+  if(ma==="__cu" && !(laChu()||co("lich.sua"))) return;
+  const ok=await hoi({tieuDe:"Xoá ghi chú này?", nguyHiem:true, oke:"Xoá",
+    noiDung:`${g.ai?`<b>${esc(g.ai)}</b> viết ${esc(gcLuc(g.luc))}`:"Ghi chú lúc tạo buổi"}:<br><br>${esc(g.chu)}`});
+  if(!ok) return;
+  try{
+    const patch = ma==="__cu" ? {note:""} : {ghiChu: ds.filter(x=>x.id!==ma)};
+    patch.updatedAt=new Date().toISOString();
+    await S.db.collection("bookings").doc(b.id).update(patch);
+    const moi={...b, ...patch};
+    ghiNhatKy("booking", b.id, "sua", `Xoá ghi chú buổi ${moi.customer||"(chưa có tên)"} ${dmy(moi.date)}`);
+    const i=S.bookings.findIndex(x=>x.id===b.id); if(i>=0) S.bookings[i]=moi;
+    toast("Đã xoá ghi chú"); openBooking(moi);
+  }catch(err){ handleWriteErr(err); }
+}
+
 /* ===== Sửa tại chỗ từng khối trong chi tiết buổi chụp ===== */
 const CT = {id:null, sec:null, draft:null};
 function ctMoDuoc(){ return canEditMonth() && co("lich.sua"); }
@@ -4106,9 +4205,8 @@ function openBooking(b){
       ${(duTru&&!chiMinh)?`<div class="note" style="margin-top:8px">Còn dự trù, chưa chốt: ${fmt(duTru)}</div>`:""}
     </div>
 
-    ${(b.note||ctMoDuoc())?`<div class="fvSec"><div class="fvHd"><span class="t">Ghi chú</span><span class="spacer"></span>${ctNutSua("note")}</div>
-      <div class="fvBox fvPad" ${sua==="note"?'id="ctBody"':""}>${sua==="note"?ctFormNote(CT.draft)
-        :`<div class="fvNote">${b.note?esc(b.note):'<span class="note">Chưa có ghi chú</span>'}</div>`}</div></div>`:""}
+    ${(b.note||gcDs(b).length||gcGhiDuoc())?`<div class="fvSec"><div class="fvHd"><span class="t">Ghi chú</span></div>
+      <div class="fvBox">${gcHtml(b)}</div></div>`:""}
 
     ${laChu()?nhatKyHtml(b.id):""}
     <div class="bkActs">
@@ -4168,7 +4266,7 @@ function backToDetail(){
   if(b) openBooking(b); else closeBooking();
 }
 function closeBooking(){
-  ctDong();
+  ctDong(); GC.bid=null; GC.sua=null;
   const wasEdit=formInSheet();
   if(wasEdit && window.lmIos) lmIos.giuHinh($("sheetSlot"));   // hộp trượt xuống vẫn còn nội dung, không xẹp
   formHome(); if(wasEdit) resetForm();
@@ -4277,6 +4375,14 @@ $("bkModal").addEventListener("click",e=>{
   if(ag){ ctDocDom(); const ro=ag.dataset.ctaddng;
     (CT.draft.assign[ro]=CT.draft.assign[ro]||[]).push({name:"", ngoai:true, thue:ngGiaMacDinh(ro), extra:0, xnote:""});
     ctVe(); return; }
+  /* bNay() đi theo CT.id, mà sửa ghi chú thì CT.id đang rỗng — phải tra theo buổi đang xem */
+  const bGc=()=>S.bookings.find(x=>x.id===S.ctXem);
+  if(e.target.closest("[data-gcthem]")){ const b=bGc(); if(b){ GC.bid=b.id; GC.sua="moi"; openBooking(b); } return; }
+  if(e.target.closest("[data-gchuy]")){ GC.bid=null; GC.sua=null; const b=bGc(); if(b) openBooking(b); return; }
+  const gs=e.target.closest("[data-gcsua]");
+  if(gs){ const b=bGc(); if(b){ GC.bid=b.id; GC.sua=gs.dataset.gcsua; openBooking(b); } return; }
+  const gl=e.target.closest("[data-gcluu]"); if(gl){ const b=bGc(); if(b) gcLuu(b, gl.dataset.gcluu); return; }
+  const gx=e.target.closest("[data-gcxoa]"); if(gx){ const b=bGc(); if(b) gcXoa(b, gx.dataset.gcxoa); return; }
   const pf=e.target.closest("[data-phieu]");
   if(pf){ const b=S.bookings.find(x=>x.id===pf.dataset.phieu); if(b) phMo(b); return; }
   if(e.target.closest("[data-ttpthem]")){ const b=S.bookings.find(x=>x.id===S.ctXem); if(b) ttpMo(b,null); return; }
