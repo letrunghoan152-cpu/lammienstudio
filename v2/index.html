@@ -255,6 +255,13 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 #drWrap .kv a{margin-left:6px}
 /* Ghi chú buổi chụp: mỗi cái một hàng, có người viết và giờ viết */
 .bkActs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.hChon{display:flex;flex-direction:column;gap:8px;margin:14px 0 4px}
+.hCh{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  padding:12px 14px;border:1px solid var(--lm-border);border-radius:12px;background:var(--lm-surface)}
+.hCh:hover{border-color:var(--lm-primary-line);background:var(--lm-primary-wash)}
+.hCh b{font-size:var(--lm-fs-table)}
+.hCh span{font-size:var(--lm-fs-label);color:var(--lm-ink-soft);line-height:1.45}
+.hCh.bad b{color:var(--lm-bad)}
 .bkActsPhu{margin-top:10px;padding-top:12px;border-top:1px dashed var(--lm-border)}
 .bkActsPhu .btn{font-size:var(--lm-fs-label);padding:8px 12px;min-height:38px}
 .ttPhuBox{margin-top:0;padding:10px 0 2px}
@@ -3871,27 +3878,61 @@ function ttpLichSuHtml(b, opt){
     </div>`).join("");
 }
 
-/* ===== HAI CÁCH SẮP HÀNG NÚT Ở CUỐI MÀN CHI TIẾT =====
-   Cách A: hai việc "buổi có vấn đề" (hoàn tiền, huỷ) là đổi TRẠNG THÁI, nên
-     đưa lên cạnh dải ba bước, giấu sau một nút cho đỡ chình ình. Hàng cuối chỉ
-     còn hai việc hằng ngày, Sửa buổi chụp làm nút chính.
-   Cách B: giữ nguyên chỗ, chỉ tách hai việc nguy hiểm xuống một dòng riêng.
-   Nút đổi cách chỉ hiện trong bản xem thử (?demo) để chủ studio chọn. */
-const nutKieu = () => S.nutKieu === "B" ? "B" : "A";
-const demoNut = () => !!(window.LM_KHO && LM_KHO.demo);
+/* ===== HÀNG NÚT CUỐI MÀN CHI TIẾT =====
+   Hai việc hằng ngày ở trên; hai việc "buổi không diễn ra" tách xuống dòng
+   riêng có đường kẻ ngăn, để không bấm nhầm.
+   Huỷ và Xoá khác nhau: HUỶ giữ buổi lại để còn tra cứu và tính thống kê,
+   XOÁ là mất hẳn, chỉ dùng khi nhập nhầm. */
 function bkActsHtml(b){
+  const t=ttOf(b), chuDuoc = laChu() && canEditMonth();
   const phieu = co("lich.xem.tatca")
-    ? `<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Phiếu xác nhận</button>` : "";
+    ? `<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Tạo phiếu xác nhận</button>` : "";
   const sua = (canEditMonth() && co("lich.sua"))
     ? `<button class="btn" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>` : "";
-  const thu = demoNut() ? `<div class="nutThu"><span class="note">Xem thử cách sắp nút:</span>
-      <button type="button" class="${nutKieu()==="A"?"on":""}" data-nutkieu="A">Cách A</button>
-      <button type="button" class="${nutKieu()==="B"?"on":""}" data-nutkieu="B">Cách B</button></div>` : "";
-  const phu = ttPhuHtml(b);
-  if(nutKieu()==="B")
-    return thu + `<div class="bkActs">${phieu}<span class="spacer"></span>${sua}</div>`
-      + (phu ? `<div class="bkActs bkActsPhu"><span class="note">Buổi có vấn đề</span><span class="spacer"></span>${phu}</div>` : "");
-  return thu + `<div class="bkActs">${phieu}<span class="spacer"></span>${sua}</div>`;
+  const huy = (chuDuoc && t!=="huy" && t!=="hoantien")
+    ? `<button class="btn ghost" data-huylich="${esc(b.id)}">Huỷ lịch hẹn</button>` : "";
+  const xoa = chuDuoc
+    ? `<button class="btn danger" data-xoalich="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-xoa"></use></svg>Xoá lịch hẹn</button>` : "";
+  return `<div class="bkActs">${phieu}<span class="spacer"></span>${sua}</div>`
+    + ((huy||xoa) ? `<div class="bkActs bkActsPhu"><span class="note">Buổi không diễn ra</span><span class="spacer"></span>${huy}${xoa}</div>` : "");
+}
+
+/* Huỷ lịch hẹn: hỏi luôn có phải hoàn tiền không, vì hai đằng tính doanh thu
+   và tiền công khác nhau. Khách huỷ thì không ai được tính công; lỗi studio
+   thì vẫn trả đủ công cho người đã làm. */
+async function huyLich(b){
+  if(!laChu() || !canEditMonth()) return;
+  const c = await hoiChon({ tieuDe:"Huỷ lịch hẹn này?",
+    noiDung:`<b>${esc(b.customer||"(chưa có tên)")}</b> · ${dmy(b.date)}${b.ma?` · ${esc(b.ma)}`:""}<br>
+      Doanh thu <b>${fmt(bookingTotal(b))}</b> sẽ không còn được tính. Buổi vẫn giữ lại để tra cứu.`,
+    chon:[
+      {nhan:"Khách huỷ", mo:"Không tính doanh thu, cũng không ai được tính tiền công.", gia:"huy", nguyHiem:true},
+      {nhan:"Lỗi studio, phải hoàn tiền khách", mo:"Không tính doanh thu, nhưng vẫn trả đủ tiền công cho người đã làm.", gia:"hoantien", nguyHiem:true}
+    ]});
+  if(c) datTT(b.id, c, true);
+}
+
+/* Xoá hẳn: hỏi hai lần, và ghi nhật ký TRƯỚC khi xoá để còn dấu vết. */
+async function xoaLich(b){
+  if(!laChu()){ toast("Chỉ chủ studio xoá được lịch hẹn."); return; }
+  if(!canEditMonth()){ toast("Tháng đã chốt lương, không xoá được."); return; }
+  const soLan=(b.pays||[]).length;
+  const ok = await hoi({ tieuDe:"Xoá hẳn lịch hẹn này?", nguyHiem:true, oke:"Tôi hiểu, xoá tiếp",
+    noiDung:`<b>${esc(b.customer||"(chưa có tên)")}</b> · ${dmy(b.date)}${b.ma?` · ${esc(b.ma)}`:""}<br><br>
+      Buổi này sẽ mất hẳn khỏi hệ thống, kéo theo doanh thu <b>${fmt(bookingTotal(b))}</b>, tiền công đã chốt${soLan?` và ${soLan} lần khách trả tiền`:""}. <b>Không lấy lại được.</b><br><br>
+      Nếu chỉ là khách không tới thì dùng <b>Huỷ lịch hẹn</b> — buổi vẫn còn để tra lại.`});
+  if(!ok) return;
+  const chu = await hoiChu({ tieuDe:"Gõ XOA để xác nhận", nhan:"Gõ đúng ba chữ XOA rồi bấm Xoá hẳn.", oke:"Xoá hẳn" });
+  if(chu===null) return;
+  if(String(chu).trim().toUpperCase()!=="XOA"){ toast("Chưa gõ đúng, nên chưa xoá gì."); return; }
+  try{
+    await ghiNhatKy("booking", b.id, "xoa", `Xoá hẳn buổi ${b.customer||"(chưa có tên)"} ${dmy(b.date)}${b.ma?` · ${b.ma}`:""}`,
+      [`doanh thu ${fmt(bookingTotal(b))}`, soLan?`${soLan} lần khách trả tiền`:"chưa thu tiền lần nào"].filter(Boolean));
+    await S.db.collection("bookings").doc(b.id).delete();
+    S.bookings = S.bookings.filter(x=>x.id!==b.id);
+    toast("Đã xoá lịch hẹn");
+    closeBooking(); render();
+  }catch(err){ handleWriteErr(err); }
 }
 
 /* ===== GHI CHÚ BUỔI CHỤP =====
@@ -4204,9 +4245,7 @@ function openBooking(b){
   const sua = (CT.id===b.id && CT.draft) ? CT.sec : null;
   $("bkSheet").className="sheet wide";
   $("bkSheet").innerHTML=`<div class="head"><div><h2>${esc(bookingLabel(b))}</h2><span class="note"><span class="tt ${t}">${esc(TT[t])}</span> ${esc(moTa)}${isMiss(b)?' <span class="tag w">thiếu thông tin</span>':""}</span></div><button class="close" data-close title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>${b.ma?`<div class="maBox"><span class="note">Mã đơn</span><span class="ma">${esc(b.ma)}</span><button type="button" data-chepma="${esc(b.ma)}">Chép mã</button></div>`:""}
-    ${canEditMonth()?`<div class="ttbtns">${ttNutHtml(b)}${(nutKieu()==="A"&&ttPhuHtml(b))?`<span class="spacer"></span>
-        <button type="button" class="btn ghost" data-ttphu>${S.ttPhuMo?"Thu lại":"Buổi có vấn đề…"}</button>`:""}</div>
-      ${(nutKieu()==="A"&&S.ttPhuMo&&ttPhuHtml(b))?`<div class="ttbtns ttPhuBox">${ttPhuHtml(b)}</div>`:""}`:""}
+    ${canEditMonth()?`<div class="ttbtns">${ttNutHtml(b)}</div>`:""}
 
     <div class="fvSec"><div class="fvHd"><span class="t">Khách và lịch</span><span class="spacer"></span>${ctNutSua("lich")}</div>
       <div class="fvBox fvPad" ${sua==="lich"?'id="ctBody"':""}>${sua==="lich"?ctFormLich(CT.draft):`<div class="fvGrid">
@@ -4332,12 +4371,6 @@ function ttNutHtml(b){
   return `<div class="step3">${steps}</div><p class="stophelp">${esc(goi)}</p>`;
 }
 // Việc hiếm và khó gỡ: để cuối bảng, cỡ nhỏ, không chen vào luồng chính
-function ttPhuHtml(b){
-  const t=ttOf(b);
-  if(!laChu() || !canEditMonth() || t==="huy" || t==="hoantien") return "";
-  return `<button class="btn ghost" data-tt="hoantien" data-bid="${esc(b.id)}">Hoàn tiền do lỗi studio</button>
-    <button class="btn ghost risk" data-tt="huy" data-bid="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-xoa"></use></svg>Huỷ buổi</button>`;
-}
 /* Nhân sự có quyền Duyệt chỉ bấm tiến lên. Lùi lại, huỷ, khôi phục là việc của chủ studio. */
 function doiTTDuoc(cu, tt){
   if(laChu()) return true;
@@ -4346,13 +4379,13 @@ function doiTTDuoc(cu, tt){
   return false;
 }
 const TT_LUI = {datcoc:0, chupxong:1, giaoanh:2, huy:-1, hoantien:-1};
-async function datTT(id, tt){
+async function datTT(id, tt, daHoi){
   const b=S.bookings.find(x=>x.id===id); if(!b) return;
   const cu=ttOf(b);
   if(!doiTTDuoc(cu,tt)) return;
   if(!canEditMonth()){ toast("Tháng đã chốt lương, không đổi được."); return; }
   // Lùi trạng thái hoặc huỷ thì có người mất tiền công — hỏi lại cho chắc
-  const matTien = TT_LUI[tt] < TT_LUI[cu] || tt==="huy";
+  const matTien = !daHoi && (TT_LUI[tt] < TT_LUI[cu] || tt==="huy");
   if(matTien){
     const mat=bookingLines(S.cfg,b).filter(l=>!S.cfg.unpaid.includes(l.name) && daChot(b,l.role) && !daChotVoi(tt,l.role))
                                    .reduce((t,l)=>t+l.pay,0);
@@ -4404,9 +4437,10 @@ $("bkModal").addEventListener("click",e=>{
   if(ag){ ctDocDom(); const ro=ag.dataset.ctaddng;
     (CT.draft.assign[ro]=CT.draft.assign[ro]||[]).push({name:"", ngoai:true, thue:ngGiaMacDinh(ro), extra:0, xnote:""});
     ctVe(); return; }
-  const nk=e.target.closest("[data-nutkieu]");
-  if(nk){ S.nutKieu=nk.dataset.nutkieu; S.ttPhuMo=false; const b=S.bookings.find(x=>x.id===S.ctXem); if(b) openBooking(b); return; }
-  if(e.target.closest("[data-ttphu]")){ S.ttPhuMo=!S.ttPhuMo; const b=S.bookings.find(x=>x.id===S.ctXem); if(b) openBooking(b); return; }
+  const hl=e.target.closest("[data-huylich]");
+  if(hl){ const b=S.bookings.find(x=>x.id===hl.dataset.huylich); if(b) huyLich(b); return; }
+  const xl=e.target.closest("[data-xoalich]");
+  if(xl){ const b=S.bookings.find(x=>x.id===xl.dataset.xoalich); if(b) xoaLich(b); return; }
   /* bNay() đi theo CT.id, mà sửa ghi chú thì CT.id đang rỗng — phải tra theo buổi đang xem */
   const bGc=()=>S.bookings.find(x=>x.id===S.ctXem);
   if(e.target.closest("[data-gcthem]")){ const b=bGc(); if(b){ GC.bid=b.id; GC.sua="moi"; openBooking(b); } return; }
@@ -4584,6 +4618,25 @@ function hoi({tieuDe, noiDung, oke="Đồng ý", huy="Quay lại", nguyHiem=fals
     setTimeout(()=>{ const n=$("hoiSheet").querySelector('[data-ho="1"]'); if(n) n.focus(); },60);
   });
 }
+/* Hỏi và cho chọn một trong vài cách. Trả về giá trị đã chọn, null khi bỏ qua. */
+function hoiChon({tieuDe, noiDung, chon, huy="Quay lại"}){
+  return new Promise(res=>{
+    $("hoiSheet").innerHTML=`<h2>${esc(tieuDe)}</h2>${noiDung?`<div class="hnoi">${noiDung}</div>`:""}
+      <div class="hChon">${chon.map((c,i)=>`<button type="button" class="hCh${c.nguyHiem?" bad":""}" data-hc="${i}">
+        <b>${esc(c.nhan)}</b>${c.mo?`<span>${esc(c.mo)}</span>`:""}</button>`).join("")}</div>
+      <div class="hAct"><button class="btn ghost" data-hc="-1">${esc(huy)}</button></div>`;
+    $("hoiModal").classList.remove("hidden"); animIn($("hoiSheet"));
+    const xong=v=>{ $("hoiModal").classList.add("hidden"); $("hoiModal").onclick=null;
+      document.removeEventListener("keydown",phim); res(v); };
+    const phim=e=>{ if(e.key==="Escape") xong(null); };
+    document.addEventListener("keydown",phim);
+    $("hoiModal").onclick=e=>{ const b=e.target.closest("[data-hc]");
+      if(b){ const i=Number(b.dataset.hc); return xong(i<0?null:chon[i].gia); }
+      if(e.target.classList.contains("modalBg")) xong(null); };
+    setTimeout(()=>{ const n=$("hoiSheet").querySelector("[data-hc]"); if(n) n.focus(); },60);
+  });
+}
+
 /* Hỏi một dòng chữ, trả về chuỗi, hoặc null khi người dùng bỏ qua */
 function hoiChu({tieuDe, nhan, oke="Lưu", goiY=""}){
   return new Promise(res=>{
