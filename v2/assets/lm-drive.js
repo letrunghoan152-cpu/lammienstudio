@@ -35,7 +35,7 @@
     dangQuet: false,
     lanCuoi: new Date(Date.now() - 42 * 1000).toISOString(),
     quetXong: "2026-12-27T09:12:00+07:00",
-    luot: 37, buThem: 0, boDi: 0, canhBao: "", loi: "",
+    luot: 37, buThem: 0, boDi: 11, canhBao: "", loi: "",
     kenhHet: new Date(Date.now() + 5 * 86400e3).toISOString(),
     conViec: 0,
     soTm: 412, soAnh: 118430, soVideo: 96, soKhac: 23, dungLuong: 1.42e12,
@@ -89,6 +89,9 @@
       gocTk: (tk && tk.goc_tk) || "", quyenConHan: !(tt && tt.loi && /invalid_grant|không còn cho/i.test(tt.loi)),
       goc: (tt && tt.goc) || (cay && cay.goc) || "", gocTen: ten((tt && tt.goc) || (cay && cay.goc)) || "",
       dangQuet: !!(tt && tt.dang_quet), lanCuoi: tt && tt.lan_cuoi, quetXong: tt && tt.quet_xong,
+      // bu_them: lượt quét vừa rồi thêm mới bao nhiêu mục. bo_di: bỏ bao nhiêu mục
+      // không còn trong thư mục đồng bộ (lm_drive_ket_thuc → lm_drive_mat), KHÔNG
+      // phải "thư mục đọc không được" — 28/12/2026 từng ghi nhầm nhãn này.
       luot: (tt && tt.luot) || 0, buThem: (tt && tt.bu_them) || 0, boDi: (tt && tt.bo_di) || 0,
       canhBao: (tt && tt.canh_bao) || "", loi: (tt && tt.loi) || "",
       kenhHet: tt && tt.kenh && tt.kenh.het, conViec: 0,
@@ -188,7 +191,7 @@
       ${t.kenhHet ? kv("Google báo thay đổi", esc(conLai(t.kenhHet)), "tự gia hạn trước khi hết") : ""}
       ${t.canhBao ? `<div class="banner warn" style="margin-top:10px">${esc(t.canhBao)}</div>` : ""}
       ${t.loi ? `<div class="banner warn" style="margin-top:10px"><b>Lượt gần nhất lỗi:</b> ${esc(t.loi)}</div>` : ""}
-      ${t.boDi ? `<div class="banner warn" style="margin-top:10px">Lượt quét gần nhất bỏ qua ${so(t.boDi)} thư mục không đọc được.</div>` : ""}
+      ${t.boDi ? `<p class="note" style="margin:10px 0 0">Lượt quét gần nhất bỏ ${so(t.boDi)} mục không còn nằm trong thư mục đồng bộ. Ảnh trên Drive không bị xoá, app chỉ thôi bày ra.</p>` : ""}
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" data-dr="ngay">Đồng bộ ngay</button>
         <span class="spacer"></span>
