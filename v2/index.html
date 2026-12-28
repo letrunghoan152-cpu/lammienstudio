@@ -254,6 +254,13 @@ tr.cancel td{color:var(--lm-ink-muted);text-decoration:line-through}
 .drTm.on .ic{opacity:1}
 #drWrap .kv a{margin-left:6px}
 /* Ghi chú buổi chụp: mỗi cái một hàng, có người viết và giờ viết */
+.bkActs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.bkActsPhu{margin-top:10px;padding-top:12px;border-top:1px dashed var(--lm-border)}
+.bkActsPhu .btn{font-size:var(--lm-fs-label);padding:8px 12px;min-height:38px}
+.ttPhuBox{margin-top:0;padding:10px 0 2px}
+.nutThu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;padding:8px 12px;background:var(--lm-primary-wash);border:1px dashed var(--lm-primary-line);border-radius:10px}
+.nutThu button{font:inherit;font-size:var(--lm-fs-label);padding:5px 12px;border:1px solid var(--lm-border);border-radius:8px;background:var(--lm-surface);color:inherit;cursor:pointer}
+.nutThu button.on{background:var(--lm-primary);border-color:var(--lm-primary);color:#fff}
 .gcRow{padding:12px 14px;border-bottom:1px solid var(--lm-border)}
 .gcRow:last-of-type{border-bottom:0}
 .gcHd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;min-height:28px}
@@ -3864,6 +3871,29 @@ function ttpLichSuHtml(b, opt){
     </div>`).join("");
 }
 
+/* ===== HAI CÁCH SẮP HÀNG NÚT Ở CUỐI MÀN CHI TIẾT =====
+   Cách A: hai việc "buổi có vấn đề" (hoàn tiền, huỷ) là đổi TRẠNG THÁI, nên
+     đưa lên cạnh dải ba bước, giấu sau một nút cho đỡ chình ình. Hàng cuối chỉ
+     còn hai việc hằng ngày, Sửa buổi chụp làm nút chính.
+   Cách B: giữ nguyên chỗ, chỉ tách hai việc nguy hiểm xuống một dòng riêng.
+   Nút đổi cách chỉ hiện trong bản xem thử (?demo) để chủ studio chọn. */
+const nutKieu = () => S.nutKieu === "B" ? "B" : "A";
+const demoNut = () => !!(window.LM_KHO && LM_KHO.demo);
+function bkActsHtml(b){
+  const phieu = co("lich.xem.tatca")
+    ? `<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Phiếu xác nhận</button>` : "";
+  const sua = (canEditMonth() && co("lich.sua"))
+    ? `<button class="btn" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>` : "";
+  const thu = demoNut() ? `<div class="nutThu"><span class="note">Xem thử cách sắp nút:</span>
+      <button type="button" class="${nutKieu()==="A"?"on":""}" data-nutkieu="A">Cách A</button>
+      <button type="button" class="${nutKieu()==="B"?"on":""}" data-nutkieu="B">Cách B</button></div>` : "";
+  const phu = ttPhuHtml(b);
+  if(nutKieu()==="B")
+    return thu + `<div class="bkActs">${phieu}<span class="spacer"></span>${sua}</div>`
+      + (phu ? `<div class="bkActs bkActsPhu"><span class="note">Buổi có vấn đề</span><span class="spacer"></span>${phu}</div>` : "");
+  return thu + `<div class="bkActs">${phieu}<span class="spacer"></span>${sua}</div>`;
+}
+
 /* ===== GHI CHÚ BUỔI CHỤP =====
    Mỗi ghi chú nhớ ai viết và viết lúc nào. Ghi chú gõ ở màn tạo buổi vẫn nằm
    trong b.note như cũ (phiếu xác nhận và ô tìm kiếm đang dùng nó), nên nó hiện
@@ -4174,7 +4204,9 @@ function openBooking(b){
   const sua = (CT.id===b.id && CT.draft) ? CT.sec : null;
   $("bkSheet").className="sheet wide";
   $("bkSheet").innerHTML=`<div class="head"><div><h2>${esc(bookingLabel(b))}</h2><span class="note"><span class="tt ${t}">${esc(TT[t])}</span> ${esc(moTa)}${isMiss(b)?' <span class="tag w">thiếu thông tin</span>':""}</span></div><button class="close" data-close title="Đóng"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-dong"></use></svg></button></div>${b.ma?`<div class="maBox"><span class="note">Mã đơn</span><span class="ma">${esc(b.ma)}</span><button type="button" data-chepma="${esc(b.ma)}">Chép mã</button></div>`:""}
-    ${canEditMonth()?`<div class="ttbtns">${ttNutHtml(b)}</div>`:""}
+    ${canEditMonth()?`<div class="ttbtns">${ttNutHtml(b)}${(nutKieu()==="A"&&ttPhuHtml(b))?`<span class="spacer"></span>
+        <button type="button" class="btn ghost" data-ttphu>${S.ttPhuMo?"Thu lại":"Buổi có vấn đề…"}</button>`:""}</div>
+      ${(nutKieu()==="A"&&S.ttPhuMo&&ttPhuHtml(b))?`<div class="ttbtns ttPhuBox">${ttPhuHtml(b)}</div>`:""}`:""}
 
     <div class="fvSec"><div class="fvHd"><span class="t">Khách và lịch</span><span class="spacer"></span>${ctNutSua("lich")}</div>
       <div class="fvBox fvPad" ${sua==="lich"?'id="ctBody"':""}>${sua==="lich"?ctFormLich(CT.draft):`<div class="fvGrid">
@@ -4209,10 +4241,7 @@ function openBooking(b){
       <div class="fvBox">${gcHtml(b)}</div></div>`:""}
 
     ${laChu()?nhatKyHtml(b.id):""}
-    <div class="bkActs">
-      ${co("lich.xem.tatca")?`<button class="btn ghost" data-phieu="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-phieu"></use></svg>Phiếu xác nhận</button>`:""}
-      ${(canEditMonth()&&co("lich.sua"))?`<button class="btn ghost" data-edit="${esc(b.id)}"><svg class="ic" aria-hidden="true"><use href="#ic-sua"></use></svg>Sửa buổi chụp</button>`:""}
-      <span class="spacer"></span>${ttPhuHtml(b)}</div>`;
+    ${bkActsHtml(b)}`;
   $("bkModal").classList.remove("hidden");
   moCuaSo($("bkSheet"));
   ghiUrl(!dangTrongCua());        // từ danh sách mở vào: thêm một bước; từ cửa sổ khác quay về: thay tại chỗ
@@ -4375,6 +4404,9 @@ $("bkModal").addEventListener("click",e=>{
   if(ag){ ctDocDom(); const ro=ag.dataset.ctaddng;
     (CT.draft.assign[ro]=CT.draft.assign[ro]||[]).push({name:"", ngoai:true, thue:ngGiaMacDinh(ro), extra:0, xnote:""});
     ctVe(); return; }
+  const nk=e.target.closest("[data-nutkieu]");
+  if(nk){ S.nutKieu=nk.dataset.nutkieu; S.ttPhuMo=false; const b=S.bookings.find(x=>x.id===S.ctXem); if(b) openBooking(b); return; }
+  if(e.target.closest("[data-ttphu]")){ S.ttPhuMo=!S.ttPhuMo; const b=S.bookings.find(x=>x.id===S.ctXem); if(b) openBooking(b); return; }
   /* bNay() đi theo CT.id, mà sửa ghi chú thì CT.id đang rỗng — phải tra theo buổi đang xem */
   const bGc=()=>S.bookings.find(x=>x.id===S.ctXem);
   if(e.target.closest("[data-gcthem]")){ const b=bGc(); if(b){ GC.bid=b.id; GC.sua="moi"; openBooking(b); } return; }
