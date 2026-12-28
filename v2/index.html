@@ -6535,10 +6535,10 @@ function renderDash(){
 
   /* --- Hôm nay --- */
   if(laThangNay){
-    const hn=S.bookings.filter(b=>b.date===today&&b.status!=="cancel").sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+    const hn=S.bookings.filter(b=>b.date===today&&ttOf(b)!=="huy").sort((a,b)=>String(a.time).localeCompare(String(b.time)));
     const tmr=new Date(); tmr.setDate(tmr.getDate()+1);
     const mai=`${tmr.getFullYear()}-${pad(tmr.getMonth()+1)}-${pad(tmr.getDate())}`;
-    const nMai=S.bookings.filter(b=>b.date===mai&&b.status!=="cancel").length;
+    const nMai=S.bookings.filter(b=>b.date===mai&&ttOf(b)!=="huy").length;
     $("dToday").innerHTML = `<div class="row"><h2 style="margin:0">Hôm nay</h2><span class="spacer"></span><span class="note">${esc(dmy(today))}</span></div>`
       + (hn.length
         ? `<div class="tdList">${hn.map(b=>{

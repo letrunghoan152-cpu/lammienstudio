@@ -13,3 +13,6 @@ server/sao-luu/
 
 # Sổ tài khoản nhân sự bản 2 — có mật khẩu thật, không bao giờ đưa lên git
 Lam-Mien-Tai-Khoan*.xlsx
+
+# Tài liệu tính năng: chủ studio muốn giữ trong máy, không đưa lên GitHub
+TINH-NANG.md
