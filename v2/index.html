@@ -1695,6 +1695,12 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
       <div id="sStaffRows"></div>
       <button type="button" class="addbtn" data-sadd="staff"><svg class="ic" aria-hidden="true"><use href="#ic-them"></use></svg>Thêm nhân sự</button>
       <p class="note hidden" id="sAssetNote"></p>
+      <div class="hcuoi">
+        <div class="row"><div><b>Nối dữ liệu cũ vào mã nhân sự</b>
+          <p class="note" style="margin:3px 0 0">Buổi chụp, thưởng phạt và sổ thu chi nhập từ trước còn gắn người bằng tên chữ. Bù mã một lượt rồi thì đổi tên ai cũng không làm lệch bảng lương nữa.</p></div>
+          <span class="spacer"></span><button type="button" class="btn ghost sm" id="sBuMa">Bù mã</button></div>
+        <p class="note" id="sBuMaMsg" style="margin:8px 0 0"></p>
+      </div>
     </div>
     <div class="card" id="exportCard" data-muc="xls"></div>
     <div id="sConfirm" class="hidden" style="margin-bottom:10px"></div>
@@ -2095,10 +2101,24 @@ function bookingCong(cfg,b){
 }
 const blankQty = v => v===null || v===undefined || v==="";
 // Chuẩn hoá phân công: hỗ trợ dữ liệu cũ (photographer/makeupArtist/retoucher/sale một người)
+/* ===== NỐI NHÂN SỰ BẰNG MÃ =====
+   Mỗi nhân sự có một mã cố định trong Cài đặt (đang dùng sẵn để nối tài khoản đăng nhập).
+   Buổi chụp, thưởng phạt và sổ thu chi trỏ vào mã ấy, nên đổi tên là mọi nơi theo ngay,
+   không phải sửa lại dữ liệu cũ. Bản ghi chưa có mã và thợ thuê ngoài vẫn lần theo tên. */
+const nsTheoMa  = (cfg,ma) => ma ? (((cfg&&cfg.staff)||[]).find(x=>x.id===ma)||null) : null;
+const nsTheoTen = (cfg,t)  => t  ? (((cfg&&cfg.staff)||[]).find(x=>x.name===t)||null) : null;
+const nsTuDong  = (cfg,o)  => o  ? (nsTheoMa(cfg,o.ns) || nsTheoTen(cfg, o.name||o.person||o.payer)) : null;
+/* Tên để hiện: ưu tiên tên hiện tại của người mang mã, không có thì dùng tên đã lưu */
+const nsTenHien = (cfg,o) => { const s=nsTuDong(cfg,o); return (s&&s.name) || (o&&(o.name||o.person||o.payer)) || ""; };
+/* Mã của một người, tra theo tên hiện tại. Dùng lúc ghi để bản ghi mới luôn có mã. */
+const nsMaCua = (cfg,ten) => { const s=nsTheoTen(cfg,ten); return s?s.id:""; };
+
 function normAssign(b, cfg){
   const ids=(cfg?cfg.roles.map(r=>r.id):["photo","makeup","retouch","sale"]);
   if(b.assign && typeof b.assign==="object"){
-    const a={}; [...new Set([...ids, ...Object.keys(b.assign)])].forEach(r=>a[r]=Array.isArray(b.assign[r])?b.assign[r]:[]); return a;
+    /* Thợ thuê ngoài không nằm trong danh sách nhân sự nên giữ nguyên tên đã lưu */
+    const doi=r=>(r && !r.ngoai && r.ns) ? {...r, name:nsTenHien(cfg,r)} : r;
+    const a={}; [...new Set([...ids, ...Object.keys(b.assign)])].forEach(r=>a[r]=Array.isArray(b.assign[r])?b.assign[r].map(doi):[]); return a;
   }
   return {
     photo: b.photographer ? [{name:b.photographer, qty:null, extra:0}] : [],
@@ -2116,7 +2136,7 @@ function bookingLines(cfg,b){
       if(!r.name) return;
       // Người thuê ngoài: trả theo chi phí thuê thoả thuận cho buổi này, không theo đơn giá nội bộ
       if(r.ngoai && ro.basis!=="percent"){
-        L.push({role:ro.id, name:r.name, ngoai:true, qty:1, base:Math.round(Number(r.thue)||0),
+        L.push({role:ro.id, name:r.name, ns:"", ngoai:true, qty:1, base:Math.round(Number(r.thue)||0),
                 extra:Number(r.extra)||0, xnote:String(r.xnote||"").trim()});
         return;
       }
@@ -2129,7 +2149,7 @@ function bookingLines(cfg,b){
         qty = blankQty(r.qty) ? d : (Number(r.qty)||0);
         base = Math.round(qty*ro.rate);
       }
-      L.push({role:ro.id, name:r.name, qty:r2(qty), base, extra:Number(r.extra)||0, xnote:String(r.xnote||"").trim()});
+      L.push({role:ro.id, name:r.name, ns:r.ns||"", qty:r2(qty), base, extra:Number(r.extra)||0, xnote:String(r.xnote||"").trim()});
     });
   });
   L.forEach(l=>l.pay=l.base+l.extra);
@@ -2145,7 +2165,12 @@ const ADJ_SIGN = {bonus:1, allow:1, deduct:-1, advance:-1};
 const roleAmt=(p,id)=>{ const e=p.r[id]; return e ? e.base+e.extra : 0; };
 function computePayroll(cfg, bookings, adjusts){
   const P = {}, N = {};
-  const get = n => (P[n] ||= {name:n, r:{}, base:0, adj:[], adjTotal:0, workTotal:0, xTotal:0, total:0, unpaid:cfg.unpaid.includes(n)});
+  /* Gom người theo MÃ khi có, theo tên khi không. Nhờ vậy đổi tên không tách một người làm hai,
+     còn bản ghi cũ chưa bù mã vẫn gom đúng như trước. */
+  const ai = o => { const s=nsTuDong(cfg,o), ten=(s&&s.name)||(o&&(o.name||o.person))||"";
+    return {khoa: s ? "#"+s.id : "@"+ten, ten, ma: s?s.id:"", unpaid: s ? !!s.unpaid : cfg.unpaid.includes(ten)}; };
+  const get = o => { const k=ai(o);
+    return (P[k.khoa] ||= {name:k.ten, ma:k.ma, r:{}, base:0, adj:[], adjTotal:0, workTotal:0, xTotal:0, total:0, unpaid:k.unpaid}); };
   bookings.forEach(b=>{
     bookingLines(cfg,b).forEach(l=>{
       if(!daChot(b,l.role)) return;     // chưa duyệt thì chưa nảy tiền
@@ -2155,13 +2180,13 @@ function computePayroll(cfg, bookings, adjusts){
         n.total+=l.pay; n.roles[l.role]=(n.roles[l.role]||0)+l.pay;
         return;
       }
-      const p=get(l.name), e=(p.r[l.role] ||= {qty:0, base:0, extra:0, n:0, xn:{}});
+      const p=get(l), e=(p.r[l.role] ||= {qty:0, base:0, extra:0, n:0, xn:{}});
       e.qty=r2(e.qty+l.qty); e.base+=l.base; e.extra+=l.extra; e.n++;
       if(l.extra) e.xn[l.xnote] = (e.xn[l.xnote]||0) + l.extra;
     });
   });
-  Object.entries(cfg.base).forEach(([n,v])=>{ if(n) get(n).base = Number(v)||0; });
-  adjusts.forEach(a=>{ const p=get(a.person); const v=(ADJ_SIGN[a.type]||1)*(Number(a.amount)||0); p.adj.push({...a, value:v}); p.adjTotal+=v; });
+  Object.entries(cfg.base).forEach(([n,v])=>{ if(n) get({name:n}).base = Number(v)||0; });
+  adjusts.forEach(a=>{ const p=get(a); const v=(ADJ_SIGN[a.type]||1)*(Number(a.amount)||0); p.adj.push({...a, value:v}); p.adjTotal+=v; });
   Object.values(P).forEach(p=>{
     if(p.unpaid) Object.values(p.r).forEach(e=>{ e.base=0; e.extra=0; e.xn={}; });   // vẫn giữ số lượng để thống kê
     p.workTotal = Object.values(p.r).reduce((t,e)=>t+e.base+e.extra,0);
@@ -2723,7 +2748,7 @@ function readAssign(){
     a[ro.id]=(S.form.assign[ro.id]||[]).filter(r=>String(r.name||"").trim()).map(r=>{
       if(r.ngoai && ro.basis!=="percent") return {name:String(r.name).trim(), ngoai:true, thue:parseMoney(r.thue),
         extra:parseMoney(r.extra), xnote:parseMoney(r.extra)?String(r.xnote||"").trim():""};
-      const o={name:r.name, extra:parseMoney(r.extra), xnote:parseMoney(r.extra)?String(r.xnote||"").trim():""};
+      const o={name:r.name, ns:nsMaCua(S.cfg, r.name), extra:parseMoney(r.extra), xnote:parseMoney(r.extra)?String(r.xnote||"").trim():""};
       if(ro.basis!=="percent") o.qty = blankQty(String(r.qty??"").trim()) ? null : parseDec(r.qty);
       return o;
     });
@@ -2918,6 +2943,7 @@ $("bSave").addEventListener("click",async()=>{
   $("bSave").disabled=false;
 });
 $("khWarn").addEventListener("click",e=>{ if(e.target.closest("#khCapMa")) capMaKhachCu(); });
+$("sBuMa").addEventListener("click",()=>nsBuMa());
 $("bkWarn").addEventListener("click",async e=>{
   if(e.target.closest("#bkCapMa")){ capMaDonCu(); return; }
   const o=e.target.closest("[data-moma]"); if(!o) return;
@@ -5564,18 +5590,53 @@ async function nsTimTen(tens){
   const bo=new Set(tens);
   const [bq,aq,gq]=await Promise.all([
     S.db.collection("bookings").get(), S.db.collection("adjust").get(), S.db.collection("ledger").get()]);
+  /* Bản ghi đã có mã thì tự theo tên mới, không phải đụng tới. Chỉ lo cái còn gắn bằng tên. */
   return {
-    buoi:   snapList(bq).filter(b=>Object.values(b.assign||{}).some(l=>(l||[]).some(x=>bo.has(x&&x.name)))),
-    thuong: snapList(aq).filter(a=>bo.has(a.person)),
-    so:     snapList(gq).filter(l=>bo.has(l.payer))
+    buoi:   snapList(bq).filter(b=>Object.values(b.assign||{}).some(l=>(l||[]).some(x=>x && !x.ns && bo.has(x.name)))),
+    thuong: snapList(aq).filter(a=>!a.ns && bo.has(a.person)),
+    so:     snapList(gq).filter(l=>!l.ns && bo.has(l.payer))
   };
+}
+/* Bù mã cho dữ liệu cũ: bản ghi nào còn gắn bằng tên mà tên ấy khớp một nhân sự đang có
+   thì gắn thêm mã. Làm một lượt, chạy lại nhiều lần cũng không sao. */
+async function nsBuMa(){
+  if(!S.isOwner||!S.db) return;
+  const bao=t=>{ const m=$("sBuMaMsg"); if(m) m.textContent=t; };
+  bao("Đang dò dữ liệu cũ…");
+  let bq,aq,gq;
+  try{ [bq,aq,gq]=await Promise.all([S.db.collection("bookings").get(), S.db.collection("adjust").get(), S.db.collection("ledger").get()]); }
+  catch(err){ console.error(err); bao("Chưa dò được dữ liệu cũ, thử lại giúp em."); return; }
+  const ma=t=>nsMaCua(S.cfg,t);
+  const buoi=[]; snapList(bq).forEach(b=>{
+    let doi=false; const a={};
+    for(const [k,l] of Object.entries(b.assign||{})) a[k]=(l||[]).map(x=>{
+      if(x && !x.ngoai && !x.ns && ma(x.name)){ doi=true; return {...x, ns:ma(x.name)}; } return x; });
+    if(doi) buoi.push({id:b.id, assign:a});
+  });
+  const thuong=snapList(aq).filter(x=>!x.ns && ma(x.person));
+  const so=snapList(gq).filter(x=>!x.ns && ma(x.payer));
+  const tong=buoi.length+thuong.length+so.length;
+  if(!tong){ bao("Mọi bản ghi đều đã nối vào mã nhân sự."); return; }
+  const ok=await hoi({tieuDe:"Bù mã nhân sự cho dữ liệu cũ",
+    noiDung:`${buoi.length} buổi chụp, ${thuong.length} khoản thưởng phạt, ${so.length} dòng sổ thu chi đang gắn người bằng tên chữ. App sẽ gắn thêm mã theo tên hiện tại. Tiền nong không đổi một đồng nào.`,
+    oke:"Bù mã"});
+  if(!ok){ bao(""); return; }
+  const luc=new Date().toISOString(); let n=0;
+  try{
+    for(const b of buoi){ await S.db.collection("bookings").doc(b.id).update({assign:b.assign, updatedAt:luc}); n++; bao(`Đang bù mã… ${n}/${tong}`); }
+    for(const x of thuong){ await S.db.collection("adjust").doc(x.id).update({ns:ma(x.person)}); n++; }
+    for(const x of so){ await S.db.collection("ledger").doc(x.id).update({ns:ma(x.payer)}); n++; }
+  }catch(err){ console.error(err); bao(`Dừng giữa chừng sau ${n} bản ghi. Bấm lại để làm tiếp.`); return; }
+  ghiNhatKy("caidat","","sua",`Bù mã nhân sự cho ${n} bản ghi cũ`);
+  bao(`Xong. Đã nối ${n} bản ghi vào mã nhân sự.`);
+  toast(`Đã bù mã cho ${n} bản ghi`);
 }
 /* Đổi tên trong dữ liệu cũ. Chỉ sửa chỗ gắn người; nhật ký giữ nguyên vì đó là chuyện đã xảy ra. */
 async function nsDoiTenCu(cap, d){
   const map=new Map(cap.map(x=>[x.cu,x.moi])), doi=t=>map.has(t)?map.get(t):t;
   let n=0, luc=new Date().toISOString();
   for(const b of d.buoi){
-    const a={}; for(const [k,l] of Object.entries(b.assign||{})) a[k]=(l||[]).map(x=>x&&x.name?{...x, name:doi(x.name)}:x);
+    const a={}; for(const [k,l] of Object.entries(b.assign||{})) a[k]=(l||[]).map(x=>(x&&x.name&&!x.ns)?{...x, name:doi(x.name)}:x);
     await S.db.collection("bookings").doc(b.id).update({assign:a, updatedAt:luc}); n++;
   }
   for(const x of d.thuong){ await S.db.collection("adjust").doc(x.id).update({person:doi(x.person)}); n++; }
@@ -5958,7 +6019,7 @@ $("pLock").addEventListener("click",async()=>{
 $("aSave").addEventListener("click",async()=>{
   const person=$("aPerson").value, type=$("aType").value, amount=parseMoney($("aAmount").value), note=$("aNote").value.trim();
   if(!person||!amount){ $("aMsg").textContent="Cần chọn người và nhập số tiền."; return; }
-  try{ await S.db.collection("adjust").doc().set({month:S.month, person, type, amount:Math.abs(amount), note, createdAt:new Date().toISOString()}); $("aAmount").value=""; $("aNote").value=""; $("aMsg").textContent=""; toast("Đã thêm"); }
+  try{ await S.db.collection("adjust").doc().set({month:S.month, person, ns:nsMaCua(S.cfg, person), type, amount:Math.abs(amount), note, createdAt:new Date().toISOString()}); $("aAmount").value=""; $("aNote").value=""; $("aMsg").textContent=""; toast("Đã thêm"); }
   catch(err){ handleWriteErr(err); }
 });
 $("aAmount").addEventListener("blur",()=>{ const v=parseMoney($("aAmount").value); $("aAmount").value=v?Math.abs(v).toLocaleString("vi-VN"):""; });
@@ -6419,7 +6480,8 @@ $("lSave").addEventListener("click",async()=>{
 
   const old=S.lForm.editId?S.ledger.find(x=>x.id===S.lForm.editId):null;
   const chuaTra = kind==="chi" && $("lChuaTra").checked;
-  const doc={kind, date, month:date.slice(0,7), cat:catId, amount, source:$("lSource").value, payer:$("lPayer").value.trim(), note:$("lNote").value.trim(),
+  const nguoiChi=$("lPayer").value.trim();
+  const doc={kind, date, month:date.slice(0,7), cat:catId, amount, source:$("lSource").value, payer:nguoiChi, ns:nsMaCua(S.cfg, nguoiChi), note:$("lNote").value.trim(),
     chuaTra, doiTac: chuaTra ? $("lDoiTac").value.trim() : "", hanTra: chuaTra ? $("lHanTra").value : "",
     traLuc: chuaTra ? "" : (old?.traLuc || ""),
     refunded: $("lSource").value==="tui" ? !!(old&&old.refunded) : false, createdAt:old?.createdAt||new Date().toISOString(), updatedAt:new Date().toISOString()};
@@ -7288,7 +7350,7 @@ function pcPeople(b){
   ["photo","makeup"].forEach(rid=>{
     const ro=(S.cfg.roles||[]).find(r=>r.id===rid);
     const da=new Set();
-    ((b.assign&&b.assign[rid])||[]).forEach(x=>{ if(x&&x.name && !da.has(x.name)){ da.add(x.name); out.push({ten:x.name, vai:((ro&&ro.name)||rid)+(x.ngoai?" · thuê ngoài":""), ngoai:!!x.ngoai}); } });
+    (normAssign(b,S.cfg)[rid]||[]).forEach(x=>{ if(x&&x.name && !da.has(x.name)){ da.add(x.name); out.push({ten:x.name, vai:((ro&&ro.name)||rid)+(x.ngoai?" · thuê ngoài":""), ngoai:!!x.ngoai}); } });
   });
   return out;
 }
