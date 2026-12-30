@@ -57,6 +57,8 @@
   /* Khoảng cách */
   --lm-s1: 4px; --lm-s2: 8px; --lm-s3: 12px; --lm-s4: 16px; --lm-s5: 24px;
 
+  --lm-rong: 1760px;     /* bề rộng tối đa của đầu trang và nội dung trên máy tính */
+
   /* Bo góc */
   --lm-r-sm: 8px; --lm-r-md: 9px; --lm-r-lg: 12px; --lm-r-xl: 18px; --lm-r-pill: 999px;
 

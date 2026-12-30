@@ -23,9 +23,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side nav.tabs{flex:1 0 auto}
 .side .brand{padding:0 10px 18px}
 .main{flex:1;min-width:0;padding:18px 24px 80px}
-/* Nội dung dạng bảng và biểu mẫu có bề rộng đọc được; lịch và biểu đồ mới cần cả màn */
-#tab-dash, #tab-khach, #tab-ledger, #tab-payroll, #tab-settings{max-width:1120px}
-#tab-report .rsolo{max-width:1120px}
 nav.tabs{display:flex;flex-direction:column;gap:3px;background:transparent;padding:0;border:0}
 nav.tabs button{width:100%;text-align:left;padding:11px 12px;border-radius:9px;font-size:var(--lm-fs-body);
       font-weight:600;color:var(--lm-ink-soft);background:transparent;border:0;cursor:pointer;min-height:44px}
@@ -50,15 +47,12 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
 .brand small{display:block;color:var(--lm-ink-soft);font-size:var(--lm-fs-label);letter-spacing:.08em;text-transform:uppercase}
 .brand h1{margin:3px 0 0;font-size:var(--lm-fs-page);font-weight:700;color:var(--lm-primary);letter-spacing:.02em}
 .n,td.n,th.n,.kpi b,.gtot,.dcol{font-variant-numeric:tabular-nums}
-.month{display:flex;align-items:center;gap:8px}
-.month label{font-size:var(--lm-fs-label);color:var(--lm-ink-soft)}
 input,select,textarea{background:var(--lm-surface);border:1px solid var(--lm-border);border-radius:9px;padding:9px 11px;width:100%;min-height:44px}
 textarea{min-height:92px}
 /* focus: dùng đúng luật trong tokens.css (viền navy + quầng 3px). summary chưa có trong tokens nên bổ sung. */
 summary:focus-visible{outline:none;box-shadow:0 0 0 3px var(--lm-primary-wash);border-radius:var(--lm-r-sm)}
 @media (prefers-reduced-motion:no-preference){
   button,input,select,textarea{transition:box-shadow .12s ease,border-color .12s ease}}
-.month input{width:auto}
 @media(max-width:620px){
 }
 .card{background:var(--lm-surface);border:1px solid var(--lm-border);border-radius:var(--lm-r-lg);padding:16px;margin-bottom:14px}
@@ -869,10 +863,9 @@ table.bkt .bar i{display:block;height:100%;border-radius:999px}
 .kv span:first-child{color:var(--lm-ink-soft)}
 .kv span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .kv.tot{border-bottom:0;font-weight:700}
-.month select{width:auto;min-height:38px;padding:7px 8px}
 .navm{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--lm-border);background:var(--lm-surface);border-radius:9px;width:36px;min-height:40px;cursor:pointer;color:var(--lm-primary);flex:none}
 .navm:hover{background:var(--lm-primary-wash)}
-#mPrev .ic,#bBack .ic{transform:rotate(180deg)}
+#bBack .ic{transform:rotate(180deg)}
 .navm:hover{background:var(--lm-surface-sunk)}
 .stf{border:1px solid var(--lm-border);border-radius:10px;margin-bottom:8px;background:var(--lm-surface)}
 .stf>summary{padding:11px 12px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1014,7 +1007,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 /* Từ 1940px, chỗ trống bên phải bảng dùng để đặt phần chú thích thay vì bỏ trắng. */
 @media(min-width:1940px){
   .rsolo>.card{max-width:none}
-  .rsolo .plwrap{display:grid;grid-template-columns:minmax(0,1500px) minmax(240px,1fr);gap:26px;align-items:start}
+  .rsolo .plwrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:26px;align-items:start}
   .rsolo .plwrap>.note{margin:0;position:sticky;top:12px}
 }
 .tip{position:fixed;z-index:150;background:var(--lm-ink);color:#fff;padding:7px 10px;border-radius:8px;font-size:var(--lm-fs-label);pointer-events:none;opacity:0;transition:opacity .12s;max-width:240px;line-height:1.35}
@@ -1087,7 +1080,7 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 /* ===== Vùng chạm trên điện thoại: tối thiểu 44px (hướng dẫn của Apple) ===== */
 @media(max-width:620px){
   input,select,textarea,.btn{min-height:44px}
-  .arow input,.arow select,.prow input,.month select{min-height:44px;padding:9px 9px}
+  .arow input,.arow select,.prow input{min-height:44px;padding:9px 9px}
   .xrow input{min-height:40px}
   .chips button,.chip{min-height:44px}
   .xbtn,.navm{min-height:44px}
@@ -1097,9 +1090,6 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
   .close{min-height:44px;min-width:44px}
   .ck input{min-height:22px;width:22px}
   .seg button{min-height:44px}
-  .month label{display:none}
-  .month{gap:6px}
-  .month select{padding:7px 6px;font-size:var(--lm-fs-table)}
   .arow,.ahead{gap:7px}
 }
 
@@ -1195,10 +1185,19 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
  <div class="main">
   <header>
     <h1 class="pgTitle" id="pgTitle"></h1>
-    <div class="month"><label for="mSelMon">Tháng</label>
-      <button type="button" class="navm" id="mPrev" title="Tháng trước" aria-label="Tháng trước"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
-      <select id="mSelMon"></select><select id="mSelYear"></select>
-      <button type="button" class="navm" id="mNext" title="Tháng sau" aria-label="Tháng sau"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
+    <div class="month" id="mHop">
+      <button type="button" class="mVe" id="mVe" hidden>Về tháng này</button>
+      <div class="mThanh" role="group" aria-label="Tháng đang xem">
+        <button type="button" class="mMui" id="mPrev" title="Tháng trước" aria-label="Tháng trước"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
+        <button type="button" class="mTen" id="mTen" aria-haspopup="dialog" aria-expanded="false" aria-controls="mBang"><svg class="ic" aria-hidden="true"><use href="#ic-lich"></use></svg><b id="mTenThang"></b><span id="mTenNam"></span><svg class="ic mXo" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
+        <button type="button" class="mMui" id="mNext" title="Tháng sau" aria-label="Tháng sau"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
+      </div>
+      <div class="mBang" id="mBang" role="dialog" aria-label="Chọn tháng" hidden>
+        <div class="mNamO"><button type="button" class="mMui" id="mNamTruoc" aria-label="Năm trước"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button>
+          <b id="mNamXem" aria-live="polite"></b>
+          <button type="button" class="mMui" id="mNamSau" aria-label="Năm sau"><svg class="ic ic-s" aria-hidden="true"><use href="#ic-chevron"></use></svg></button></div>
+        <div class="mLuoi" id="mLuoi"></div>
+      </div>
     </div>
   </header>
   <div id="connBanner" class="stLoad" role="status"></div>
@@ -1214,8 +1213,8 @@ details.rsec>.body>.card:last-child{border-radius:0 0 10px 10px;border-bottom:0}
     <div class="kpis" id="dKpis"></div>
     <div class="card" id="dTien"></div>
     <div id="dBal"></div>
-    <div class="card"><h2>Doanh thu 14 ngày gần nhất</h2><div id="dDays"></div></div>
-    <div class="card"><h2>Nhân sự tháng này</h2><div class="scroll"><table id="dStaff" class="tNs"></table></div>
+    <div class="card" id="dNgay"><h2>Doanh thu 14 ngày gần nhất</h2><div id="dDays"></div></div>
+    <div class="card" id="dNs"><h2>Nhân sự tháng này</h2><div class="scroll"><table id="dStaff" class="tNs"></table></div>
       <p class="note">Mở tab Bảng lương để xem phiếu lương và chi tiết từng ca.</p></div>
   </section>
 
@@ -2387,24 +2386,46 @@ function applyRole(){
 }
 
 /* month */
-(function initMonthSel(){
-  let h=""; for(let i=1;i<=12;i++) h+=`<option value="${pad(i)}">Tháng ${i}</option>`; $("mSelMon").innerHTML=h;
-  const y=new Date().getFullYear(); let yh=""; for(let i=y-2;i<=y+2;i++) yh+=`<option value="${i}">Năm ${i}</option>`; $("mSelYear").innerHTML=yh;
-})();
 function setMonthUI(m){
   const [y,mo]=m.split("-");
-  if(![...$("mSelYear").options].some(o=>o.value===y)) $("mSelYear").insertAdjacentHTML("beforeend",`<option value="${esc(y)}">Năm ${esc(y)}</option>`);
-  $("mSelYear").value=y; $("mSelMon").value=mo;
+  $("mTenThang").textContent=`Tháng ${Number(mo)}`; $("mTenNam").textContent=y;
+  $("mVe").hidden = m===today().slice(0,7);
 }
+/* Bảng chọn tháng: mười hai tháng của một năm, bấm là đổi ngay */
+let mNam=0;
+function mVeLuoi(){
+  const nay=today().slice(0,7);
+  $("mNamXem").textContent=mNam;
+  $("mLuoi").innerHTML=Array.from({length:12},(_,i)=>{ const m=`${mNam}-${pad(i+1)}`, on=m===S.month;
+    return `<button type="button" data-m="${m}" class="${on?"on":""}${m===nay?" nay":""}"${on?' aria-current="true"':""}${m===nay?' title="Tháng này"':""}>Tháng ${i+1}</button>`; }).join("");
+}
+function mMo(mo, traLai){
+  $("mBang").hidden=!mo; $("mTen").setAttribute("aria-expanded", String(mo));
+  if(mo){ mNam=Number(S.month.slice(0,4)); mVeLuoi(); ($("mLuoi").querySelector(".on")||$("mLuoi").firstChild).focus({preventScroll:true}); }
+  else if(traLai) $("mTen").focus({preventScroll:true});
+}
+$("mTen").addEventListener("click",()=>mMo($("mBang").hidden));
+$("mVe").addEventListener("click",()=>{ mMo(false); changeMonth(today().slice(0,7)); });
+$("mNamTruoc").addEventListener("click",()=>{ mNam--; mVeLuoi(); });
+$("mNamSau").addEventListener("click",()=>{ mNam++; mVeLuoi(); });
+$("mLuoi").addEventListener("click",e=>{ const b=e.target.closest("[data-m]"); if(!b) return; mMo(false,true); if(b.dataset.m!==S.month) changeMonth(b.dataset.m); });
+$("mBang").addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ e.stopPropagation(); mMo(false,true); return; }
+  const buoc={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.key], o=[...$("mLuoi").children], i=o.indexOf(document.activeElement);
+  if(!buoc || i<0) return;
+  e.preventDefault(); let j=i+buoc;
+  if(j<0){ mNam--; mVeLuoi(); j+=12; } else if(j>11){ mNam++; mVeLuoi(); j-=12; }
+  $("mLuoi").children[j].focus();
+});
+document.addEventListener("pointerdown",e=>{ if(!$("mBang").hidden && !e.target.closest("#mHop")) mMo(false); });
 function shiftMonth(d){
   const [y,m]=S.month.split("-").map(Number), dt=new Date(y,m-1+d,1);
   changeMonth(`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`);
 }
-$("mPrev").addEventListener("click",()=>shiftMonth(-1));
-$("mNext").addEventListener("click",()=>shiftMonth(1));
+$("mPrev").addEventListener("click",()=>{ mMo(false); shiftMonth(-1); });
+$("mNext").addEventListener("click",()=>{ mMo(false); shiftMonth(1); });
 setMonthUI(S.month);
 function changeMonth(m){ setMonthUI(m); S.month=m; onMonthChange(); }
-[$("mSelMon"),$("mSelYear")].forEach(el=>el.addEventListener("change",()=>{ S.month=`${$("mSelYear").value}-${$("mSelMon").value}`; onMonthChange(); }));
 function onMonthChange(){
   formHome(); closeBooking(); resetForm();
   if(S.lForm.inited) resetLedgerForm();
